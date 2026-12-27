@@ -3,8 +3,8 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   DEFAULT_LOCALE,
+  clearStoredLocale,
   persistLocale,
-  readStoredLocale,
   t,
   type Locale,
   type MessageKey,
@@ -22,9 +22,9 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>(DEFAULT_LOCALE);
 
   useEffect(() => {
-    const saved = readStoredLocale();
-    setLocaleState(saved);
-    document.documentElement.lang = saved;
+    clearStoredLocale();
+    setLocaleState(DEFAULT_LOCALE);
+    document.documentElement.lang = DEFAULT_LOCALE;
   }, []);
 
   const value = useMemo<LocaleContextValue>(

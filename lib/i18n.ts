@@ -888,22 +888,16 @@ export function isLocale(value: string | null | undefined): value is Locale {
   return LOCALES.includes(value as Locale);
 }
 
-export function readStoredLocale(): Locale {
-  if (typeof window === "undefined") return DEFAULT_LOCALE;
+export function clearStoredLocale() {
+  if (typeof window === "undefined") return;
   try {
-    const saved = window.localStorage.getItem(LOCALE_STORAGE_KEY);
-    return isLocale(saved) ? saved : DEFAULT_LOCALE;
+    window.localStorage.removeItem(LOCALE_STORAGE_KEY);
   } catch {
-    return DEFAULT_LOCALE;
+    /* ignore quota / private mode */
   }
 }
 
 export function persistLocale(locale: Locale) {
-  try {
-    window.localStorage.setItem(LOCALE_STORAGE_KEY, locale);
-  } catch {
-    /* ignore quota / private mode */
-  }
   document.documentElement.lang = locale;
 }
 
