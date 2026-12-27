@@ -373,10 +373,118 @@ h3 {
   margin: 8px 0 4px;
 }
 
+.budget-result {
+  margin: 12px 0 4px;
+}
+
+.budget-result-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 0 10px;
+  border-bottom: 0.5px solid var(--line);
+}
+
 .budget-open {
-  margin: 12px 0 8px;
-  font-size: 14px;
+  margin: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 13px;
   font-weight: 600;
+  line-height: 1.35;
+}
+
+.budget-sort {
+  display: grid;
+  gap: 4px;
+  flex: 0 0 168px;
+  width: 168px;
+}
+
+.budget-sort-label {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.budget-sort .segment {
+  width: 100%;
+}
+
+.budget-sort .segment-item {
+  min-height: 28px;
+  padding: 0 4px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.budget-sort-full {
+  display: none;
+}
+
+.budget-sort-short {
+  display: inline;
+}
+
+.budget-result-body {
+  padding-top: 10px;
+}
+
+.budget-brand-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 8px;
+}
+
+.budget-brand-list .chip {
+  min-width: 0;
+  max-width: 100%;
+  white-space: nowrap;
+}
+
+.budget-more {
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  margin: 0 0 8px;
+  padding: 0 10px;
+  border: 0.5px solid var(--line);
+  border-radius: 12px;
+  background: #f7f6f3;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (max-width: 420px) {
+  .budget-result-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .budget-sort {
+    flex-basis: auto;
+    width: 100%;
+  }
+
+  .budget-sort .segment-item {
+    min-height: 32px;
+    font-size: 12px;
+  }
+
+  .budget-sort-full {
+    display: inline;
+  }
+
+  .budget-sort-short {
+    display: none;
+  }
 }
 
 .budget-gap {
@@ -443,6 +551,8 @@ h3 {
   font-size: 22px;
   letter-spacing: -0.04em;
   text-align: right;
+  max-width: 68%;
+  line-height: 1.25;
 }
 
 .bar-track {
@@ -1171,6 +1281,152 @@ button.btn {
 
   .print-pack {
     box-shadow: none;
+  }
+}
+
+.trade-note {
+  margin: 10px 0 8px;
+}
+
+.trade-toggle,
+.trade-reset {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 12px;
+  border: 0.5px solid var(--line);
+  border-radius: 12px;
+  background: #f7f6f3;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.trade-panel {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.trade-panel label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.trade-panel input {
+  height: 44px;
+  padding: 0 12px;
+  border: 0.5px solid var(--line);
+  border-radius: 12px;
+  background: #f7f6f3;
+  color: var(--ink);
+  font: inherit;
+}
+
+.trade-applied {
+  display: inline-flex;
+  margin: 0 0 8px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--ok);
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ops-block {
+  margin: 0 0 12px;
+}
+
+.ops-block .kicker {
+  margin-bottom: 6px;
+}
+
+.delivery-panel {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.delivery-row {
+  display: grid;
+  gap: 4px;
+}
+
+.delivery-label {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.delivery-panel .segment-item {
+  min-height: 30px;
+  padding: 0 4px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.delivery-detail-toggle {
+  display: block;
+  width: 100%;
+  min-height: 32px;
+  margin: 0;
+  padding: 0 10px;
+  border: 0.5px solid var(--line);
+  border-radius: 10px;
+  background: #f7f6f3;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.delivery-detail {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.delivery-detail label {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.delivery-detail input {
+  height: 36px;
+  padding: 0 10px;
+  border: 0.5px solid var(--line);
+  border-radius: 10px;
+  background: #f7f6f3;
+  color: var(--ink);
+  font: inherit;
+}
+
+.delivery-combined,
+.delivery-note {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+@media (max-width: 420px) {
+  .ops-block .segment-item,
+  .delivery-panel .segment-item {
+    font-size: 11px;
+    padding: 0 2px;
+  }
+
+  .delivery-detail {
+    grid-template-columns: 1fr;
   }
 }
 

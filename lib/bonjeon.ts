@@ -11,8 +11,22 @@ export interface CompareInput {
   right: FtcBrand;
 }
 
+export interface TradeInput {
+  extraStartupManwon: number;
+  rentManwon: number;
+  laborManwon: number;
+  costRatePct: number;
+}
+
+export interface DeliveryInput {
+  enabled: boolean;
+  salesSharePct: number;
+  platformRatePct: number;
+}
+
 export interface BrandCalc {
   brand: FtcBrand;
+  ftcStartupWon: number;
   startupWon: number;
   annualSalesWon: number;
   monthlySalesWon: number;
@@ -23,17 +37,67 @@ export interface BrandCalc {
   closed: number;
   closeRate: number | null;
   otherShare: number | null;
+  customTrade: boolean;
+  deliveryMode: boolean;
+  deliverySharePct: number;
+  platformRatePct: number;
 }
 
-export function calcBrand(brand: FtcBrand, budgetManwon: number, marginPct: number): BrandCalc {
-  const startupWon = thousandToWon(brand.startup.totalThousand);
+export const PAYBACK_BLOCKED_LABEL = "월 고정비가 매출 이익을 넘어요 (본전 계산 불가)";
+export const PAYBACK_BLOCKED_FEE_LABEL = "월 고정비·수수료가 매출 이익을 넘어요 (본전 계산 불가)";
+
+export function hasTradeInput(trade?: TradeInput | null): boolean {
+  if (!trade) return false;
+  return trade.extraStartupManwon > 0 || trade.rentManwon > 0 || trade.laborManwon > 0;
+}
+
+function clampPct(value: number): number {
+  if (!Number.isFinite(value)) return 0;
+  return Math.min(100, Math.max(0, value));
+}
+
+export function combinedPlatformRatePct(baeminSharePct: number, baeminRatePct: number, coupangSharePct: number, coupangRatePct: number): number {
+  const baeminShare = clampPct(baeminSharePct);
+  const coupangShare = clampPct(coupangSharePct);
+  const totalShare = baeminShare + coupangShare;
+  if (totalShare <= 0) return 0;
+  return (baeminShare * clampPct(baeminRatePct) + coupangShare * clampPct(coupangRatePct)) / totalShare;
+}
+
+function paybackBlocked(calc: BrandCalc): boolean {
+  return calc.monthlySalesWon > 0 && calc.monthlyProfitWon <= 0 && (calc.customTrade || calc.deliveryMode);
+}
+
+function paybackBlockedLabel(calc: BrandCalc): string {
+  return calc.deliveryMode ? PAYBACK_BLOCKED_FEE_LABEL : PAYBACK_BLOCKED_LABEL;
+}
+
+export function calcBrand(
+  brand: FtcBrand,
+  budgetManwon: number,
+  marginPct: number,
+  trade?: TradeInput | null,
+  delivery?: DeliveryInput | null,
+): BrandCalc {
+  const ftcStartupWon = thousandToWon(brand.startup.totalThousand);
+  const customTrade = hasTradeInput(trade);
+  const extraStartupWon = customTrade ? Math.max(0, trade!.extraStartupManwon) * 10_000 : 0;
+  const startupWon = ftcStartupWon + extraStartupWon;
   const annualSalesWon = thousandToWon(brand.stores.avgSalesThousand);
   const monthlySalesWon = annualSalesWon / 12;
-  const monthlyProfitWon = monthlySalesWon * (marginPct / 100);
+  const deliveryMode = Boolean(delivery?.enabled);
+  const deliverySharePct = deliveryMode ? clampPct(delivery!.salesSharePct) : 0;
+  const platformRatePct = deliveryMode ? clampPct(delivery!.platformRatePct) : 0;
+  const baseProfitWon = customTrade
+    ? monthlySalesWon * (1 - trade!.costRatePct / 100) - Math.max(0, trade!.rentManwon) * 10_000 - Math.max(0, trade!.laborManwon) * 10_000
+    : monthlySalesWon * (marginPct / 100);
+  const deliveryCutWon = monthlySalesWon * (deliverySharePct / 100) * (platformRatePct / 100);
+  const monthlyProfitWon = baseProfitWon - deliveryCutWon;
   const paybackMonths = monthlyProfitWon > 0 && startupWon > 0 ? startupWon / monthlyProfitWon : null;
   const budgetWon = budgetManwon * 10_000;
   return {
     brand,
+    ftcStartupWon,
     startupWon,
     annualSalesWon,
     monthlySalesWon,
@@ -44,6 +108,10 @@ export function calcBrand(brand: FtcBrand, budgetManwon: number, marginPct: numb
     closed: closedCount(brand),
     closeRate: closeRate(brand),
     otherShare: brand.startup.totalThousand > 0 ? (brand.startup.otherFeeThousand / brand.startup.totalThousand) * 100 : null,
+    customTrade,
+    deliveryMode,
+    deliverySharePct,
+    platformRatePct,
   };
 }
 
@@ -81,11 +149,13 @@ export function pickBudgetAlternative(openBrands: BrandCalc[], keepId: string, c
 }
 
 export function monthsLabel(calc: BrandCalc): string {
+  if (paybackBlocked(calc)) return "계산 불가";
   if (calc.paybackMonths == null) return "기록 없음";
   return `${Math.round(calc.paybackMonths)}개월`;
 }
 
 export function paybackHuman(calc: BrandCalc): string {
+  if (paybackBlocked(calc)) return paybackBlockedLabel(calc);
   if (calc.paybackMonths == null) return "기록 없음";
   const months = Math.round(calc.paybackMonths);
   const years = Math.floor(months / 12);
@@ -110,6 +180,14 @@ export function aiOftenLabel(rank: number): string {
 
 export function marginKeepLine(marginPct: number): string {
   return `100만 원 팔면 ${marginPct}만 원 남는다고 계산했을 때`;
+}
+
+export function deliveryMarginKeepLine(marginPct: number): string {
+  return `100만 원 팔면 배달 수수료를 빼기 전 ${marginPct}만 원이 남는다고 계산했을 때`;
+}
+
+export function costKeepLine(costRatePct: number): string {
+  return `100만 원 팔면 재료·기타 원가 ${costRatePct}%를 뺀 ${100 - costRatePct}만 원에서 월세·인건비를 더 뺍니다`;
 }
 
 function hasBatchimName(name: string): boolean {
@@ -157,20 +235,41 @@ export function verdictSupport(left: BrandCalc, right: BrandCalc): string {
   return `${left.brand.year}년 가게 여는 기본 돈은 ${left.brand.genrankName} ${formatWon(left.startupWon)}, ${right.brand.genrankName} ${formatWon(right.startupWon)}`;
 }
 
-export function budgetOpenBrands(brands: FtcBrand[], budgetManwon: number, marginPct: number): BrandCalc[] {
+export function budgetOpenBrands(
+  brands: FtcBrand[],
+  budgetManwon: number,
+  marginPct: number,
+  trade?: TradeInput | null,
+  delivery?: DeliveryInput | null,
+): BrandCalc[] {
   return brands
-    .map((brand) => calcBrand(brand, budgetManwon, marginPct))
+    .map((brand) => calcBrand(brand, budgetManwon, marginPct, trade, delivery))
     .filter((calc) => calc.withinBudget && calc.paybackMonths != null)
     .sort((a, b) => (a.paybackMonths || 0) - (b.paybackMonths || 0));
 }
 
 export function paybackLabel(calc: BrandCalc): string {
+  if (paybackBlocked(calc)) return paybackBlockedLabel(calc);
   if (calc.paybackMonths == null) return "판 돈 기록이 없어 본전 시간을 계산하지 않았습니다";
   return paybackHuman(calc);
 }
 
-export function formulaLine(marginPct: number): string {
+function deliveryCutTerm(sharePct: number, ratePct: number): string {
+  return `한 달 평균 파는 돈 × 배달 비중 ${sharePct}% × 플랫폼 차감률 ${ratePct}%`;
+}
+
+export function formulaLine(marginPct: number, delivery?: DeliveryInput | null): string {
+  if (delivery?.enabled) {
+    return `본전 뽑는 시간 = 가게 여는 기본 돈 ÷ (한 달 평균 파는 돈 × ${marginPct}% - ${deliveryCutTerm(clampPct(delivery.salesSharePct), clampPct(delivery.platformRatePct))})`;
+  }
   return `본전 뽑는 시간 = 가게 여는 기본 돈 ÷ (한 달 평균 파는 돈 × ${marginPct}%)`;
+}
+
+export function formulaLineTrade(costRatePct: number, delivery?: DeliveryInput | null): string {
+  if (delivery?.enabled) {
+    return `본전 뽑는 시간 = 총 초기 비용 ÷ (한 달 평균 파는 돈 × (1 - 원가율 ${costRatePct}%) - 월세·관리비 - 월 인건비 - ${deliveryCutTerm(clampPct(delivery.salesSharePct), clampPct(delivery.platformRatePct))})`;
+  }
+  return `본전 뽑는 시간 = 총 초기 비용 ÷ (한 달 평균 파는 돈 × (1 - 원가율 ${costRatePct}%) - 월세·관리비 - 월 인건비)`;
 }
 
 export function discoveryLines(left: BrandCalc, right: BrandCalc): string[] {
@@ -223,8 +322,10 @@ export function factcheckQuestions(left: BrandCalc, right: BrandCalc, citation: 
       : `${slowerName}와 ${fasterName}는 본전 뽑는 시간은 비슷한데 초기 비용이 ${costGap} 차이가 나던데, 본사 물류비나 마진율이 그 차이를 메울 만큼 유리한가요?`;
 
   return [
-    `${left.brand.genrankName} 공정위에 신고된 기본 창업비(${formatWon(left.startupWon)})에는 가게 보증금·권리금·별도 인테리어가 빠져 있던데, 실제로 간판 달고 문 열 때까지 총 얼마가 더 드나요?`,
-    `${left.brand.genrankName} 한 달 평균 매출은 ${formatWon(left.monthlySalesWon)}이라고 나오는데, 아주 잘되는 상위 10% 매장 빼고 '딱 중간 정도 하는 가게'는 월세·재료비 다 떼고 사장님 손에 실제로 얼마 남나요?`,
+    `${left.brand.genrankName} 공정위에 신고된 기본 창업비(${formatWon(left.ftcStartupWon)})에는 가게 보증금·권리금·별도 인테리어가 빠져 있던데, 실제로 간판 달고 문 열 때까지 총 얼마가 더 드나요?`,
+    left.deliveryMode
+      ? `${left.brand.genrankName} 한 달 평균 매출은 ${formatWon(left.monthlySalesWon)}이라고 나오는데, 아주 잘되는 상위 10% 매장 빼고 '딱 중간 정도 하는 가게'는 월세·재료비, 배달 비중 ${left.deliverySharePct}% 기준 배민·쿠팡이츠 수수료·배달비·포장재를 다 떼고 사장님 손에 실제로 얼마 남나요?`
+      : `${left.brand.genrankName} 한 달 평균 매출은 ${formatWon(left.monthlySalesWon)}이라고 나오는데, 아주 잘되는 상위 10% 매장 빼고 '딱 중간 정도 하는 가게'는 월세·재료비 다 떼고 사장님 손에 실제로 얼마 남나요?`,
     `작년에만 매장 ${closedMore.closed}곳이 문을 닫았는데(${closedMore.brand.genrankName}), 장사가 안돼서 접은 곳과 기간 만료가 각각 몇 곳인가요? 제가 열려는 동네 근처에서 문 닫은 매장은 없나요?`,
     paybackQuestion,
     `AI 답변에서는 ${subject(aiBetter.brand.genrankName)} ${aiBetter.brand.genrankRank}위로 자주 언급되던데(주로 ${citation} 글 참고), 오픈 초반 홍보가 빠진 6개월 뒤에도 단골로 매출이 유지되는 구조인가요?`,
