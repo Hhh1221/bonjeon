@@ -130,7 +130,7 @@ svg {
   justify-content: space-between;
   gap: 8px;
   align-items: center;
-  padding: 14px 0 6px;
+  padding: 10px 0 4px;
 }
 
 .brand {
@@ -409,6 +409,18 @@ h3 {
   margin: 2px 0 8px;
 }
 
+.hero-block h1 {
+  margin-bottom: 0;
+}
+
+.all-gap-card {
+  margin: 0 0 12px;
+}
+
+.all-gap-card .quiz-head {
+  padding-bottom: 14px;
+}
+
 .all-gap-fact {
   margin: 0;
   color: var(--ink);
@@ -422,7 +434,7 @@ h3 {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin: 0 0 10px;
+  margin: 0 0 12px;
 }
 
 .save-status .muted {
