@@ -41,7 +41,18 @@ import {
   verdictSupportLocale,
 } from "@/lib/i18n";
 import { readSavedCompares, toggleSavedCompare, type SavedCompare } from "@/lib/savedCompare";
-import { brandPath, comparePath, ftcViewerUrl, genrankCategoryUrl, siteUrl } from "@/lib/urls";
+import { findRankPaybackGap, type LiveCategoryRankings } from "@/lib/rankGap";
+import { KNOWN_QUESTIONS } from "@/lib/questions";
+import {
+  brandPath,
+  comparePath,
+  ftcViewerUrl,
+  GENRANK_LINK,
+  genrankBrandUrl,
+  genrankCategoryUrl,
+  genrankQuestionUrl,
+  siteUrl,
+} from "@/lib/urls";
 
 const MARGINS = [10, 15, 20, 25];
 const DELIVERY_MARGINS = [20, 25, 30, 35];
@@ -151,6 +162,7 @@ function MetricRow({
 export function HomeCompare({
   brands,
   citations,
+  liveRankings,
   editionLabel,
   year,
   initialBudget,
@@ -161,6 +173,7 @@ export function HomeCompare({
 }: {
   brands: FtcBrand[];
   citations: Record<string, string[]>;
+  liveRankings: Record<string, LiveCategoryRankings>;
   editionLabel: string;
   year: number;
   initialBudget: number;
@@ -249,6 +262,23 @@ export function HomeCompare({
   const leftCalc = left ? calcBrand(left, budget, margin, trade, delivery) : null;
   const rightCalc = right ? calcBrand(right, budget, margin, trade, delivery) : null;
   const cites = citations[cat] || [];
+  const live = liveRankings[cat];
+  const sourceQuestion = KNOWN_QUESTIONS.find((item) => item.categoryKey === cat && item.text) || KNOWN_QUESTIONS.find((item) => item.categoryKey === cat);
+  const gap = findRankPaybackGap({
+    brands: list,
+    live,
+    budgetManwon: budget,
+    marginPct: margin,
+    trade,
+    delivery,
+  });
+  function liveFor(brand: FtcBrand) {
+    return live?.rankings.find((row) => row.id === brand.genrankId || (row.slug && row.slug === brand.genrankSlug) || row.name === brand.genrankName);
+  }
+  function brandGenrankHref(brand: FtcBrand) {
+    const hit = liveFor(brand);
+    return genrankBrandUrl(hit?.slug || brand.genrankSlug || brand.genrankId, hit?.url);
+  }
   const questions = leftCalc && rightCalc ? factcheckQuestionsLocale(leftCalc, rightCalc, cites[0] || "GenRank.com", locale) : [];
   const href = comparePath({
     budgetManwon: budget,
@@ -267,9 +297,11 @@ export function HomeCompare({
   const visibleBudgetBrands = showAllBudget ? sortedBudgetBrands : sortedBudgetBrands.slice(0, 3);
   const sortLabel = sortOptions.find((item) => item.key === budgetSort)?.label || t("sortPayback");
   const budgetOpenText =
-    sortedBudgetBrands.length > 3 && !showAllBudget
-      ? t("budgetOpenTop", { count: sortedBudgetBrands.length, sort: sortLabel })
-      : t("budgetOpenAll", { count: sortedBudgetBrands.length, sort: sortLabel });
+    sortedBudgetBrands.length === 0
+      ? t("emptyBudget")
+      : sortedBudgetBrands.length > 3 && !showAllBudget
+        ? t("budgetOpenTop", { count: sortedBudgetBrands.length, sort: sortLabel })
+        : t("budgetOpenAll", { count: sortedBudgetBrands.length, sort: sortLabel });
 
   useEffect(() => {
     setKept(readSavedCompares().some((item) => item.id === saveId));
@@ -406,6 +438,152 @@ export function HomeCompare({
               </button>
             ))}
           </div>
+        </div>
+      </section>
+
+      <section className="quiz-card verdict-card">
+        <div className="quiz-head">
+          <h2 className="verdict-line">{verdictHeadlineLocale(leftCalc, rightCalc, locale)}</h2>
+          <p className="lead">{verdictSupportLocale(leftCalc, rightCalc, locale)}</p>
+          {customTrade ? <p className="trade-applied">{t("tradeApplied")}</p> : null}
+          {deliveryMode ? <p className="trade-applied">{t("deliveryApplied")}</p> : null}
+        </div>
+        <MetricRow
+          title={t("paybackTitle")}
+          kind="payback"
+          left={leftCalc}
+          right={rightCalc}
+          leftValue={paybackHumanLocale(leftCalc, locale)}
+          rightValue={paybackHumanLocale(rightCalc, locale)}
+          max={paybackMax}
+        />
+        <p className="genrank-link-row">
+          <a href={brandGenrankHref(left)} {...GENRANK_LINK}>
+            {t("candidateA")} · {left.genrankName} · {t("genrankBrand")}
+          </a>
+          <a href={brandGenrankHref(right)} {...GENRANK_LINK}>
+            {t("candidateB")} · {right.genrankName} · {t("genrankBrand")}
+          </a>
+          <a href={genrankCategoryUrl(cat)} {...GENRANK_LINK}>
+            {categoryLabel(locale, cat, FTC_CATEGORIES.find((item) => item.key === cat)?.label || cat)} · {t("genrankCategory")}
+          </a>
+          {sourceQuestion ? (
+            <a href={genrankQuestionUrl(sourceQuestion.slug)} {...GENRANK_LINK}>
+              {t("sourceQuestion")} · {sourceQuestion.text || sourceQuestion.slug} · {t("genrankQuestion")}
+            </a>
+          ) : null}
+        </p>
+      </section>
+
+      <section className="quiz-card gap-card">
+        <div className="quiz-head">
+          <p className="kicker">{t("sourceLine")}</p>
+          <h2>{t("gapTitle")}</h2>
+          {gap.status === "missing-api" ? <p className="lead">{t("gapMissing")}</p> : null}
+          {gap.status === "insufficient" ? <p className="lead">{t("gapNeedTwo")}</p> : null}
+          {gap.status === "ready" ? (
+            <>
+              <p className="lead">
+                {gap.reversed && gap.payback && gap.payback.brand.genrankId !== gap.ai.brand.genrankId && gap.close && gap.close.brand.genrankId !== gap.ai.brand.genrankId
+                  ? t("gapFactBoth", {
+                      aiName: gap.ai.brand.genrankName,
+                      aiRank: gap.ai.liveRank,
+                      paybackName: gap.payback.brand.genrankName,
+                      monthGap: gap.monthGap ?? 0,
+                      closeName: gap.close.brand.genrankName,
+                      closeGap: gap.closeGapPp ?? 0,
+                    })
+                  : gap.reversed && gap.payback && gap.payback.brand.genrankId !== gap.ai.brand.genrankId
+                    ? t("gapFactPayback", {
+                        aiName: gap.ai.brand.genrankName,
+                        aiRank: gap.ai.liveRank,
+                        realName: gap.payback.brand.genrankName,
+                        monthGap: gap.monthGap ?? 0,
+                      })
+                    : gap.reversed && gap.close && gap.close.brand.genrankId !== gap.ai.brand.genrankId
+                      ? t("gapFactClose", {
+                          aiName: gap.ai.brand.genrankName,
+                          aiRank: gap.ai.liveRank,
+                          realName: gap.close.brand.genrankName,
+                          closeGap: gap.closeGapPp ?? 0,
+                        })
+                      : t("gapFactAligned", { aiName: gap.ai.brand.genrankName, aiRank: gap.ai.liveRank })}
+              </p>
+              <p className="muted">
+                {t("gapEvidence", {
+                  aiName: gap.ai.brand.genrankName,
+                  aiRank: gap.ai.liveRank,
+                  score: gap.ai.liveScore == null ? t("scoreNone") : gap.ai.liveScore,
+                  realName: (gap.payback || gap.close || gap.ai).brand.genrankName,
+                  months: (gap.payback || gap.ai).paybackMonths == null ? t("cannotCalc") : t("monthsApprox", { n: Math.round((gap.payback || gap.ai).paybackMonths || 0) }),
+                  closeRate: (gap.close || gap.ai).closeRate == null ? t("noRecord") : `${(gap.close || gap.ai).closeRate!.toFixed(1)}%`,
+                  startupGap: gap.startupGapWon == null ? t("noRecord") : formatWonLocale(gap.startupGapWon, locale),
+                  week: gap.weekStart,
+                })}
+              </p>
+            </>
+          ) : null}
+          <p className="muted">{t("gapRecheck")}</p>
+          <p className="genrank-link-row">
+            {gap.status === "ready" ? (
+              <>
+                <a href={genrankBrandUrl(gap.ai.liveSlug || gap.ai.brand.genrankSlug || gap.ai.brand.genrankId, gap.ai.liveUrl)} {...GENRANK_LINK}>
+                  {gap.ai.brand.genrankName} · {t("genrankBrand")}
+                </a>
+                {gap.payback && gap.payback.brand.genrankId !== gap.ai.brand.genrankId ? (
+                  <a href={genrankBrandUrl(gap.payback.liveSlug || gap.payback.brand.genrankSlug || gap.payback.brand.genrankId, gap.payback.liveUrl)} {...GENRANK_LINK}>
+                    {gap.payback.brand.genrankName} · {t("genrankBrand")}
+                  </a>
+                ) : null}
+              </>
+            ) : null}
+            <a href={genrankCategoryUrl(cat)} {...GENRANK_LINK}>
+              {t("genrankCategory")}
+            </a>
+            {sourceQuestion ? (
+              <a href={genrankQuestionUrl(sourceQuestion.slug)} {...GENRANK_LINK}>
+                {t("genrankQuestion")}
+              </a>
+            ) : null}
+          </p>
+        </div>
+      </section>
+
+      <section className="quiz-card verdict-card">
+        <MetricRow
+          title={t("startupTitle")}
+          hint={customTrade ? t("startupHintTrade") : t("startupHint")}
+          kind="startup"
+          left={leftCalc}
+          right={rightCalc}
+          leftValue={formatManLocale(leftCalc.startupWon, locale)}
+          rightValue={formatManLocale(rightCalc.startupWon, locale)}
+          leftNote={budgetNote(leftCalc, "left")}
+          rightNote={budgetNote(rightCalc, "right")}
+          max={startupMax}
+        />
+        <MetricRow
+          title={t("closeTitle")}
+          kind="close"
+          left={leftCalc}
+          right={rightCalc}
+          leftValue={closePlainLocale(leftCalc, locale)}
+          rightValue={closePlainLocale(rightCalc, locale)}
+          leftNote={<p className="muted">{t("storesNow", { count: leftCalc.brand.stores.franchiseCount })}</p>}
+          rightNote={<p className="muted">{t("storesNow", { count: rightCalc.brand.stores.franchiseCount })}</p>}
+          max={closeMax}
+        />
+        <div className="ai-chip-row">
+          {[leftCalc, rightCalc].map((calc) => (
+            <Link key={`close-${calc.brand.genrankId}`} className="chip" href={brandPath(calc.brand.genrankId)}>
+              {calc.brand.genrankName} · {aiOftenLabelLocale(calc.brand.genrankRank, locale)}
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section className="quiz-card input-card detail-card">
+        <div className="quiz-head">
           <div className="budget-result">
             <div className="ops-block">
               <p className="kicker">{t("opsMode")}</p>
@@ -550,7 +728,24 @@ export function HomeCompare({
                   </button>
                 ) : null}
               </div>
-            ) : null}
+            ) : (
+              <div className="empty-budget">
+                <p className="lead">{t("emptyBudget")}</p>
+                <p className="muted">{t("emptyBudgetHint")}</p>
+                <div className="empty-budget-actions">
+                  <button
+                    className="btn"
+                    type="button"
+                    onClick={() => setBudget(clampBudgetManwon(Math.min(budgetMax, budget + 5000), budgetMax))}
+                  >
+                    {t("raiseBudget")}
+                  </button>
+                  <button className="btn secondary" type="button" onClick={() => setBudget(clampBudgetManwon(initialBudget, budgetMax))}>
+                    {t("resetBudget")}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
         <div className="inset-pad">
@@ -682,54 +877,6 @@ export function HomeCompare({
         </div>
       </section>
 
-      <section className="quiz-card verdict-card">
-        <div className="quiz-head">
-          <h2 className="verdict-line">{verdictHeadlineLocale(leftCalc, rightCalc, locale)}</h2>
-          <p className="lead">{verdictSupportLocale(leftCalc, rightCalc, locale)}</p>
-          {customTrade ? <p className="trade-applied">{t("tradeApplied")}</p> : null}
-          {deliveryMode ? <p className="trade-applied">{t("deliveryApplied")}</p> : null}
-        </div>
-        <MetricRow
-          title={t("paybackTitle")}
-          kind="payback"
-          left={leftCalc}
-          right={rightCalc}
-          leftValue={paybackHumanLocale(leftCalc, locale)}
-          rightValue={paybackHumanLocale(rightCalc, locale)}
-          max={paybackMax}
-        />
-        <MetricRow
-          title={t("startupTitle")}
-          hint={customTrade ? t("startupHintTrade") : t("startupHint")}
-          kind="startup"
-          left={leftCalc}
-          right={rightCalc}
-          leftValue={formatManLocale(leftCalc.startupWon, locale)}
-          rightValue={formatManLocale(rightCalc.startupWon, locale)}
-          leftNote={budgetNote(leftCalc, "left")}
-          rightNote={budgetNote(rightCalc, "right")}
-          max={startupMax}
-        />
-        <MetricRow
-          title={t("closeTitle")}
-          kind="close"
-          left={leftCalc}
-          right={rightCalc}
-          leftValue={closePlainLocale(leftCalc, locale)}
-          rightValue={closePlainLocale(rightCalc, locale)}
-          leftNote={<p className="muted">{t("storesNow", { count: leftCalc.brand.stores.franchiseCount })}</p>}
-          rightNote={<p className="muted">{t("storesNow", { count: rightCalc.brand.stores.franchiseCount })}</p>}
-          max={closeMax}
-        />
-        <div className="ai-chip-row">
-          {[leftCalc, rightCalc].map((calc) => (
-            <Link key={`close-${calc.brand.genrankId}`} className="chip" href={brandPath(calc.brand.genrankId)}>
-              {calc.brand.genrankName} · {aiOftenLabelLocale(calc.brand.genrankRank, locale)}
-            </Link>
-          ))}
-        </div>
-      </section>
-
       <details className="quiz-card guide-details">
         <summary>{t("guideSummary")}</summary>
         <div className="inset-pad">
@@ -795,13 +942,13 @@ export function HomeCompare({
       </section>
 
       <section className="action-bar">
-        <a className="btn wide" href={ftcViewerUrl()} rel="noreferrer">
+        <a className="btn wide" href={ftcViewerUrl()} rel="noopener noreferrer" target="_blank">
           <span suppressHydrationWarning>
             <ExternalLink size={16} strokeWidth={1.6} />
           </span>
           {t("ftcViewer")}
         </a>
-        <a className="btn secondary wide" href={genrankCategoryUrl(cat)} rel="noreferrer">
+        <a className="btn secondary wide" href={genrankCategoryUrl(cat)} {...GENRANK_LINK}>
           <span suppressHydrationWarning>
             <ExternalLink size={16} strokeWidth={1.6} />
           </span>

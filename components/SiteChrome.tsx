@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Scale } from "lucide-react";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { useLocale } from "@/components/LocaleProvider";
-import { genrankApiDocsUrl, genrankHomeUrl, ftcViewerUrl } from "@/lib/urls";
+import { GENRANK_LINK, genrankApiDocsUrl, genrankHomeUrl, ftcViewerUrl } from "@/lib/urls";
 
 export function SiteHeader() {
   const { t } = useLocale();
@@ -17,7 +17,7 @@ export function SiteHeader() {
         </Link>
         <div className="header-meta">
           <span className="pill-label">{t("weeklyUpdate")}</span>
-          <a className="source-link" href={genrankHomeUrl()} rel="noreferrer">
+          <a className="source-link" href={genrankHomeUrl()} {...GENRANK_LINK}>
             {t("sourceLine")}
           </a>
           <LanguageSwitcher />
@@ -33,18 +33,18 @@ export function SiteFooter() {
     <footer className="site-footer">
       <div className="wrap">
         <p>
-          <a href={genrankHomeUrl()} rel="noreferrer">
+          <a href={genrankHomeUrl()} {...GENRANK_LINK}>
             {t("sourceLine")}
           </a>
           {" · "}
-          <a href={ftcViewerUrl()} rel="noreferrer">
+          <a href={ftcViewerUrl()} rel="noopener noreferrer" target="_blank">
             {t("ftcDoc")}
           </a>
         </p>
         <p className="muted">{t("footerDisclaimer")}</p>
         <p className="muted">
           {t("apiDocs")}{" "}
-          <a href={genrankApiDocsUrl()} rel="noreferrer">
+          <a href={genrankApiDocsUrl()} {...GENRANK_LINK}>
             genrank.com/api/v2/docs.md
           </a>
         </p>

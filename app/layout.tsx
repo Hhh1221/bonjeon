@@ -17,6 +17,7 @@ export const metadata: Metadata = {
     type: "website",
     locale: "ko_KR",
     siteName: "창업 본전",
+    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "창업 본전" }],
   },
 };
 

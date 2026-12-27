@@ -4,6 +4,7 @@ import path from "path";
 
 export interface CacheRecord<T> {
   savedAt: number;
+  /** GenRank 측정 주(week_start). 새 주 응답이 오면 이 값으로 캐시 유효성을 가린다. */
   weekStart: string | null;
   etag: string | null;
   staleAt: string | null;

@@ -71,6 +71,8 @@ async function genrankGet<T>(
   const cacheKey = `${pathname}?${params.toString()}`;
   const cached = await readCache<T>(cacheKey);
   const latestWeek = getLatestCompletedWeek();
+  // 캐시는 측정 주(week/asOf) 단위로 저장한다. /runs가 새 completed 주를 주면
+  // cached.weekStart !== latestWeek 이므로 아래 신선도 검사를 통과하지 못하고 다시 받는다.
   const cacheFresh =
     cached &&
     cacheAgeMs(cached) < options.revalidateSeconds * 1000 &&
@@ -137,6 +139,7 @@ async function genrankGet<T>(
           ? ((data as { meta?: { week_start?: string | null } }).meta?.week_start ?? null)
           : null;
 
+    // 응답의 week_start(측정 주)를 캐시 키와 함께 저장해 다음 주 갱신 때 자동으로 교체한다.
     await writeCache(cacheKey, {
       savedAt: Date.now(),
       weekStart,

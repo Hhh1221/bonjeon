@@ -17,11 +17,18 @@ export function siteUrl(): string {
   return explicit || "http://localhost:3000";
 }
 
+export const GENRANK_LINK = { target: "_blank", rel: "noopener noreferrer" } as const;
+
+function isGenrankHttpUrl(value: string): boolean {
+  return /^https:\/\/(www\.)?genrank\.com\//i.test(value);
+}
+
 export function genrankHomeUrl(): string {
   return "https://www.genrank.com/ko-kr";
 }
 
-export function genrankCategoryUrl(categoryKey: string): string {
+export function genrankCategoryUrl(categoryKey: string, apiUrl?: string | null): string {
+  if (apiUrl && isGenrankHttpUrl(apiUrl)) return apiUrl;
   return `https://www.genrank.com/${EDITION}/c/${encodeURIComponent(categoryKey)}`;
 }
 
@@ -29,11 +36,13 @@ export function genrankWeekCategoryUrl(weekLabel: string, categoryKey: string): 
   return `https://www.genrank.com/${EDITION}/w/${encodeURIComponent(weekLabel)}/c/${encodeURIComponent(categoryKey)}`;
 }
 
-export function genrankBrandUrl(slugOrId: string): string {
+export function genrankBrandUrl(slugOrId: string, apiUrl?: string | null): string {
+  if (apiUrl && isGenrankHttpUrl(apiUrl)) return apiUrl;
   return `https://www.genrank.com/${EDITION}/e/${encodeURIComponent(slugOrId)}`;
 }
 
-export function genrankQuestionUrl(slug: string): string {
+export function genrankQuestionUrl(slug: string, apiUrl?: string | null): string {
+  if (apiUrl && isGenrankHttpUrl(apiUrl)) return apiUrl;
   return `https://www.genrank.com/${EDITION}/q/${encodeURIComponent(slug)}`;
 }
 

@@ -49,6 +49,7 @@ export interface RankingRow {
   rank: number;
   score: number | null;
   previous_rank: number | null;
+  url?: string | null;
 }
 
 export interface CategoryRankingsResponse {

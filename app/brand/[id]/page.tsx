@@ -6,7 +6,8 @@ import { aiOftenLabel } from "@/lib/bonjeon";
 import { formatEditionKo } from "@/lib/dates";
 import { formatWon } from "@/lib/money";
 import { getCitations } from "@/lib/genrank";
-import { categoryPath, comparePath, ftcViewerUrl, genrankBrandUrl, genrankCategoryUrl } from "@/lib/urls";
+import { pageMetadata } from "@/lib/seo";
+import { categoryPath, comparePath, ftcViewerUrl, GENRANK_LINK, genrankBrandUrl, genrankCategoryUrl } from "@/lib/urls";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -14,10 +15,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const brand = findBrands(decodeURIComponent(id))[0];
   if (!brand) return { title: "브랜드를 찾을 수 없음" };
-  return {
+  return pageMetadata({
     title: `${brand.genrankName} 대조`,
     description: `${brand.genrankName} · ${aiOftenLabel(brand.genrankRank)} · 공정위 ${brand.year}년 가게 여는 기본 돈·한 달 매출·작년에 문 닫은 가게. 출처: GenRank.com`,
-  };
+    path: `/brand/${encodeURIComponent(brand.genrankId)}`,
+    imagePath: `/brand/${encodeURIComponent(id)}/opengraph-image`,
+  });
 }
 
 export default async function BrandPage({ params }: Props) {
@@ -39,6 +42,14 @@ export default async function BrandPage({ params }: Props) {
             .map((item) => `${item.categoryName} ${formatEditionKo(item.weekStart)} · ${aiOftenLabel(item.genrankRank)}`)
             .join(" · ")}{" "}
           · 공정위 {brand.year}년 {brand.ftcBrandName}
+        </p>
+        <p className="genrank-link-row">
+          <a href={genrankBrandUrl(brand.genrankSlug || brand.genrankId)} {...GENRANK_LINK}>
+            GenRank.com 브랜드
+          </a>
+          <a href={genrankCategoryUrl(brand.categoryKey)} {...GENRANK_LINK}>
+            GenRank.com 업종
+          </a>
         </p>
       </section>
       <section className="quiz-card">
@@ -73,26 +84,30 @@ export default async function BrandPage({ params }: Props) {
         <div className="quiz-head">
           <h2>인용 출처</h2>
         </div>
-        <ul className="inset-list">
-          {(citations.ok ? citations.data.domains.slice(0, 6) : []).map((item) => (
-            <li key={item.domain} className="cite-row">
-              <p>
-                {item.domain}
-                {item.urls[0]?.title ? ` · ${item.urls[0].title}` : ""}
-              </p>
-            </li>
-          ))}
-        </ul>
+        {citations.ok && citations.data.domains.length ? (
+          <ul className="inset-list">
+            {citations.data.domains.slice(0, 6).map((item) => (
+              <li key={item.domain} className="cite-row">
+                <p>
+                  {item.domain}
+                  {item.urls[0]?.title ? ` · ${item.urls[0].title}` : ""}
+                </p>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="muted inset-pad">이번 측정 주 GenRank.com 인용 응답이 비어 있습니다. 내일 한도가 회복된 뒤 다시 열어 보세요.</p>
+        )}
         <p className="source-foot muted">출처: GenRank.com · 공정위 {FTC_DATA.meta.year}년</p>
       </section>
       <div className="action-bar">
         <Link className="btn wide" href={comparePath({ categoryKey: brand.categoryKey, leftId: brand.genrankId, budgetManwon: 10000 })}>
           이 브랜드로 대조하기
         </Link>
-        <a className="btn secondary wide" href={genrankBrandUrl(brand.genrankSlug || brand.genrankId)} rel="noreferrer">
+        <a className="btn secondary wide" href={genrankBrandUrl(brand.genrankSlug || brand.genrankId)} {...GENRANK_LINK}>
           GenRank 원문 보기
         </a>
-        <a className="btn secondary wide" href={ftcViewerUrl()} rel="noreferrer">
+        <a className="btn secondary wide" href={ftcViewerUrl()} rel="noopener noreferrer" target="_blank">
           공정위 공개 자료 보기
         </a>
         {matches.map((item) => (
@@ -102,7 +117,7 @@ export default async function BrandPage({ params }: Props) {
         ))}
       </div>
       <p className="muted">
-        <a href={genrankCategoryUrl(brand.categoryKey)} rel="noreferrer">
+        <a href={genrankCategoryUrl(brand.categoryKey)} {...GENRANK_LINK}>
           GenRank.com 카테고리
         </a>
       </p>

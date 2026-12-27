@@ -516,6 +516,41 @@ h3 {
   margin: 12px 0 4px;
 }
 
+.gap-card .quiz-head {
+  padding-bottom: 16px;
+}
+
+.genrank-link-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin: 10px 20px 16px;
+}
+
+.gap-card .genrank-link-row {
+  margin: 10px 0 0;
+}
+
+.genrank-link-row a {
+  color: var(--green);
+  font-size: 13px;
+}
+
+.empty-budget {
+  padding: 8px 0 4px;
+}
+
+.empty-budget-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.hero-block .lead {
+  margin-bottom: 0;
+}
+
 .budget-result-head {
   display: flex;
   align-items: center;
