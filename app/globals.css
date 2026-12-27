@@ -30,6 +30,7 @@ body {
   line-height: 1.47;
   word-break: keep-all;
   overflow-wrap: break-word;
+  overflow-x: clip;
   background: var(--paper);
 }
 
@@ -405,7 +406,40 @@ h3 {
 }
 
 .hero-block {
-  margin: 4px 0 20px;
+  margin: 2px 0 8px;
+}
+
+.all-gap-fact {
+  margin: 0;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 600;
+}
+
+.save-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+
+.save-status .muted {
+  margin: 0;
+  font-size: 12px;
+}
+
+.next-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.rank-diff-line {
+  margin: 8px 20px 0;
+  font-size: 13px;
 }
 
 .lead {
@@ -1610,8 +1644,28 @@ button.btn {
 }
 
 @media (max-width: 420px) {
+  .chip,
+  .segment-item,
+  .btn,
+  .budget-more,
+  .trade-toggle,
+  .delivery-detail-toggle {
+    min-height: 44px;
+  }
+
   .segment-item {
     font-size: 12px;
+  }
+
+  .next-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .budget-sort .segment-item {
+    min-height: 44px;
+    white-space: normal;
+    line-height: 1.2;
+    padding: 6px 4px;
   }
 
   .header-meta {
@@ -1623,6 +1677,7 @@ button.btn {
   }
 
   .lang-btn {
-    padding: 0 6px;
+    min-height: 44px;
+    padding: 0 8px;
   }
 }

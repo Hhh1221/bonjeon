@@ -4,7 +4,7 @@ import { budgetMaxManwon, clampBudgetManwon } from "@/lib/bonjeon";
 import { FTC_CATEGORIES, FTC_DATA } from "@/lib/ftc";
 import { formatEditionKo } from "@/lib/dates";
 import { getCitations, getRankings, latestCompletedWeekStart } from "@/lib/genrank";
-import type { LiveCategoryRankings } from "@/lib/rankGap";
+import { analyzeAllRankGaps, type LiveCategoryRankings } from "@/lib/rankGap";
 import { pageMetadata } from "@/lib/seo";
 
 export const revalidate = 3600;
@@ -69,6 +69,7 @@ export default async function HomePage({ searchParams }: Props) {
   );
   const citations = Object.fromEntries(citationPairs);
   const liveRankings = Object.fromEntries(rankingPairs);
+  const allGapStats = analyzeAllRankGaps({ brands: FTC_DATA.brands, liveByCategory: liveRankings });
   const budget = clampBudgetManwon(Number(query.budget || "10000") || 10000, budgetMaxManwon(FTC_DATA.brands));
   const margin = Number(query.margin || "15") || 15;
 
@@ -77,6 +78,8 @@ export default async function HomePage({ searchParams }: Props) {
       brands={FTC_DATA.brands}
       citations={citations}
       liveRankings={liveRankings}
+      allGapStats={allGapStats}
+      currentWeekStart={week}
       editionLabel={formatEditionKo(week)}
       year={FTC_DATA.meta.year}
       initialBudget={budget}

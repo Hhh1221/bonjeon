@@ -41,7 +41,8 @@ import {
   verdictSupportLocale,
 } from "@/lib/i18n";
 import { readSavedCompares, toggleSavedCompare, type SavedCompare } from "@/lib/savedCompare";
-import { findRankPaybackGap, type LiveCategoryRankings } from "@/lib/rankGap";
+import { categoryRankDiffs, findRankPaybackGap, type AllGapStats, type LiveCategoryRankings } from "@/lib/rankGap";
+import { readLastCondition, writeLastCondition, type LastCondition } from "@/lib/lastCondition";
 import { KNOWN_QUESTIONS } from "@/lib/questions";
 import {
   brandPath,
@@ -73,18 +74,22 @@ function parsePctInput(value: string): number {
   return Math.min(100, next);
 }
 
-type BudgetSort = "payback" | "startup" | "close";
+type BudgetSort = "payback" | "startup" | "close" | "rankDiff";
 
-function budgetSortValue(calc: BrandCalc, sort: BudgetSort): number | null {
+function budgetSortValue(calc: BrandCalc, sort: BudgetSort, rankDiffById: Record<string, number | null>): number | null {
   if (sort === "payback") return calc.paybackMonths;
   if (sort === "startup") return calc.startupWon > 0 ? calc.startupWon : null;
+  if (sort === "rankDiff") {
+    const diff = rankDiffById[calc.brand.genrankId];
+    return diff == null ? null : -Math.abs(diff);
+  }
   return calc.closeRate;
 }
 
-function sortBudgetBrands(items: BrandCalc[], sort: BudgetSort): BrandCalc[] {
+function sortBudgetBrands(items: BrandCalc[], sort: BudgetSort, rankDiffById: Record<string, number | null> = {}): BrandCalc[] {
   return [...items].sort((a, b) => {
-    const av = budgetSortValue(a, sort);
-    const bv = budgetSortValue(b, sort);
+    const av = budgetSortValue(a, sort, rankDiffById);
+    const bv = budgetSortValue(b, sort, rankDiffById);
     if (av == null && bv == null) return a.brand.genrankRank - b.brand.genrankRank;
     if (av == null) return 1;
     if (bv == null) return -1;
@@ -163,6 +168,8 @@ export function HomeCompare({
   brands,
   citations,
   liveRankings,
+  allGapStats,
+  currentWeekStart,
   editionLabel,
   year,
   initialBudget,
@@ -174,6 +181,8 @@ export function HomeCompare({
   brands: FtcBrand[];
   citations: Record<string, string[]>;
   liveRankings: Record<string, LiveCategoryRankings>;
+  allGapStats: AllGapStats;
+  currentWeekStart: string;
   editionLabel: string;
   year: number;
   initialBudget: number;
@@ -209,15 +218,20 @@ export function HomeCompare({
   const [baeminShareInput, setBaeminShareInput] = useState(String(DEFAULT_BAEMIN_SHARE));
   const [baeminRateInput, setBaeminRateInput] = useState(String(DEFAULT_PLATFORM_RATE));
   const [coupangRateInput, setCoupangRateInput] = useState(String(DEFAULT_PLATFORM_RATE));
+  const [restorable, setRestorable] = useState<LastCondition | null>(null);
+  const [hydrated, setHydrated] = useState(false);
 
   const sortOptions: { key: BudgetSort; label: string; short: string }[] = [
     { key: "payback", label: t("sortPayback"), short: t("sortPaybackShort") },
     { key: "startup", label: t("sortCost"), short: t("sortCostShort") },
     { key: "close", label: t("sortClose"), short: t("sortCloseShort") },
+    { key: "rankDiff", label: t("sortRankDiff"), short: t("sortRankDiffShort") },
   ];
 
   useEffect(() => {
     setSaved(readSavedCompares());
+    setRestorable(readLastCondition());
+    setHydrated(true);
   }, []);
 
   useEffect(() => {
@@ -293,7 +307,19 @@ export function HomeCompare({
     () => list.map((brand) => calcBrand(brand, budget, margin, trade, delivery)).filter((calc) => calc.withinBudget),
     [list, budget, margin, trade, delivery],
   );
-  const sortedBudgetBrands = useMemo(() => sortBudgetBrands(withinBudgetBrands, budgetSort), [withinBudgetBrands, budgetSort]);
+  const rankDiffs = useMemo(
+    () => categoryRankDiffs({ brands: list, live, budgetManwon: budget, marginPct: margin, trade, delivery }),
+    [list, live, budget, margin, trade, delivery],
+  );
+  const rankDiffById = useMemo(
+    () => Object.fromEntries(rankDiffs.map((item) => [item.brandId, item.rankDiff])) as Record<string, number | null>,
+    [rankDiffs],
+  );
+  const rankDiffMap = useMemo(() => Object.fromEntries(rankDiffs.map((item) => [item.brandId, item])), [rankDiffs]);
+  const sortedBudgetBrands = useMemo(
+    () => sortBudgetBrands(withinBudgetBrands, budgetSort, rankDiffById),
+    [withinBudgetBrands, budgetSort, rankDiffById],
+  );
   const visibleBudgetBrands = showAllBudget ? sortedBudgetBrands : sortedBudgetBrands.slice(0, 3);
   const sortLabel = sortOptions.find((item) => item.key === budgetSort)?.label || t("sortPayback");
   const budgetOpenText =
@@ -310,6 +336,42 @@ export function HomeCompare({
   useEffect(() => {
     window.history.replaceState(null, "", href);
   }, [href]);
+
+  useEffect(() => {
+    if (!hydrated || !left || !right) return;
+    const next: LastCondition = {
+      budget,
+      cat,
+      leftId: left.genrankId,
+      rightId: right.genrankId,
+      hallMargin,
+      deliveryMode,
+      deliveryShare,
+      platformRate,
+      extraStartupInput,
+      rentInput,
+      laborInput,
+      costRate,
+      weekStart: currentWeekStart,
+      savedAt: Date.now(),
+    };
+    writeLastCondition(next);
+  }, [
+    hydrated,
+    budget,
+    cat,
+    left,
+    right,
+    hallMargin,
+    deliveryMode,
+    deliveryShare,
+    platformRate,
+    extraStartupInput,
+    rentInput,
+    laborInput,
+    costRate,
+    currentWeekStart,
+  ]);
 
   useEffect(() => {
     setShowAllBudget(false);
@@ -353,6 +415,22 @@ export function HomeCompare({
     setRightId("");
   }
 
+  function applyLastCondition(item: LastCondition) {
+    setBudget(clampBudgetManwon(item.budget, budgetMax));
+    setCat(FTC_CATEGORIES.some((row) => row.key === item.cat) ? item.cat : fallbackCat);
+    setLeftId(item.leftId);
+    setRightId(item.rightId);
+    setHallMargin(MARGINS.includes(item.hallMargin) ? item.hallMargin : 15);
+    setDeliveryMode(Boolean(item.deliveryMode));
+    setDeliveryShare(item.deliveryShare || 70);
+    setPlatformRate(item.platformRate || DEFAULT_PLATFORM_RATE);
+    setExtraStartupInput(item.extraStartupInput || "");
+    setRentInput(item.rentInput || "");
+    setLaborInput(item.laborInput || "");
+    setCostRate(item.costRate || 50);
+    if (item.extraStartupInput || item.rentInput || item.laborInput) setTradeOpen(true);
+  }
+
   function compareQuick(brand: FtcBrand) {
     const partner =
       sortedBudgetBrands.find((item) => item.brand.genrankId !== brand.genrankId)?.brand ||
@@ -370,6 +448,8 @@ export function HomeCompare({
     );
   }
 
+  const leftDiff = rankDiffMap[left.genrankId];
+  const rightDiff = rankDiffMap[right.genrankId];
   const paybackMax = Math.max(leftCalc.paybackMonths || 0, rightCalc.paybackMonths || 0, 1);
   const startupMax = Math.max(leftCalc.startupWon, rightCalc.startupWon, 1);
   const closeMax = Math.max(leftCalc.closed, rightCalc.closed, 1);
@@ -407,8 +487,47 @@ export function HomeCompare({
       </p>
       <section className="hero-block">
         <h1>{t("heroTitle")}</h1>
-        <p className="lead">{t("heroLead")}</p>
+        <p className="all-gap-fact">
+          {allGapStats.status === "missing-api"
+            ? t("allGapMissing")
+            : allGapStats.status === "insufficient"
+              ? t("allGapNeed")
+              : allGapStats.largest
+                ? t("allGapFact", {
+                    n: allGapStats.matched,
+                    pct: allGapStats.reversedPct,
+                    k: allGapStats.topK,
+                    hit: allGapStats.topAlsoPayback,
+                    top: allGapStats.topCount,
+                    avg: allGapStats.avgRankGap,
+                    aiName: allGapStats.largest.aiName,
+                    aiRank: allGapStats.largest.aiRank,
+                    months: allGapStats.largest.aiMonths,
+                    closeRate: allGapStats.largest.aiCloseRate == null ? t("noRecord") : `${allGapStats.largest.aiCloseRate.toFixed(1)}%`,
+                    week: allGapStats.weekStart,
+                  })
+                : t("allGapFactNoPair", {
+                    n: allGapStats.matched,
+                    avg: allGapStats.avgRankGap,
+                    k: allGapStats.topK,
+                    hit: allGapStats.topAlsoPayback,
+                    top: allGapStats.topCount,
+                    week: allGapStats.weekStart,
+                  })}
+        </p>
       </section>
+      {hydrated && restorable ? (
+        <div className="save-status">
+          <button className="chip" type="button" onClick={() => applyLastCondition(restorable)}>
+            {t("savedLoad")}
+          </button>
+          <p className="muted">
+            {restorable.weekStart && restorable.weekStart !== currentWeekStart
+              ? t("savedWeekChanged", { savedWeek: restorable.weekStart, week: currentWeekStart })
+              : t("savedWeekSame", { week: currentWeekStart })}
+          </p>
+        </div>
+      ) : null}
 
       <section className="quiz-card input-card">
         <div className="quiz-head">
@@ -457,6 +576,25 @@ export function HomeCompare({
           rightValue={paybackHumanLocale(rightCalc, locale)}
           max={paybackMax}
         />
+        <p className="muted rank-diff-line">
+          {leftDiff?.paybackRank != null
+            ? t("rankDiffLine", {
+                name: left.genrankName,
+                aiRank: leftDiff.aiRank,
+                paybackRank: leftDiff.paybackRank,
+                diff: leftDiff.rankDiff ?? 0,
+              })
+            : t("rankDiffNone", { name: left.genrankName })}
+          {" · "}
+          {rightDiff?.paybackRank != null
+            ? t("rankDiffLine", {
+                name: right.genrankName,
+                aiRank: rightDiff.aiRank,
+                paybackRank: rightDiff.paybackRank,
+                diff: rightDiff.rankDiff ?? 0,
+              })
+            : t("rankDiffNone", { name: right.genrankName })}
+        </p>
         <p className="genrank-link-row">
           <a href={brandGenrankHref(left)} {...GENRANK_LINK}>
             {t("candidateA")} · {left.genrankName} · {t("genrankBrand")}
@@ -547,6 +685,23 @@ export function HomeCompare({
             ) : null}
           </p>
         </div>
+      </section>
+
+      <section className="next-actions">
+        <button
+          className="btn"
+          type="button"
+          onClick={() => copy(`${siteUrl()}${href}`, t("shareCopied"))}
+        >
+          {t("copyCompareLink")}
+        </button>
+        <button
+          className="btn secondary"
+          type="button"
+          onClick={() => copy(questions.map((item, index) => `${index + 1}. ${item}`).join("\n"), t("copiedQuestions"))}
+        >
+          {t("copyQuestionsNow")}
+        </button>
       </section>
 
       <section className="quiz-card verdict-card">
@@ -686,7 +841,7 @@ export function HomeCompare({
               {sortedBudgetBrands.length ? (
                 <div className="budget-sort">
                   <span className="budget-sort-label">{t("sort")}</span>
-                  <div className="segment segment-3" role="group" aria-label={t("sortAria")}>
+                  <div className="segment segment-4" role="group" aria-label={t("sortAria")}>
                     {sortOptions.map((item) => (
                       <button
                         key={item.key}
@@ -718,6 +873,7 @@ export function HomeCompare({
                         onClick={() => compareQuick(item.brand)}
                       >
                         {item.brand.genrankName} · {monthsLabelLocale(item, locale)}
+                        {rankDiffById[item.brand.genrankId] == null ? "" : ` · ${t("sortRankDiffShort")} ${rankDiffById[item.brand.genrankId]}`}
                       </button>
                     );
                   })}

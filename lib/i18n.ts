@@ -189,6 +189,21 @@ const ko = {
   genrankQuestion: "GenRank.com 질문",
   sourceQuestion: "출처 질문",
   scoreNone: "기록 없음",
+  allGapMissing: "GenRank.com 실시간 응답이 없어 전체 역전 통계를 계산하지 않습니다.",
+  allGapNeed: "실시간 순위와 공정위 본전을 맞춘 브랜드가 부족해 전체 통계를 계산하지 않습니다.",
+  allGapFact:
+    "분석 대상 {n}개 브랜드 중 AI 언급 순위가 더 높지만 실제 본전이 더 느리거나 폐점률이 더 높은 역전 쌍이 {pct}%. 업종별 AI 상위 {k}위(총 {top}곳) 중 본전도 상위권인 브랜드는 {hit}/{top}곳. AI 순위 vs 본전 순위 평균 격차 {avg}단계. 가장 큰 역전은 {aiName} AI {aiRank}위 · 본전 {months}개월 · 폐점률 {closeRate} · 측정 주 {week}.",
+  allGapFactNoPair:
+    "분석 대상 {n}개 브랜드에서 AI 순위 vs 본전 순위 평균 격차는 {avg}단계입니다. 업종별 AI 상위 {k}위(총 {top}곳) 중 본전도 상위권인 브랜드는 {hit}/{top}곳. 측정 주 {week}.",
+  sortRankDiff: "AI-본전 순위차 큰 순",
+  sortRankDiffShort: "순위차",
+  rankDiffLine: "{name} AI {aiRank}위 · 본전 {paybackRank}위 · 순위차 {diff}",
+  rankDiffNone: "{name} 순위차 계산 불가",
+  savedLoad: "지난 저장 조건 불러오기",
+  savedWeekSame: "저장한 측정 주 {week}와 같습니다.",
+  savedWeekChanged: "{savedWeek} 이후 새 주 데이터({week})가 반영됐습니다.",
+  copyCompareLink: "이 비교 조건 링크 복사",
+  copyQuestionsNow: "본사 상담 질문지 바로 복사",
 } as const;
 
 export type MessageKey = keyof typeof ko;
@@ -352,6 +367,21 @@ const en: Messages = {
   genrankQuestion: "GenRank.com question",
   sourceQuestion: "Source question",
   scoreNone: "No score",
+  allGapMissing: "No live GenRank.com response, so the overall reversal stats are not calculated.",
+  allGapNeed: "Not enough brands matched live ranks to FTC payback figures for overall stats.",
+  allGapFact:
+    "Among {n} analyzed brands, {pct}% of pairs have a higher AI mention rank but slower payback or a higher closure rate. Of per-category AI top {k} brands ({top} total), {hit}/{top} are also top payback. Average AI vs payback rank gap is {avg} places. Largest reversal: {aiName} AI rank {aiRank} · payback {months} months · closure {closeRate} · week {week}.",
+  allGapFactNoPair:
+    "Among {n} analyzed brands, the average AI vs payback rank gap is {avg} places. Of per-category AI top {k} brands ({top} total), {hit}/{top} are also top payback. Week {week}.",
+  sortRankDiff: "Largest AI-payback rank gap",
+  sortRankDiffShort: "Rank gap",
+  rankDiffLine: "{name} AI rank {aiRank} · payback rank {paybackRank} · gap {diff}",
+  rankDiffNone: "{name} rank gap unavailable",
+  savedLoad: "Load last saved conditions",
+  savedWeekSame: "Saved measurement week {week} is unchanged.",
+  savedWeekChanged: "New week data ({week}) is in after {savedWeek}.",
+  copyCompareLink: "Copy this comparison link",
+  copyQuestionsNow: "Copy HQ questions now",
 };
 
 const ja: Messages = {
@@ -511,6 +541,21 @@ const ja: Messages = {
   genrankQuestion: "GenRank.com 質問",
   sourceQuestion: "出典の質問",
   scoreNone: "記録なし",
+  allGapMissing: "GenRank.com のリアルタイム応答がないため、全体の逆転統計は計算しません。",
+  allGapNeed: "リアルタイム順位と回収月数を合わせたブランドが足りず、全体統計を計算しません。",
+  allGapFact:
+    "分析対象 {n} ブランドのうち、AI言及順位の方が高いのに実際の回収が遅いか閉店率が高い逆転ペアが {pct}%。業種別AI上位 {k} 位（計 {top} 件）のうち回収も上位なのは {hit}/{top} 件。AI順位と回収順位の平均差は {avg} 段階。最大の逆転は {aiName} AI {aiRank}位 · 回収 {months}カ月 · 閉店率 {closeRate} · 測定週 {week}。",
+  allGapFactNoPair:
+    "分析対象 {n} ブランドで、AI順位と回収順位の平均差は {avg} 段階です。業種別AI上位 {k} 位（計 {top} 件）のうち回収も上位なのは {hit}/{top} 件。測定週 {week}。",
+  sortRankDiff: "AI-回収順位差が大きい順",
+  sortRankDiffShort: "順位差",
+  rankDiffLine: "{name} AI {aiRank}位 · 回収 {paybackRank}位 · 順位差 {diff}",
+  rankDiffNone: "{name} の順位差は計算できません",
+  savedLoad: "前回の保存条件を読み込む",
+  savedWeekSame: "保存した測定週 {week} と同じです。",
+  savedWeekChanged: "{savedWeek} 以降の新しい週データ({week})が反映されました。",
+  copyCompareLink: "この比較条件リンクをコピー",
+  copyQuestionsNow: "本部相談の質問票をすぐコピー",
 };
 
 const zh: Messages = {
@@ -669,6 +714,21 @@ const zh: Messages = {
   genrankQuestion: "GenRank.com 问题",
   sourceQuestion: "来源问题",
   scoreNone: "无记录",
+  allGapMissing: "没有 GenRank.com 实时响应，因此不计算整体反转统计。",
+  allGapNeed: "能对上实时排名与回本数据的品牌不足，无法计算整体统计。",
+  allGapFact:
+    "分析对象 {n} 个品牌中，AI 提及排名更高但实际回本更慢或关店率更高的反转配对占 {pct}%。各业态 AI 前 {k} 名（共 {top} 家）里回本也在前列的有 {hit}/{top} 家。AI 排名与回本排名平均差距 {avg} 档。最大反转：{aiName} AI 第 {aiRank} · 回本 {months} 个月 · 关店率 {closeRate} · 测量周 {week}。",
+  allGapFactNoPair:
+    "分析对象 {n} 个品牌中，AI 排名与回本排名平均差距为 {avg} 档。各业态 AI 前 {k} 名（共 {top} 家）里回本也在前列的有 {hit}/{top} 家。测量周 {week}。",
+  sortRankDiff: "AI-回本排名差从大到小",
+  sortRankDiffShort: "排名差",
+  rankDiffLine: "{name} AI 第 {aiRank} · 回本第 {paybackRank} · 差距 {diff}",
+  rankDiffNone: "{name} 无法计算排名差",
+  savedLoad: "载入上次保存条件",
+  savedWeekSame: "与保存的测量周 {week} 相同。",
+  savedWeekChanged: "{savedWeek} 之后已反映新一周数据({week})。",
+  copyCompareLink: "复制此比较条件链接",
+  copyQuestionsNow: "立即复制总部咨询问题单",
 };
 
 const bn: Messages = {
@@ -829,6 +889,21 @@ const bn: Messages = {
   genrankQuestion: "GenRank.com প্রশ্ন",
   sourceQuestion: "উৎসের প্রশ্ন",
   scoreNone: "রেকর্ড নেই",
+  allGapMissing: "GenRank.com লাইভ সাড়া না থাকায় সামগ্রিক উল্টো পরিসংখ্যান হিসাব করা হয় না।",
+  allGapNeed: "লাইভ র‍্যাঙ্ক ও মূলধন ফেরত মিলানো ব্র্যান্ড কম থাকায় সামগ্রিক পরিসংখ্যান হিসাব করা হয় না।",
+  allGapFact:
+    "বিশ্লেষিত {n}টি ব্র্যান্ডের মধ্যে AI উল্লেখের র‍্যাঙ্ক বেশি কিন্তু আসল ফেরত ধীর বা বন্ধের হার বেশি এমন উল্টো জোড়া {pct}%। ক্যাটাগরিভিত্তিক AI শীর্ষ {k} (মোট {top}টি)-এর মধ্যে ফেরতেও শীর্ষে আছে {hit}/{top}টি। AI র‍্যাঙ্ক বনাম ফেরত র‍্যাঙ্কের গড় ব্যবধান {avg} ধাপ। সবচেয়ে বড় উল্টো ফল: {aiName} AI {aiRank} · ফেরত {months} মাস · বন্ধের হার {closeRate} · সপ্তাহ {week}।",
+  allGapFactNoPair:
+    "বিশ্লেষিত {n}টি ব্র্যান্ডে AI র‍্যাঙ্ক বনাম ফেরত র‍্যাঙ্কের গড় ব্যবধান {avg} ধাপ। ক্যাটাগরিভিত্তিক AI শীর্ষ {k} (মোট {top}টি)-এর মধ্যে ফেরতেও শীর্ষে আছে {hit}/{top}টি। সপ্তাহ {week}।",
+  sortRankDiff: "AI-ফেরত র‍্যাঙ্ক ব্যবধান বড় আগে",
+  sortRankDiffShort: "র‍্যাঙ্ক ব্যবধান",
+  rankDiffLine: "{name} AI {aiRank} · ফেরত {paybackRank} · ব্যবধান {diff}",
+  rankDiffNone: "{name} র‍্যাঙ্ক ব্যবধান হিসাব করা যায়নি",
+  savedLoad: "আগের সংরক্ষিত শর্ত আনুন",
+  savedWeekSame: "সংরক্ষিত পরিমাপ সপ্তাহ {week}-এর মতোই আছে।",
+  savedWeekChanged: "{savedWeek}-এর পর নতুন সপ্তাহের তথ্য({week}) এসেছে।",
+  copyCompareLink: "এই তুলনার শর্ত লিংক কপি করুন",
+  copyQuestionsNow: "সদর দপ্তরের প্রশ্ন এখনই কপি করুন",
 };
 
 const my: Messages = {
@@ -989,6 +1064,21 @@ const my: Messages = {
   genrankQuestion: "GenRank.com မေးခွန်း",
   sourceQuestion: "ရင်းမြစ် မေးခွန်း",
   scoreNone: "မှတ်တမ်း မရှိ",
+  allGapMissing: "GenRank.com တိုက်ရိုက် တုံ့ပြန်မှု မရှိသဖြင့် စုစုပေါင်း ပြောင်းပြန် စာရင်းကို မတွက်ပါ။",
+  allGapNeed: "တိုက်ရိုက် အဆင့်နှင့် အရင်းပြန်လ ကိုက်ညီသော အမှတ်တံဆိပ် မလုံလောက်သဖြင့် စုစုပေါင်း စာရင်းကို မတွက်ပါ။",
+  allGapFact:
+    "ခွဲခြမ်း အမှတ်တံဆိပ် {n} ခုအနက် AI ဖော်ပြအစဉ် ပိုမြင့်သော်လည်း အရင်းပြန် ပိုနှေး သို့မဟုတ် ပိတ်နှုန်း ပိုမြင့်သော ပြောင်းပြန် အတွဲ {pct}%။ အမျိုးအစားအလိုက် AI ထိပ် {k} (စုစုပေါင်း {top} ခု) အနက် အရင်းပြန်လည်း ထိပ်တွင် {hit}/{top} ခု။ AI အဆင့်နှင့် အရင်းပြန်အဆင့် ပျမ်းမျှ ကွာဟ {avg} အဆင့်။ အကြီးဆုံး ပြောင်းပြန်: {aiName} AI {aiRank} · အရင်းပြန် {months} လ · ပိတ်နှုန်း {closeRate} · တိုင်းတာပတ် {week}။",
+  allGapFactNoPair:
+    "ခွဲခြမ်း အမှတ်တံဆိပ် {n} ခုတွင် AI အဆင့်နှင့် အရင်းပြန်အဆင့် ပျမ်းမျှ ကွာဟ {avg} အဆင့်။ အမျိုးအစားအလိုက် AI ထိပ် {k} (စုစုပေါင်း {top} ခု) အနက် အရင်းပြန်လည်း ထိပ်တွင် {hit}/{top} ခု။ တိုင်းတာပတ် {week}။",
+  sortRankDiff: "AI-အရင်းပြန် အဆင့်ကွာဟ ကြီးစဉ်",
+  sortRankDiffShort: "အဆင့်ကွာဟ",
+  rankDiffLine: "{name} AI {aiRank} · အရင်းပြန် {paybackRank} · ကွာဟ {diff}",
+  rankDiffNone: "{name} အဆင့်ကွာဟ မတွက်နိုင်",
+  savedLoad: "ယခင် သိမ်းထားသော အခြေအနေ ဖွင့်ရန်",
+  savedWeekSame: "သိမ်းထားသော တိုင်းတာပတ် {week} နှင့် တူသည်။",
+  savedWeekChanged: "{savedWeek} ပြီးနောက် ပတ်အသစ် ဒေတာ({week}) ဝင်လာပါပြီ။",
+  copyCompareLink: "ဤနှိုင်းယှဉ် အခြေအနေ လင့်ခ် ကူးရန်",
+  copyQuestionsNow: "ဌာနချုပ် မေးခွန်း ချက်ချင်း ကူးရန်",
 };
 
 const DICTS: Record<Locale, Messages> = { ko, en, ja, zh, bn, my };

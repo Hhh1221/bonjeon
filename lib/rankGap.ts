@@ -135,3 +135,205 @@ export function findRankPaybackGap(input: {
     startupGapWon,
   };
 }
+
+export interface BrandRankDiff {
+  brandId: string;
+  liveRank: number;
+  aiRank: number;
+  paybackRank: number | null;
+  rankDiff: number | null;
+}
+
+export interface LargestReversal {
+  categoryKey: string;
+  aiName: string;
+  aiRank: number;
+  realName: string;
+  realRank: number;
+  monthGap: number;
+  aiMonths: number;
+  realMonths: number;
+  aiCloseRate: number | null;
+  realCloseRate: number | null;
+}
+
+export type AllGapStats =
+  | { status: "missing-api" }
+  | { status: "insufficient"; weekStart: string | null; matched: number }
+  | {
+      status: "ready";
+      weekStart: string;
+      matched: number;
+      pairCount: number;
+      reversedPairs: number;
+      reversedPct: number;
+      topK: number;
+      topCount: number;
+      topAlsoPayback: number;
+      avgRankGap: number;
+      largest: LargestReversal | null;
+      diffs: BrandRankDiff[];
+    };
+
+const DEFAULT_TOP_K = 5;
+const OVERALL_MARGIN_PCT = 15;
+const OVERALL_BUDGET_MANWON = 1_000_000;
+
+function rankByPayback(sides: RankGapSide[]): Map<string, number> {
+  const ranked = [...sides]
+    .filter((item) => item.paybackMonths != null)
+    .sort((a, b) => (a.paybackMonths || 0) - (b.paybackMonths || 0) || a.liveRank - b.liveRank);
+  return new Map(ranked.map((item, index) => [item.brand.genrankId, index + 1]));
+}
+
+function rankByAi(sides: RankGapSide[]): Map<string, number> {
+  const ranked = [...sides].sort((a, b) => a.liveRank - b.liveRank || a.brand.genrankName.localeCompare(b.brand.genrankName, "ko"));
+  return new Map(ranked.map((item, index) => [item.brand.genrankId, index + 1]));
+}
+
+function collectSides(brands: FtcBrand[], live: LiveCategoryRankings, budgetManwon: number, marginPct: number, trade?: TradeInput | null, delivery?: DeliveryInput | null): RankGapSide[] {
+  return brands
+    .map((brand) => calcBrand(brand, budgetManwon, marginPct, trade, delivery))
+    .map((calc) => {
+      const hit = matchLive(calc.brand, live.rankings);
+      return hit ? toSide(calc, hit) : null;
+    })
+    .filter((item): item is RankGapSide => Boolean(item));
+}
+
+/** 현재 업종 목록의 AI 언급 순위와 본전 순위를 맞춰 rankDiff를 만든다. */
+export function categoryRankDiffs(input: {
+  brands: FtcBrand[];
+  live: LiveCategoryRankings | null | undefined;
+  budgetManwon: number;
+  marginPct: number;
+  trade?: TradeInput | null;
+  delivery?: DeliveryInput | null;
+  withinBudgetOnly?: boolean;
+}): BrandRankDiff[] {
+  const live = input.live;
+  if (!live || !live.ok || !live.rankings.length) return [];
+  const sides = collectSides(input.brands, live, input.budgetManwon, input.marginPct, input.trade, input.delivery).filter((side) =>
+    input.withinBudgetOnly ? calcBrand(side.brand, input.budgetManwon, input.marginPct, input.trade, input.delivery).withinBudget : true,
+  );
+  const aiRanks = rankByAi(sides);
+  const paybackRanks = rankByPayback(sides);
+  return sides.map((side) => {
+    const aiRank = aiRanks.get(side.brand.genrankId) || side.liveRank;
+    const paybackRank = paybackRanks.get(side.brand.genrankId) ?? null;
+    return {
+      brandId: side.brand.genrankId,
+      liveRank: side.liveRank,
+      aiRank,
+      paybackRank,
+      rankDiff: paybackRank == null ? null : paybackRank - aiRank,
+    };
+  });
+}
+
+/**
+ * 모든 업종의 GenRank.com API 실시간 순위와 공정위 본전·폐점을 결합해 전체 역전 통계를 계산한다.
+ * 순위는 정적 JSON이 아니라 live.rankings의 rank만 쓴다.
+ */
+export function analyzeAllRankGaps(input: {
+  brands: FtcBrand[];
+  liveByCategory: Record<string, LiveCategoryRankings>;
+  topK?: number;
+}): AllGapStats {
+  const topK = input.topK || DEFAULT_TOP_K;
+  const lives = Object.values(input.liveByCategory);
+  const anyLive = lives.some((live) => live?.ok && live.rankings.length);
+  if (!anyLive) return { status: "missing-api" };
+
+  const diffs: BrandRankDiff[] = [];
+  let pairCount = 0;
+  let reversedPairs = 0;
+  let topCount = 0;
+  let topAlsoPayback = 0;
+  const absGaps: number[] = [];
+  let largest: LargestReversal | null = null;
+  let weekStart: string | null = null;
+  let matched = 0;
+
+  const categories = [...new Set(input.brands.map((brand) => brand.categoryKey))];
+  for (const categoryKey of categories) {
+    const live = input.liveByCategory[categoryKey];
+    if (!live?.ok || !live.rankings.length) continue;
+    weekStart = weekStart || live.weekStart;
+    const sides = collectSides(
+      input.brands.filter((brand) => brand.categoryKey === categoryKey),
+      live,
+      OVERALL_BUDGET_MANWON,
+      OVERALL_MARGIN_PCT,
+    );
+    matched += sides.length;
+    const aiRanks = rankByAi(sides);
+    const paybackRanks = rankByPayback(sides);
+    for (const side of sides) {
+      const aiRank = aiRanks.get(side.brand.genrankId) || side.liveRank;
+      const paybackRank = paybackRanks.get(side.brand.genrankId) ?? null;
+      const rankDiff = paybackRank == null ? null : paybackRank - aiRank;
+      diffs.push({ brandId: side.brand.genrankId, liveRank: side.liveRank, aiRank, paybackRank, rankDiff });
+      if (rankDiff != null) absGaps.push(Math.abs(rankDiff));
+      if (side.liveRank <= topK) {
+        topCount += 1;
+        if (paybackRank != null && paybackRank <= topK) topAlsoPayback += 1;
+      }
+    }
+
+    for (let i = 0; i < sides.length; i += 1) {
+      for (let j = i + 1; j < sides.length; j += 1) {
+        const left = sides[i];
+        const right = sides[j];
+        pairCount += 1;
+        const aiBetter = left.liveRank === right.liveRank ? null : left.liveRank < right.liveRank ? left : right;
+        const aiWorse = aiBetter === left ? right : aiBetter === right ? left : null;
+        if (!aiBetter || !aiWorse) continue;
+        const paybackReversed =
+          aiBetter.paybackMonths != null && aiWorse.paybackMonths != null && aiBetter.paybackMonths > aiWorse.paybackMonths;
+        const closeReversed = aiBetter.closeRate != null && aiWorse.closeRate != null && aiBetter.closeRate > aiWorse.closeRate;
+        if (!paybackReversed && !closeReversed) continue;
+        reversedPairs += 1;
+        if (paybackReversed && aiBetter.paybackMonths != null && aiWorse.paybackMonths != null) {
+          const monthGap = Math.round(aiBetter.paybackMonths - aiWorse.paybackMonths);
+          if (!largest || monthGap > largest.monthGap) {
+            largest = {
+              categoryKey,
+              aiName: aiBetter.brand.genrankName,
+              aiRank: aiBetter.liveRank,
+              realName: aiWorse.brand.genrankName,
+              realRank: aiWorse.liveRank,
+              monthGap,
+              aiMonths: Math.round(aiBetter.paybackMonths),
+              realMonths: Math.round(aiWorse.paybackMonths),
+              aiCloseRate: aiBetter.closeRate,
+              realCloseRate: aiWorse.closeRate,
+            };
+          }
+        }
+      }
+    }
+  }
+
+  if (matched < 2 || pairCount === 0) {
+    return { status: "insufficient", weekStart, matched };
+  }
+
+  const reversedPct = Number(((reversedPairs / pairCount) * 100).toFixed(1));
+  const avgRankGap = absGaps.length ? Number((absGaps.reduce((sum, item) => sum + item, 0) / absGaps.length).toFixed(1)) : 0;
+
+  return {
+    status: "ready",
+    weekStart: weekStart || "",
+    matched,
+    pairCount,
+    reversedPairs,
+    reversedPct,
+    topK,
+    topCount,
+    topAlsoPayback,
+    avgRankGap,
+    largest,
+    diffs,
+  };
+}
