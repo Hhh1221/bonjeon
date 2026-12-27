@@ -1,0 +1,2208 @@
+{
+  "meta": {
+    "year": 2025,
+    "collectedAt": "2026-12-27T08:31:51.096Z",
+    "unit": "천원",
+    "genrankWeekStart": "2026-12-27",
+    "sources": {
+      "franchiseStores": "https://www.data.go.kr/data/15110241/openapi.do",
+      "startupCosts": "https://www.data.go.kr/data/15110265/openapi.do",
+      "ftcViewer": "https://franchise.ftc.go.kr",
+      "genrank": "https://www.genrank.com"
+    },
+    "endpoints": {
+      "franchiseStores": "https://apis.data.go.kr/1130000/FftcBrandFrcsStatsService/getBrandFrcsStats",
+      "startupCosts": "https://apis.data.go.kr/1130000/FftcBrandFntnStatsService/getBrandFntnStats"
+    },
+    "counts": {
+      "ftcStoreRows": 11724,
+      "ftcStartupRows": 11724,
+      "matched": 72,
+      "unmatched": 76,
+      "ambiguous": 1
+    },
+    "cacheSources": {
+      "services-restaurant-brands": {
+        "rankings": true,
+        "graph": true
+      },
+      "places-cafes": {
+        "rankings": true,
+        "graph": true
+      },
+      "places-dining": {
+        "rankings": true,
+        "graph": true
+      }
+    },
+    "skippedCategories": [
+      "places-dining-korean",
+      "places-dining-western",
+      "places-dining-chinese",
+      "places-dining-japanese",
+      "places-study-cafes"
+    ]
+  },
+  "brands": [
+    {
+      "genrankId": "2c441e63-29f9-4098-ad0e-30a228c02e07",
+      "genrankSlug": "컴포즈커피",
+      "genrankName": "컴포즈커피",
+      "genrankRank": 1,
+      "categoryKey": "places-cafes",
+      "categoryName": "카페 및 베이커리",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "컴포즈커피(COMPOSE COFFEE)",
+      "corpName": "(주)컴포즈커피",
+      "industryLarge": "외식",
+      "industryMid": "커피",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 2649,
+        "newStores": 311,
+        "contractEnded": 27,
+        "contractCancelled": 5,
+        "nameChanged": 381,
+        "avgSalesThousand": 271883,
+        "areaAvgSalesThousand": 18030
+      },
+      "startup": {
+        "franchiseFeeThousand": 5500,
+        "educationFeeThousand": 2200,
+        "depositThousand": 5000,
+        "otherFeeThousand": 70782,
+        "totalThousand": 83482
+      }
+    },
+    {
+      "genrankId": "8c70ec1f-7452-4020-bce1-5a6d659dd5f2",
+      "genrankSlug": "투썸",
+      "genrankName": "투썸",
+      "genrankRank": 2,
+      "categoryKey": "places-cafes",
+      "categoryName": "카페 및 베이커리",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "투썸플레이스",
+      "corpName": "투썸플레이스(주)",
+      "industryLarge": "외식",
+      "industryMid": "커피",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 1510,
+        "newStores": 81,
+        "contractEnded": 55,
+        "contractCancelled": 0,
+        "nameChanged": 129,
+        "avgSalesThousand": 571726,
+        "areaAvgSalesThousand": 10051
+      },
+      "startup": {
+        "franchiseFeeThousand": 25000,
+        "educationFeeThousand": 1500,
+        "depositThousand": 10000,
+        "otherFeeThousand": 273300,
+        "totalThousand": 309800
+      }
+    },
+    {
+      "genrankId": "b557293f-367b-434c-88a3-cf06f963bd3d",
+      "genrankSlug": "메가커피",
+      "genrankName": "메가커피",
+      "genrankRank": 3,
+      "categoryKey": "places-cafes",
+      "categoryName": "카페 및 베이커리",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "메가엠지씨커피(MEGA MGC COFFEE)",
+      "corpName": "(주)앤하우스",
+      "industryLarge": "외식",
+      "industryMid": "커피",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 3325,
+        "newStores": 657,
+        "contractEnded": 13,
+        "contractCancelled": 0,
+        "nameChanged": 441,
+        "avgSalesThousand": 388443,
+        "areaAvgSalesThousand": 22410
+      },
+      "startup": {
+        "franchiseFeeThousand": 11000,
+        "educationFeeThousand": 5500,
+        "depositThousand": 2000,
+        "otherFeeThousand": 59974,
+        "totalThousand": 78474
+      }
+    },
+    {
+      "genrankId": "d27bd428-334c-4d40-87cb-c22df97a8647",
+      "genrankSlug": "빽다방",
+      "genrankName": "빽다방",
+      "genrankRank": 4,
+      "categoryKey": "places-cafes",
+      "categoryName": "카페 및 베이커리",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "빽다방",
+      "corpName": "(주)더본코리아",
+      "industryLarge": "외식",
+      "industryMid": "커피",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 1712,
+        "newStores": 286,
+        "contractEnded": 23,
+        "contractCancelled": 0,
+        "nameChanged": 149,
+        "avgSalesThousand": 324486,
+        "areaAvgSalesThousand": 20517
+      },
+      "startup": {
+        "franchiseFeeThousand": 3300,
+        "educationFeeThousand": 3300,
+        "depositThousand": 2000,
+        "otherFeeThousand": 68272,
+        "totalThousand": 76872
+      }
+    },
+    {
+      "genrankId": "6d9fcefe-b435-44e1-a53c-aa14339624b9",
+      "genrankSlug": "더벤티",
+      "genrankName": "더벤티",
+      "genrankRank": 6,
+      "categoryKey": "places-cafes",
+      "categoryName": "카페 및 베이커리",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "더벤티",
+      "corpName": "(주)에스앤씨세인",
+      "industryLarge": "외식",
+      "industryMid": "커피",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 1230,
+        "newStores": 173,
+        "contractEnded": 19,
+        "contractCancelled": 53,
+        "nameChanged": 182,
+        "avgSalesThousand": 221448,
+        "areaAvgSalesThousand": 17403
+      },
+      "startup": {
+        "franchiseFeeThousand": 5500,
+        "educationFeeThousand": 3300,
+        "depositThousand": 5000,
+        "otherFeeThousand": 67033,
+        "totalThousand": 80833
+      }
+    },
+    {
+      "genrankId": "9413a4f1-df28-4a95-8744-6794c06cac0b",
+      "genrankSlug": "뚜레쥬르",
+      "genrankName": "뚜레쥬르",
+      "genrankRank": 8,
+      "categoryKey": "places-cafes",
+      "categoryName": "카페 및 베이커리",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "뚜레쥬르",
+      "corpName": "씨제이푸드빌(주)",
+      "industryLarge": "외식",
+      "industryMid": "제과제빵",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 1307,
+        "newStores": 76,
+        "contractEnded": 14,
+        "contractCancelled": 62,
+        "nameChanged": 76,
+        "avgSalesThousand": 579594,
+        "areaAvgSalesThousand": 19143
+      },
+      "startup": {
+        "franchiseFeeThousand": 14300,
+        "educationFeeThousand": 2750,
+        "depositThousand": 10000,
+        "otherFeeThousand": 326700,
+        "totalThousand": 353750
+      }
+    },
+    {
+      "genrankId": "584de72b-9e20-4b14-8b4c-fdadcbff42a7",
+      "genrankSlug": "이디야",
+      "genrankName": "이디야",
+      "genrankRank": 10,
+      "categoryKey": "places-cafes",
+      "categoryName": "카페 및 베이커리",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "이디야커피",
+      "corpName": "(주)이디야",
+      "industryLarge": "외식",
+      "industryMid": "커피",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 2562,
+        "newStores": 126,
+        "contractEnded": 369,
+        "contractCancelled": 0,
+        "nameChanged": 187,
+        "avgSalesThousand": 194818,
+        "areaAvgSalesThousand": 6330
+      },
+      "startup": {
+        "franchiseFeeThousand": 9900,
+        "educationFeeThousand": 3300,
+        "depositThousand": 5000,
+        "otherFeeThousand": 114120,
+        "totalThousand": 132320
+      }
+    },
+    {
+      "genrankId": "eba61374-d781-44cb-8a81-2bb041f1b658",
+      "genrankSlug": "삼송빵집",
+      "genrankName": "삼송빵집",
+      "genrankRank": 12,
+      "categoryKey": "places-cafes",
+      "categoryName": "카페 및 베이커리",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "삼송빵집",
+      "corpName": "(주)삼송비엔씨(BNC)",
+      "industryLarge": "외식",
+      "industryMid": "제과제빵",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 31,
+        "newStores": 9,
+        "contractEnded": 2,
+        "contractCancelled": 0,
+        "nameChanged": 4,
+        "avgSalesThousand": 769320,
+        "areaAvgSalesThousand": 23791
+      },
+      "startup": {
+        "franchiseFeeThousand": 22000,
+        "educationFeeThousand": 5500,
+        "depositThousand": 15000,
+        "otherFeeThousand": 22880,
+        "totalThousand": 65380
+      }
+    },
+    {
+      "genrankId": "8751716b-12f3-48ae-8999-19fc10ed4643",
+      "genrankSlug": "파리바게뜨",
+      "genrankName": "파리바게뜨",
+      "genrankRank": 14,
+      "categoryKey": "places-cafes",
+      "categoryName": "카페 및 베이커리",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "파리바게뜨",
+      "corpName": "(주)파리크라상",
+      "industryLarge": "외식",
+      "industryMid": "제과제빵",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 3327,
+        "newStores": 52,
+        "contractEnded": 89,
+        "contractCancelled": 25,
+        "nameChanged": 237,
+        "avgSalesThousand": 705571,
+        "areaAvgSalesThousand": 26024
+      },
+      "startup": {
+        "franchiseFeeThousand": 13000,
+        "educationFeeThousand": 5400,
+        "depositThousand": 20000,
+        "otherFeeThousand": 242200,
+        "totalThousand": 280600
+      }
+    },
+    {
+      "genrankId": "24f8756c-6a1d-4db3-a53a-e256122ec439",
+      "genrankSlug": "디저트39",
+      "genrankName": "디저트39",
+      "genrankRank": 19,
+      "categoryKey": "places-cafes",
+      "categoryName": "카페 및 베이커리",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "디저트39",
+      "corpName": "(주)에스엠씨인터내셔널",
+      "industryLarge": "외식",
+      "industryMid": "커피",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 504,
+        "newStores": 55,
+        "contractEnded": 66,
+        "contractCancelled": 1,
+        "nameChanged": 51,
+        "avgSalesThousand": 246305,
+        "areaAvgSalesThousand": 9159
+      },
+      "startup": {
+        "franchiseFeeThousand": 7700,
+        "educationFeeThousand": 8800,
+        "depositThousand": 0,
+        "otherFeeThousand": 135300,
+        "totalThousand": 151800
+      }
+    },
+    {
+      "genrankId": "35824908-8428-4886-ac19-6341a1f50af9",
+      "genrankSlug": "할리스",
+      "genrankName": "할리스",
+      "genrankRank": 21,
+      "categoryKey": "places-cafes",
+      "categoryName": "카페 및 베이커리",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "할리스",
+      "corpName": "(주)케이지에프앤비",
+      "industryLarge": "외식",
+      "industryMid": "커피",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 402,
+        "newStores": 33,
+        "contractEnded": 23,
+        "contractCancelled": 32,
+        "nameChanged": 19,
+        "avgSalesThousand": 345335,
+        "areaAvgSalesThousand": 6131
+      },
+      "startup": {
+        "franchiseFeeThousand": 6600,
+        "educationFeeThousand": 4400,
+        "depositThousand": 10000,
+        "otherFeeThousand": 240000,
+        "totalThousand": 261000
+      }
+    },
+    {
+      "genrankId": "0931c0a3-e704-42fa-aebf-7c4d1cee0a5b",
+      "genrankSlug": "텐퍼센트스페셜티커피",
+      "genrankName": "텐퍼센트스페셜티커피",
+      "genrankRank": 22,
+      "categoryKey": "places-cafes",
+      "categoryName": "카페 및 베이커리",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "텐퍼센트스페셜티커피",
+      "corpName": "(주)텐퍼센트커피",
+      "industryLarge": "외식",
+      "industryMid": "커피",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 814,
+        "newStores": 206,
+        "contractEnded": 0,
+        "contractCancelled": 14,
+        "nameChanged": 98,
+        "avgSalesThousand": 225228,
+        "areaAvgSalesThousand": 16323
+      },
+      "startup": {
+        "franchiseFeeThousand": 5500,
+        "educationFeeThousand": 3300,
+        "depositThousand": 2000,
+        "otherFeeThousand": 69300,
+        "totalThousand": 80100
+      }
+    },
+    {
+      "genrankId": "cc842302-9e41-4408-800f-6e18600d9cad",
+      "genrankSlug": "풍년제과",
+      "genrankName": "풍년제과",
+      "genrankRank": 24,
+      "categoryKey": "places-cafes",
+      "categoryName": "카페 및 베이커리",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "풍년제과",
+      "corpName": "(주)강동오케익",
+      "industryLarge": "외식",
+      "industryMid": "제과제빵",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 12,
+        "newStores": 2,
+        "contractEnded": 0,
+        "contractCancelled": 3,
+        "nameChanged": 0,
+        "avgSalesThousand": 247032,
+        "areaAvgSalesThousand": 11078
+      },
+      "startup": {
+        "franchiseFeeThousand": 7700,
+        "educationFeeThousand": 3300,
+        "depositThousand": 5000,
+        "otherFeeThousand": 101000,
+        "totalThousand": 117000
+      }
+    },
+    {
+      "genrankId": "1ebd5987-5fae-4ba2-8413-856b88a123ea",
+      "genrankSlug": "매머드익스프레스",
+      "genrankName": "매머드익스프레스",
+      "genrankRank": 29,
+      "categoryKey": "places-cafes",
+      "categoryName": "카페 및 베이커리",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "매머드익스프레스(Mammoth Express)",
+      "corpName": "(주)매머드커피랩",
+      "industryLarge": "외식",
+      "industryMid": "커피",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 742,
+        "newStores": 147,
+        "contractEnded": 35,
+        "contractCancelled": 0,
+        "nameChanged": 61,
+        "avgSalesThousand": 230737,
+        "areaAvgSalesThousand": 18415
+      },
+      "startup": {
+        "franchiseFeeThousand": 11000,
+        "educationFeeThousand": 5500,
+        "depositThousand": 0,
+        "otherFeeThousand": 79901,
+        "totalThousand": 96401
+      }
+    },
+    {
+      "genrankId": "be4d0195-3667-41d1-af4a-256724863e06",
+      "genrankSlug": "포레스트아웃팅스",
+      "genrankName": "포레스트아웃팅스",
+      "genrankRank": 35,
+      "categoryKey": "places-cafes",
+      "categoryName": "카페 및 베이커리",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "포레스트아웃팅스",
+      "corpName": "포레스트아웃팅스",
+      "industryLarge": "외식",
+      "industryMid": "커피",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 1,
+        "newStores": 0,
+        "contractEnded": 0,
+        "contractCancelled": 0,
+        "nameChanged": 0,
+        "avgSalesThousand": 10933109,
+        "areaAvgSalesThousand": 36083
+      },
+      "startup": {
+        "franchiseFeeThousand": 33000,
+        "educationFeeThousand": 22000,
+        "depositThousand": 20000,
+        "otherFeeThousand": 3674000,
+        "totalThousand": 3749000
+      }
+    },
+    {
+      "genrankId": "7dc827f5-23ca-4b9f-aec1-a7801d153309",
+      "genrankSlug": "설빙",
+      "genrankName": "설빙",
+      "genrankRank": 38,
+      "categoryKey": "places-cafes",
+      "categoryName": "카페 및 베이커리",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "설빙",
+      "corpName": "(주)설빙",
+      "industryLarge": "외식",
+      "industryMid": "아이스크림/빙수 ",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 576,
+        "newStores": 28,
+        "contractEnded": 12,
+        "contractCancelled": 0,
+        "nameChanged": 0,
+        "avgSalesThousand": 420984,
+        "areaAvgSalesThousand": 7973
+      },
+      "startup": {
+        "franchiseFeeThousand": 11000,
+        "educationFeeThousand": 3300,
+        "depositThousand": 5000,
+        "otherFeeThousand": 196827,
+        "totalThousand": 216127
+      }
+    },
+    {
+      "genrankId": "67726ae7-2f90-4eb7-a711-727db44e40cb",
+      "genrankSlug": "하삼동커피",
+      "genrankName": "하삼동커피",
+      "genrankRank": 41,
+      "categoryKey": "places-cafes",
+      "categoryName": "카페 및 베이커리",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "하삼동커피",
+      "corpName": "(주)하삼동",
+      "industryLarge": "외식",
+      "industryMid": "커피",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 644,
+        "newStores": 71,
+        "contractEnded": 14,
+        "contractCancelled": 0,
+        "nameChanged": 97,
+        "avgSalesThousand": 206490,
+        "areaAvgSalesThousand": 13921
+      },
+      "startup": {
+        "franchiseFeeThousand": 5500,
+        "educationFeeThousand": 5500,
+        "depositThousand": 3000,
+        "otherFeeThousand": 68200,
+        "totalThousand": 82200
+      }
+    },
+    {
+      "genrankId": "b8d6c555-c062-4ef2-b05c-f8cbe6868558",
+      "genrankSlug": "매머드커피",
+      "genrankName": "매머드커피",
+      "genrankRank": 49,
+      "categoryKey": "places-cafes",
+      "categoryName": "카페 및 베이커리",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "매머드커피(Mammoth coffee)",
+      "corpName": "(주)매머드커피랩",
+      "industryLarge": "외식",
+      "industryMid": "커피",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 21,
+        "newStores": 0,
+        "contractEnded": 9,
+        "contractCancelled": 0,
+        "nameChanged": 0,
+        "avgSalesThousand": 325992,
+        "areaAvgSalesThousand": 23718
+      },
+      "startup": {
+        "franchiseFeeThousand": 11000,
+        "educationFeeThousand": 5500,
+        "depositThousand": 0,
+        "otherFeeThousand": 79901,
+        "totalThousand": 96401
+      }
+    },
+    {
+      "genrankId": "369d89fc-567a-4967-949f-c2c987afe6a3",
+      "genrankSlug": "탕화쿵푸마라탕",
+      "genrankName": "탕화쿵푸마라탕",
+      "genrankRank": 1,
+      "categoryKey": "places-dining",
+      "categoryName": "식당",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "탕화쿵푸마라탕",
+      "corpName": "한국탕화쿵푸(주)",
+      "industryLarge": "외식",
+      "industryMid": "중식",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 492,
+        "newStores": 81,
+        "contractEnded": 7,
+        "contractCancelled": 3,
+        "nameChanged": 25,
+        "avgSalesThousand": 616540,
+        "areaAvgSalesThousand": 22558
+      },
+      "startup": {
+        "franchiseFeeThousand": 5500,
+        "educationFeeThousand": 2200,
+        "depositThousand": 2000,
+        "otherFeeThousand": 87900,
+        "totalThousand": 97600
+      }
+    },
+    {
+      "genrankId": "8b131d61-fa1b-4319-b053-42b0c4adfae4",
+      "genrankSlug": "한솥도시락",
+      "genrankName": "한솥도시락",
+      "genrankRank": 11,
+      "categoryKey": "places-dining",
+      "categoryName": "식당",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "한솥",
+      "corpName": "(주)한솥",
+      "industryLarge": "외식",
+      "industryMid": "한식",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 811,
+        "newStores": 51,
+        "contractEnded": 33,
+        "contractCancelled": 0,
+        "nameChanged": 60,
+        "avgSalesThousand": 408402,
+        "areaAvgSalesThousand": 27289
+      },
+      "startup": {
+        "franchiseFeeThousand": 6600,
+        "educationFeeThousand": 5500,
+        "depositThousand": 4000,
+        "otherFeeThousand": 84159,
+        "totalThousand": 100259
+      }
+    },
+    {
+      "genrankId": "ecda6cdd-fc92-4281-9ef4-c7002b252541",
+      "genrankSlug": "마라공방",
+      "genrankName": "마라공방",
+      "genrankRank": 17,
+      "categoryKey": "places-dining",
+      "categoryName": "식당",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "마라공방",
+      "corpName": "에이치와이코리아(주)",
+      "industryLarge": "외식",
+      "industryMid": "중식",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 92,
+        "newStores": 12,
+        "contractEnded": 7,
+        "contractCancelled": 0,
+        "nameChanged": 4,
+        "avgSalesThousand": 590865,
+        "areaAvgSalesThousand": 22008
+      },
+      "startup": {
+        "franchiseFeeThousand": 5500,
+        "educationFeeThousand": 5500,
+        "depositThousand": 5000,
+        "otherFeeThousand": 77660,
+        "totalThousand": 93660
+      }
+    },
+    {
+      "genrankId": "a385c672-605a-4ce2-87f1-b105b877252d",
+      "genrankSlug": "두찜",
+      "genrankName": "두찜",
+      "genrankRank": 19,
+      "categoryKey": "places-dining",
+      "categoryName": "식당",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "두찜",
+      "corpName": "(주)기영에프앤비",
+      "industryLarge": "외식",
+      "industryMid": "한식",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 603,
+        "newStores": 48,
+        "contractEnded": 33,
+        "contractCancelled": 4,
+        "nameChanged": 79,
+        "avgSalesThousand": 418980,
+        "areaAvgSalesThousand": 30254
+      },
+      "startup": {
+        "franchiseFeeThousand": 5500,
+        "educationFeeThousand": 2200,
+        "depositThousand": 3000,
+        "otherFeeThousand": 24711,
+        "totalThousand": 35411
+      }
+    },
+    {
+      "genrankId": "5580dcc7-89b3-4b80-bc3b-418882a47c9d",
+      "genrankSlug": "소림마라",
+      "genrankName": "소림마라",
+      "genrankRank": 23,
+      "categoryKey": "places-dining",
+      "categoryName": "식당",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "소림마라",
+      "corpName": "(주)지씨컴퍼니글로벌",
+      "industryLarge": "외식",
+      "industryMid": "중식",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 137,
+        "newStores": 9,
+        "contractEnded": 53,
+        "contractCancelled": 0,
+        "nameChanged": 34,
+        "avgSalesThousand": 354443,
+        "areaAvgSalesThousand": 19336
+      },
+      "startup": {
+        "franchiseFeeThousand": 11000,
+        "educationFeeThousand": 5500,
+        "depositThousand": 3000,
+        "otherFeeThousand": 59400,
+        "totalThousand": 78900
+      }
+    },
+    {
+      "genrankId": "7dc14004-c51a-4430-a97a-4b21ad2de8cb",
+      "genrankSlug": "명륜진사갈비",
+      "genrankName": "명륜진사갈비",
+      "genrankRank": 24,
+      "categoryKey": "places-dining",
+      "categoryName": "식당",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "명륜진사갈비",
+      "corpName": "(주)명륜당",
+      "industryLarge": "외식",
+      "industryMid": "한식",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 606,
+        "newStores": 73,
+        "contractEnded": 26,
+        "contractCancelled": 0,
+        "nameChanged": 56,
+        "avgSalesThousand": 904507,
+        "areaAvgSalesThousand": 13490
+      },
+      "startup": {
+        "franchiseFeeThousand": 21780,
+        "educationFeeThousand": 5500,
+        "depositThousand": 0,
+        "otherFeeThousand": 161260,
+        "totalThousand": 188540
+      }
+    },
+    {
+      "genrankId": "5f9df11a-ad4d-4b5e-864b-d78206c3f39c",
+      "genrankSlug": "춘리마라탕",
+      "genrankName": "춘리마라탕",
+      "genrankRank": 30,
+      "categoryKey": "places-dining",
+      "categoryName": "식당",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "춘리마라탕",
+      "corpName": "(주)씨엘케이에프앤비",
+      "industryLarge": "외식",
+      "industryMid": "중식",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 202,
+        "newStores": 30,
+        "contractEnded": 2,
+        "contractCancelled": 6,
+        "nameChanged": 12,
+        "avgSalesThousand": 697603,
+        "areaAvgSalesThousand": 27275
+      },
+      "startup": {
+        "franchiseFeeThousand": 3630,
+        "educationFeeThousand": 3630,
+        "depositThousand": 3300,
+        "otherFeeThousand": 82580,
+        "totalThousand": 93140
+      }
+    },
+    {
+      "genrankId": "438e78d4-8a4e-46f5-9e66-d1dde265239f",
+      "genrankSlug": "미카도스시",
+      "genrankName": "미카도스시",
+      "genrankRank": 36,
+      "categoryKey": "places-dining",
+      "categoryName": "식당",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "미카도스시",
+      "corpName": "(주)올바른에프앤비",
+      "industryLarge": "외식",
+      "industryMid": "일식",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 78,
+        "newStores": 19,
+        "contractEnded": 10,
+        "contractCancelled": 0,
+        "nameChanged": 9,
+        "avgSalesThousand": 1065704,
+        "areaAvgSalesThousand": 30173
+      },
+      "startup": {
+        "franchiseFeeThousand": 11000,
+        "educationFeeThousand": 5500,
+        "depositThousand": 5000,
+        "otherFeeThousand": 149050,
+        "totalThousand": 170550
+      }
+    },
+    {
+      "genrankId": "1994981a-be57-4eaf-8d62-6b36b153e263",
+      "genrankSlug": "라홍방마라탕",
+      "genrankName": "라홍방마라탕",
+      "genrankRank": 45,
+      "categoryKey": "places-dining",
+      "categoryName": "식당",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "라홍방 마라탕",
+      "corpName": "(주)라홍에프앤비",
+      "industryLarge": "외식",
+      "industryMid": "중식",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 129,
+        "newStores": 13,
+        "contractEnded": 6,
+        "contractCancelled": 3,
+        "nameChanged": 12,
+        "avgSalesThousand": 443381,
+        "areaAvgSalesThousand": 19638
+      },
+      "startup": {
+        "franchiseFeeThousand": 2200,
+        "educationFeeThousand": 3300,
+        "depositThousand": 0,
+        "otherFeeThousand": 75350,
+        "totalThousand": 80850
+      }
+    },
+    {
+      "genrankId": "246b178b-9833-47b1-96ca-60ce0df8aa0e",
+      "genrankSlug": "맘스터치",
+      "genrankName": "맘스터치",
+      "genrankRank": 1,
+      "categoryKey": "services-restaurant-brands",
+      "categoryName": "외식 프랜차이즈",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "맘스터치",
+      "corpName": "(주)맘스터치앤컴퍼니",
+      "industryLarge": "외식",
+      "industryMid": "패스트푸드",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 1444,
+        "newStores": 65,
+        "contractEnded": 30,
+        "contractCancelled": 0,
+        "nameChanged": 144,
+        "avgSalesThousand": 544997,
+        "areaAvgSalesThousand": 19499
+      },
+      "startup": {
+        "franchiseFeeThousand": 5500,
+        "educationFeeThousand": 0,
+        "depositThousand": 2000,
+        "otherFeeThousand": 101461,
+        "totalThousand": 108961
+      }
+    },
+    {
+      "genrankId": "c5e6607c-537a-48cc-9213-7bd75ff007ef",
+      "genrankSlug": "버거킹",
+      "genrankName": "버거킹",
+      "genrankRank": 2,
+      "categoryKey": "services-restaurant-brands",
+      "categoryName": "외식 프랜차이즈",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "버거킹(Burger King)",
+      "corpName": "(주)비케이알",
+      "industryLarge": "외식",
+      "industryMid": "패스트푸드",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 132,
+        "newStores": 5,
+        "contractEnded": 2,
+        "contractCancelled": 1,
+        "nameChanged": 8,
+        "avgSalesThousand": 1077698,
+        "areaAvgSalesThousand": 16111
+      },
+      "startup": {
+        "franchiseFeeThousand": 44716,
+        "educationFeeThousand": 3135,
+        "depositThousand": 63000,
+        "otherFeeThousand": 484754,
+        "totalThousand": 595605
+      }
+    },
+    {
+      "genrankId": "47051863-90f9-45d2-b7d0-7ead718219f3",
+      "genrankSlug": "샐러디",
+      "genrankName": "샐러디",
+      "genrankRank": 3,
+      "categoryKey": "services-restaurant-brands",
+      "categoryName": "외식 프랜차이즈",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "샐러디",
+      "corpName": "(주)샐러디",
+      "industryLarge": "외식",
+      "industryMid": "기타 외식",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 333,
+        "newStores": 27,
+        "contractEnded": 16,
+        "contractCancelled": 0,
+        "nameChanged": 41,
+        "avgSalesThousand": 314101,
+        "areaAvgSalesThousand": 24398
+      },
+      "startup": {
+        "franchiseFeeThousand": 11000,
+        "educationFeeThousand": 5500,
+        "depositThousand": 0,
+        "otherFeeThousand": 80850,
+        "totalThousand": 97350
+      }
+    },
+    {
+      "genrankId": "bb49d24f-307a-4ec4-b2d3-c4ff6ee4211f",
+      "genrankSlug": "bbq",
+      "genrankName": "BBQ",
+      "genrankRank": 4,
+      "categoryKey": "services-restaurant-brands",
+      "categoryName": "외식 프랜차이즈",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "비비큐(BBQ)",
+      "corpName": "(주)제너시스비비큐",
+      "industryLarge": "외식",
+      "industryMid": "치킨",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 2316,
+        "newStores": 216,
+        "contractEnded": 0,
+        "contractCancelled": 149,
+        "nameChanged": 166,
+        "avgSalesThousand": 508791,
+        "areaAvgSalesThousand": 32411
+      },
+      "startup": {
+        "franchiseFeeThousand": 11000,
+        "educationFeeThousand": 4180,
+        "depositThousand": 5000,
+        "otherFeeThousand": 70609,
+        "totalThousand": 90789
+      }
+    },
+    {
+      "genrankId": "369d89fc-567a-4967-949f-c2c987afe6a3",
+      "genrankSlug": "탕화쿵푸마라탕",
+      "genrankName": "탕화쿵푸마라탕",
+      "genrankRank": 5,
+      "categoryKey": "services-restaurant-brands",
+      "categoryName": "외식 프랜차이즈",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "탕화쿵푸마라탕",
+      "corpName": "한국탕화쿵푸(주)",
+      "industryLarge": "외식",
+      "industryMid": "중식",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 492,
+        "newStores": 81,
+        "contractEnded": 7,
+        "contractCancelled": 3,
+        "nameChanged": 25,
+        "avgSalesThousand": 616540,
+        "areaAvgSalesThousand": 22558
+      },
+      "startup": {
+        "franchiseFeeThousand": 5500,
+        "educationFeeThousand": 2200,
+        "depositThousand": 2000,
+        "otherFeeThousand": 87900,
+        "totalThousand": 97600
+      }
+    },
+    {
+      "genrankId": "328cd6d7-e02e-47dc-a6a8-0d654c543545",
+      "genrankSlug": "bhc",
+      "genrankName": "bhc",
+      "genrankRank": 6,
+      "categoryKey": "services-restaurant-brands",
+      "categoryName": "외식 프랜차이즈",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "비에이치씨(BHC)",
+      "corpName": "다이닝브랜즈그룹(주)",
+      "industryLarge": "외식",
+      "industryMid": "치킨",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 2228,
+        "newStores": 92,
+        "contractEnded": 4,
+        "contractCancelled": 136,
+        "nameChanged": 308,
+        "avgSalesThousand": 529724,
+        "areaAvgSalesThousand": 26801
+      },
+      "startup": {
+        "franchiseFeeThousand": 11000,
+        "educationFeeThousand": 2420,
+        "depositThousand": 10000,
+        "otherFeeThousand": 66607,
+        "totalThousand": 90027
+      }
+    },
+    {
+      "genrankId": "b99f3323-1614-4e8d-8cae-cfcb7030f52d",
+      "genrankSlug": "교촌치킨",
+      "genrankName": "교촌치킨",
+      "genrankRank": 9,
+      "categoryKey": "services-restaurant-brands",
+      "categoryName": "외식 프랜차이즈",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "교촌치킨",
+      "corpName": "교촌에프앤비(주)",
+      "industryLarge": "외식",
+      "industryMid": "치킨",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 1361,
+        "newStores": 12,
+        "contractEnded": 28,
+        "contractCancelled": 0,
+        "nameChanged": 124,
+        "avgSalesThousand": 727264,
+        "areaAvgSalesThousand": 33068
+      },
+      "startup": {
+        "franchiseFeeThousand": 6765,
+        "educationFeeThousand": 3550,
+        "depositThousand": 1000,
+        "otherFeeThousand": 119176,
+        "totalThousand": 130491
+      }
+    },
+    {
+      "genrankId": "614922c5-652f-4e7f-b76a-8620485ca4a2",
+      "genrankSlug": "신전떡볶이",
+      "genrankName": "신전떡볶이",
+      "genrankRank": 10,
+      "categoryKey": "services-restaurant-brands",
+      "categoryName": "외식 프랜차이즈",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "신전떡볶이",
+      "corpName": "신전푸드시스",
+      "industryLarge": "외식",
+      "industryMid": "분식",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 671,
+        "newStores": 9,
+        "contractEnded": 0,
+        "contractCancelled": 39,
+        "nameChanged": 93,
+        "avgSalesThousand": 250106,
+        "areaAvgSalesThousand": 17816
+      },
+      "startup": {
+        "franchiseFeeThousand": 3300,
+        "educationFeeThousand": 2200,
+        "depositThousand": 0,
+        "otherFeeThousand": 86740,
+        "totalThousand": 92240
+      }
+    },
+    {
+      "genrankId": "b557293f-367b-434c-88a3-cf06f963bd3d",
+      "genrankSlug": "메가커피",
+      "genrankName": "메가커피",
+      "genrankRank": 11,
+      "categoryKey": "services-restaurant-brands",
+      "categoryName": "외식 프랜차이즈",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "메가엠지씨커피(MEGA MGC COFFEE)",
+      "corpName": "(주)앤하우스",
+      "industryLarge": "외식",
+      "industryMid": "커피",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 3325,
+        "newStores": 657,
+        "contractEnded": 13,
+        "contractCancelled": 0,
+        "nameChanged": 441,
+        "avgSalesThousand": 388443,
+        "areaAvgSalesThousand": 22410
+      },
+      "startup": {
+        "franchiseFeeThousand": 11000,
+        "educationFeeThousand": 5500,
+        "depositThousand": 2000,
+        "otherFeeThousand": 59974,
+        "totalThousand": 78474
+      }
+    },
+    {
+      "genrankId": "df40fe0d-54a7-47fd-a0f9-ce6e7549ff17",
+      "genrankSlug": "가장맛있는족발",
+      "genrankName": "가장맛있는족발",
+      "genrankRank": 12,
+      "categoryKey": "services-restaurant-brands",
+      "categoryName": "외식 프랜차이즈",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "가장맛있는족발",
+      "corpName": "(주)가장맛있는족발",
+      "industryLarge": "외식",
+      "industryMid": "한식",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 384,
+        "newStores": 7,
+        "contractEnded": 10,
+        "contractCancelled": 8,
+        "nameChanged": 27,
+        "avgSalesThousand": 644946,
+        "areaAvgSalesThousand": 18529
+      },
+      "startup": {
+        "franchiseFeeThousand": 11000,
+        "educationFeeThousand": 5500,
+        "depositThousand": 2000,
+        "otherFeeThousand": 105625,
+        "totalThousand": 124125
+      }
+    },
+    {
+      "genrankId": "3afd66bf-69c3-4dcb-9c65-d31550198a03",
+      "genrankSlug": "도미노피자",
+      "genrankName": "도미노피자",
+      "genrankRank": 13,
+      "categoryKey": "services-restaurant-brands",
+      "categoryName": "외식 프랜차이즈",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "도미노피자",
+      "corpName": "청오디피케이(주)",
+      "industryLarge": "외식",
+      "industryMid": "피자",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 373,
+        "newStores": 4,
+        "contractEnded": 0,
+        "contractCancelled": 0,
+        "nameChanged": 22,
+        "avgSalesThousand": 730953,
+        "areaAvgSalesThousand": 25363
+      },
+      "startup": {
+        "franchiseFeeThousand": 35200,
+        "educationFeeThousand": 2750,
+        "depositThousand": 5000,
+        "otherFeeThousand": 209550,
+        "totalThousand": 252500
+      }
+    },
+    {
+      "genrankId": "bcd712ad-b413-4f82-bab9-9a32bd34d86b",
+      "genrankSlug": "굽네치킨",
+      "genrankName": "굽네치킨",
+      "genrankRank": 14,
+      "categoryKey": "services-restaurant-brands",
+      "categoryName": "외식 프랜차이즈",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "굽네치킨",
+      "corpName": "(주)지앤푸드",
+      "industryLarge": "외식",
+      "industryMid": "치킨",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 1154,
+        "newStores": 69,
+        "contractEnded": 3,
+        "contractCancelled": 30,
+        "nameChanged": 136,
+        "avgSalesThousand": 498677,
+        "areaAvgSalesThousand": 27464
+      },
+      "startup": {
+        "franchiseFeeThousand": 5500,
+        "educationFeeThousand": 2200,
+        "depositThousand": 0,
+        "otherFeeThousand": 75570,
+        "totalThousand": 83270
+      }
+    },
+    {
+      "genrankId": "d6af0f36-be8d-4bbb-a65d-da8ff6be2d87",
+      "genrankSlug": "청년다방-떡볶이-프랜차이즈",
+      "genrankName": "청년다방 (떡볶이 프랜차이즈)",
+      "genrankRank": 15,
+      "categoryKey": "services-restaurant-brands",
+      "categoryName": "외식 프랜차이즈",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "청년다방",
+      "corpName": "(주)한경기획",
+      "industryLarge": "외식",
+      "industryMid": "분식",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 352,
+        "newStores": 5,
+        "contractEnded": 44,
+        "contractCancelled": 8,
+        "nameChanged": 34,
+        "avgSalesThousand": 429055,
+        "areaAvgSalesThousand": 20577
+      },
+      "startup": {
+        "franchiseFeeThousand": 13750,
+        "educationFeeThousand": 3300,
+        "depositThousand": 3000,
+        "otherFeeThousand": 73345,
+        "totalThousand": 93395
+      }
+    },
+    {
+      "genrankId": "cd88886c-661b-46cc-a34f-1842dfda811b",
+      "genrankSlug": "맥도날드",
+      "genrankName": "맥도날드",
+      "genrankRank": 17,
+      "categoryKey": "services-restaurant-brands",
+      "categoryName": "외식 프랜차이즈",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "맥도날드",
+      "corpName": "한국맥도날드(유)",
+      "industryLarge": "외식",
+      "industryMid": "패스트푸드",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 55,
+        "newStores": 0,
+        "contractEnded": 2,
+        "contractCancelled": 15,
+        "nameChanged": 0,
+        "avgSalesThousand": 3072722,
+        "areaAvgSalesThousand": 26912
+      },
+      "startup": {
+        "franchiseFeeThousand": 32256,
+        "educationFeeThousand": 0,
+        "depositThousand": 0,
+        "otherFeeThousand": 1000000,
+        "totalThousand": 1032256
+      }
+    },
+    {
+      "genrankId": "e2b2aca5-5595-4897-92c4-87e7157ceba5",
+      "genrankSlug": "마왕족발",
+      "genrankName": "마왕족발",
+      "genrankRank": 18,
+      "categoryKey": "services-restaurant-brands",
+      "categoryName": "외식 프랜차이즈",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "마왕족발",
+      "corpName": "(주)콜라겐랩",
+      "industryLarge": "외식",
+      "industryMid": "기타 외식",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 231,
+        "newStores": 7,
+        "contractEnded": 22,
+        "contractCancelled": 0,
+        "nameChanged": 18,
+        "avgSalesThousand": 393286,
+        "areaAvgSalesThousand": 20392
+      },
+      "startup": {
+        "franchiseFeeThousand": 5500,
+        "educationFeeThousand": 2200,
+        "depositThousand": 5000,
+        "otherFeeThousand": 79502,
+        "totalThousand": 92202
+      }
+    },
+    {
+      "genrankId": "c36aecc3-2907-46d5-8c91-a35daa7f7542",
+      "genrankSlug": "처갓집양념치킨",
+      "genrankName": "처갓집양념치킨",
+      "genrankRank": 19,
+      "categoryKey": "services-restaurant-brands",
+      "categoryName": "외식 프랜차이즈",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "처갓집양념치킨",
+      "corpName": "(주)한국일오삼",
+      "industryLarge": "외식",
+      "industryMid": "치킨",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 1254,
+        "newStores": 90,
+        "contractEnded": 60,
+        "contractCancelled": 13,
+        "nameChanged": 118,
+        "avgSalesThousand": 318697,
+        "areaAvgSalesThousand": 22500
+      },
+      "startup": {
+        "franchiseFeeThousand": 5500,
+        "educationFeeThousand": 1100,
+        "depositThousand": 1000,
+        "otherFeeThousand": 21450,
+        "totalThousand": 29050
+      }
+    },
+    {
+      "genrankId": "e3ec80c3-1fa4-4962-be2c-0c36484edb2d",
+      "genrankSlug": "피자스쿨",
+      "genrankName": "피자스쿨",
+      "genrankRank": 20,
+      "categoryKey": "services-restaurant-brands",
+      "categoryName": "외식 프랜차이즈",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "피자스쿨",
+      "corpName": "(주)피자스쿨",
+      "industryLarge": "외식",
+      "industryMid": "피자",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 628,
+        "newStores": 21,
+        "contractEnded": 8,
+        "contractCancelled": 0,
+        "nameChanged": 35,
+        "avgSalesThousand": 170614,
+        "areaAvgSalesThousand": 17261
+      },
+      "startup": {
+        "franchiseFeeThousand": 3630,
+        "educationFeeThousand": 3630,
+        "depositThousand": 0,
+        "otherFeeThousand": 53840,
+        "totalThousand": 61100
+      }
+    },
+    {
+      "genrankId": "4242ce07-b3ff-42cb-9df6-2e71307dad0b",
+      "genrankSlug": "원할머니-보쌈족발",
+      "genrankName": "원할머니 보쌈족발",
+      "genrankRank": 21,
+      "categoryKey": "services-restaurant-brands",
+      "categoryName": "외식 프랜차이즈",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "원할머니",
+      "corpName": "원앤원(주)",
+      "industryLarge": "외식",
+      "industryMid": "한식",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 278,
+        "newStores": 5,
+        "contractEnded": 0,
+        "contractCancelled": 22,
+        "nameChanged": 17,
+        "avgSalesThousand": 505999,
+        "areaAvgSalesThousand": 19624
+      },
+      "startup": {
+        "franchiseFeeThousand": 7700,
+        "educationFeeThousand": 5500,
+        "depositThousand": 3000,
+        "otherFeeThousand": 104218,
+        "totalThousand": 120418
+      }
+    },
+    {
+      "genrankId": "2afacffa-9383-4c06-b220-71bc4ff75b56",
+      "genrankSlug": "60계치킨",
+      "genrankName": "60계치킨",
+      "genrankRank": 22,
+      "categoryKey": "services-restaurant-brands",
+      "categoryName": "외식 프랜차이즈",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "60계",
+      "corpName": "(주)장스푸드",
+      "industryLarge": "외식",
+      "industryMid": "치킨",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 665,
+        "newStores": 16,
+        "contractEnded": 11,
+        "contractCancelled": 0,
+        "nameChanged": 79,
+        "avgSalesThousand": 453825,
+        "areaAvgSalesThousand": 22718
+      },
+      "startup": {
+        "franchiseFeeThousand": 11000,
+        "educationFeeThousand": 3300,
+        "depositThousand": 0,
+        "otherFeeThousand": 59600,
+        "totalThousand": 73900
+      }
+    },
+    {
+      "genrankId": "05fae5bb-79a2-4cdd-84f1-59411c023de5",
+      "genrankSlug": "피자헛",
+      "genrankName": "피자헛",
+      "genrankRank": 23,
+      "categoryKey": "services-restaurant-brands",
+      "categoryName": "외식 프랜차이즈",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "피자헛",
+      "corpName": "한국피자헛(유)",
+      "industryLarge": "외식",
+      "industryMid": "피자",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 260,
+        "newStores": 3,
+        "contractEnded": 25,
+        "contractCancelled": 15,
+        "nameChanged": 15,
+        "avgSalesThousand": 445994,
+        "areaAvgSalesThousand": 18018
+      },
+      "startup": {
+        "franchiseFeeThousand": 26037,
+        "educationFeeThousand": 3190,
+        "depositThousand": 20000,
+        "otherFeeThousand": 141424,
+        "totalThousand": 190651
+      }
+    },
+    {
+      "genrankId": "5f9df11a-ad4d-4b5e-864b-d78206c3f39c",
+      "genrankSlug": "춘리마라탕",
+      "genrankName": "춘리마라탕",
+      "genrankRank": 24,
+      "categoryKey": "services-restaurant-brands",
+      "categoryName": "외식 프랜차이즈",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "춘리마라탕",
+      "corpName": "(주)씨엘케이에프앤비",
+      "industryLarge": "외식",
+      "industryMid": "중식",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 202,
+        "newStores": 30,
+        "contractEnded": 2,
+        "contractCancelled": 6,
+        "nameChanged": 12,
+        "avgSalesThousand": 697603,
+        "areaAvgSalesThousand": 27275
+      },
+      "startup": {
+        "franchiseFeeThousand": 3630,
+        "educationFeeThousand": 3630,
+        "depositThousand": 3300,
+        "otherFeeThousand": 82580,
+        "totalThousand": 93140
+      }
+    },
+    {
+      "genrankId": "3054322e-8a10-44dc-8fc1-47c33953203b",
+      "genrankSlug": "노랑통닭",
+      "genrankName": "노랑통닭",
+      "genrankRank": 25,
+      "categoryKey": "services-restaurant-brands",
+      "categoryName": "외식 프랜차이즈",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "노랑통닭",
+      "corpName": "(주)노랑푸드",
+      "industryLarge": "외식",
+      "industryMid": "치킨",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 751,
+        "newStores": 171,
+        "contractEnded": 70,
+        "contractCancelled": 0,
+        "nameChanged": 98,
+        "avgSalesThousand": 383000,
+        "areaAvgSalesThousand": 19780
+      },
+      "startup": {
+        "franchiseFeeThousand": 4400,
+        "educationFeeThousand": 2200,
+        "depositThousand": 3000,
+        "otherFeeThousand": 50500,
+        "totalThousand": 60100
+      }
+    },
+    {
+      "genrankId": "5d39011a-7d9e-4a52-b391-bb73ad1d2aba",
+      "genrankSlug": "배떡",
+      "genrankName": "배떡",
+      "genrankRank": 26,
+      "categoryKey": "services-restaurant-brands",
+      "categoryName": "외식 프랜차이즈",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "배떡",
+      "corpName": "어메이징피플즈(주)",
+      "industryLarge": "외식",
+      "industryMid": "분식",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 325,
+        "newStores": 0,
+        "contractEnded": 93,
+        "contractCancelled": 0,
+        "nameChanged": 42,
+        "avgSalesThousand": 105628,
+        "areaAvgSalesThousand": 7893
+      },
+      "startup": {
+        "franchiseFeeThousand": 9900,
+        "educationFeeThousand": 1100,
+        "depositThousand": 0,
+        "otherFeeThousand": 57300,
+        "totalThousand": 68300
+      }
+    },
+    {
+      "genrankId": "5580dcc7-89b3-4b80-bc3b-418882a47c9d",
+      "genrankSlug": "소림마라",
+      "genrankName": "소림마라",
+      "genrankRank": 27,
+      "categoryKey": "services-restaurant-brands",
+      "categoryName": "외식 프랜차이즈",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "소림마라",
+      "corpName": "(주)지씨컴퍼니글로벌",
+      "industryLarge": "외식",
+      "industryMid": "중식",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 137,
+        "newStores": 9,
+        "contractEnded": 53,
+        "contractCancelled": 0,
+        "nameChanged": 34,
+        "avgSalesThousand": 354443,
+        "areaAvgSalesThousand": 19336
+      },
+      "startup": {
+        "franchiseFeeThousand": 11000,
+        "educationFeeThousand": 5500,
+        "depositThousand": 3000,
+        "otherFeeThousand": 59400,
+        "totalThousand": 78900
+      }
+    },
+    {
+      "genrankId": "1994981a-be57-4eaf-8d62-6b36b153e263",
+      "genrankSlug": "라홍방마라탕",
+      "genrankName": "라홍방마라탕",
+      "genrankRank": 28,
+      "categoryKey": "services-restaurant-brands",
+      "categoryName": "외식 프랜차이즈",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "라홍방 마라탕",
+      "corpName": "(주)라홍에프앤비",
+      "industryLarge": "외식",
+      "industryMid": "중식",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 129,
+        "newStores": 13,
+        "contractEnded": 6,
+        "contractCancelled": 3,
+        "nameChanged": 12,
+        "avgSalesThousand": 443381,
+        "areaAvgSalesThousand": 19638
+      },
+      "startup": {
+        "franchiseFeeThousand": 2200,
+        "educationFeeThousand": 3300,
+        "depositThousand": 0,
+        "otherFeeThousand": 75350,
+        "totalThousand": 80850
+      }
+    },
+    {
+      "genrankId": "7b6dce0d-a3db-4909-b70a-f2b05263c362",
+      "genrankSlug": "더맛있는족발보쌈",
+      "genrankName": "더맛있는족발보쌈",
+      "genrankRank": 29,
+      "categoryKey": "services-restaurant-brands",
+      "categoryName": "외식 프랜차이즈",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "더맛있는족발보쌈",
+      "corpName": "(주)더족푸드",
+      "industryLarge": "외식",
+      "industryMid": "한식",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 54,
+        "newStores": 17,
+        "contractEnded": 0,
+        "contractCancelled": 1,
+        "nameChanged": 3,
+        "avgSalesThousand": 1105448,
+        "areaAvgSalesThousand": 35861
+      },
+      "startup": {
+        "franchiseFeeThousand": 5500,
+        "educationFeeThousand": 3300,
+        "depositThousand": 3000,
+        "otherFeeThousand": 81400,
+        "totalThousand": 93200
+      }
+    },
+    {
+      "genrankId": "b802303f-8c4c-4e6d-8143-8b5f95fe7423",
+      "genrankSlug": "롯데리아",
+      "genrankName": "롯데리아",
+      "genrankRank": 30,
+      "categoryKey": "services-restaurant-brands",
+      "categoryName": "외식 프랜차이즈",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "롯데리아",
+      "corpName": "롯데지알에스(주)",
+      "industryLarge": "외식",
+      "industryMid": "패스트푸드",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 1209,
+        "newStores": 51,
+        "contractEnded": 9,
+        "contractCancelled": 24,
+        "nameChanged": 102,
+        "avgSalesThousand": 935979,
+        "areaAvgSalesThousand": 19770
+      },
+      "startup": {
+        "franchiseFeeThousand": 16500,
+        "educationFeeThousand": 770,
+        "depositThousand": 770,
+        "otherFeeThousand": 400941,
+        "totalThousand": 418981
+      }
+    },
+    {
+      "genrankId": "ecda6cdd-fc92-4281-9ef4-c7002b252541",
+      "genrankSlug": "마라공방",
+      "genrankName": "마라공방",
+      "genrankRank": 31,
+      "categoryKey": "services-restaurant-brands",
+      "categoryName": "외식 프랜차이즈",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "마라공방",
+      "corpName": "에이치와이코리아(주)",
+      "industryLarge": "외식",
+      "industryMid": "중식",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 92,
+        "newStores": 12,
+        "contractEnded": 7,
+        "contractCancelled": 0,
+        "nameChanged": 4,
+        "avgSalesThousand": 590865,
+        "areaAvgSalesThousand": 22008
+      },
+      "startup": {
+        "franchiseFeeThousand": 5500,
+        "educationFeeThousand": 5500,
+        "depositThousand": 5000,
+        "otherFeeThousand": 77660,
+        "totalThousand": 93660
+      }
+    },
+    {
+      "genrankId": "74cf1a47-6ab0-4fba-9ece-8bef2d4b89eb",
+      "genrankSlug": "족발야시장",
+      "genrankName": "족발야시장",
+      "genrankRank": 32,
+      "categoryKey": "services-restaurant-brands",
+      "categoryName": "외식 프랜차이즈",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "족발야시장",
+      "corpName": "(주)올에프엔비",
+      "industryLarge": "외식",
+      "industryMid": "기타 외식",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 219,
+        "newStores": 16,
+        "contractEnded": 28,
+        "contractCancelled": 0,
+        "nameChanged": 13,
+        "avgSalesThousand": 563238,
+        "areaAvgSalesThousand": 19724
+      },
+      "startup": {
+        "franchiseFeeThousand": 11000,
+        "educationFeeThousand": 3300,
+        "depositThousand": 3000,
+        "otherFeeThousand": 74800,
+        "totalThousand": 92100
+      }
+    },
+    {
+      "genrankId": "314eb8fe-06f5-4b99-98e7-aeab37e4d3c2",
+      "genrankSlug": "반올림피자",
+      "genrankName": "반올림피자",
+      "genrankRank": 33,
+      "categoryKey": "services-restaurant-brands",
+      "categoryName": "외식 프랜차이즈",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "반올림피자",
+      "corpName": "(주)피자앤컴퍼니",
+      "industryLarge": "외식",
+      "industryMid": "피자",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 365,
+        "newStores": 38,
+        "contractEnded": 26,
+        "contractCancelled": 0,
+        "nameChanged": 53,
+        "avgSalesThousand": 409280,
+        "areaAvgSalesThousand": 21830
+      },
+      "startup": {
+        "franchiseFeeThousand": 11000,
+        "educationFeeThousand": 4400,
+        "depositThousand": 5000,
+        "otherFeeThousand": 56100,
+        "totalThousand": 76500
+      }
+    },
+    {
+      "genrankId": "d3d1463c-ca46-44d3-ae73-8f0ccd1d8f47",
+      "genrankSlug": "포케올데이",
+      "genrankName": "포케올데이",
+      "genrankRank": 34,
+      "categoryKey": "services-restaurant-brands",
+      "categoryName": "외식 프랜차이즈",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "포케올데이",
+      "corpName": "(주)네오에프엔비",
+      "industryLarge": "외식",
+      "industryMid": "기타 외국식",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 135,
+        "newStores": 27,
+        "contractEnded": 7,
+        "contractCancelled": 0,
+        "nameChanged": 22,
+        "avgSalesThousand": 480695,
+        "areaAvgSalesThousand": 19061
+      },
+      "startup": {
+        "franchiseFeeThousand": 11000,
+        "educationFeeThousand": 5500,
+        "depositThousand": 10000,
+        "otherFeeThousand": 77000,
+        "totalThousand": 103500
+      }
+    },
+    {
+      "genrankId": "bcdfbd35-b18b-4f73-b89c-2fffd7592d0a",
+      "genrankSlug": "두끼",
+      "genrankName": "두끼",
+      "genrankRank": 35,
+      "categoryKey": "services-restaurant-brands",
+      "categoryName": "외식 프랜차이즈",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "두끼",
+      "corpName": "(주)다른",
+      "industryLarge": "외식",
+      "industryMid": "분식",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 244,
+        "newStores": 16,
+        "contractEnded": 7,
+        "contractCancelled": 0,
+        "nameChanged": 24,
+        "avgSalesThousand": 441021,
+        "areaAvgSalesThousand": 8864
+      },
+      "startup": {
+        "franchiseFeeThousand": 22000,
+        "educationFeeThousand": 5500,
+        "depositThousand": 5000,
+        "otherFeeThousand": 157300,
+        "totalThousand": 189800
+      }
+    },
+    {
+      "genrankId": "2c441e63-29f9-4098-ad0e-30a228c02e07",
+      "genrankSlug": "컴포즈커피",
+      "genrankName": "컴포즈커피",
+      "genrankRank": 36,
+      "categoryKey": "services-restaurant-brands",
+      "categoryName": "외식 프랜차이즈",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "컴포즈커피(COMPOSE COFFEE)",
+      "corpName": "(주)컴포즈커피",
+      "industryLarge": "외식",
+      "industryMid": "커피",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 2649,
+        "newStores": 311,
+        "contractEnded": 27,
+        "contractCancelled": 5,
+        "nameChanged": 381,
+        "avgSalesThousand": 271883,
+        "areaAvgSalesThousand": 18030
+      },
+      "startup": {
+        "franchiseFeeThousand": 5500,
+        "educationFeeThousand": 2200,
+        "depositThousand": 5000,
+        "otherFeeThousand": 70782,
+        "totalThousand": 83482
+      }
+    },
+    {
+      "genrankId": "f0cb6089-9e5b-43d2-ad77-3ad00231fb1f",
+      "genrankSlug": "슬로우캘리",
+      "genrankName": "슬로우캘리",
+      "genrankRank": 38,
+      "categoryKey": "services-restaurant-brands",
+      "categoryName": "외식 프랜차이즈",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "슬로우캘리",
+      "corpName": "(유)에브라임이노베이션",
+      "industryLarge": "외식",
+      "industryMid": "서양식",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 139,
+        "newStores": 31,
+        "contractEnded": 7,
+        "contractCancelled": 2,
+        "nameChanged": 6,
+        "avgSalesThousand": 341668,
+        "areaAvgSalesThousand": 23389
+      },
+      "startup": {
+        "franchiseFeeThousand": 11000,
+        "educationFeeThousand": 5500,
+        "depositThousand": 3000,
+        "otherFeeThousand": 63050,
+        "totalThousand": 82550
+      }
+    },
+    {
+      "genrankId": "1d835ccb-5c3f-40a2-93ec-85802531aacb",
+      "genrankSlug": "우리할매떡볶이",
+      "genrankName": "우리할매떡볶이",
+      "genrankRank": 39,
+      "categoryKey": "services-restaurant-brands",
+      "categoryName": "외식 프랜차이즈",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "우리할매 떡볶이",
+      "corpName": "(주)진성패밀리",
+      "industryLarge": "외식",
+      "industryMid": "분식",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 319,
+        "newStores": 9,
+        "contractEnded": 26,
+        "contractCancelled": 0,
+        "nameChanged": 125,
+        "avgSalesThousand": 310245,
+        "areaAvgSalesThousand": 24184
+      },
+      "startup": {
+        "franchiseFeeThousand": 3300,
+        "educationFeeThousand": 3300,
+        "depositThousand": 2000,
+        "otherFeeThousand": 46750,
+        "totalThousand": 55350
+      }
+    },
+    {
+      "genrankId": "cb27d1d1-c850-4a28-b7e8-c0f81f475046",
+      "genrankSlug": "페리카나",
+      "genrankName": "페리카나",
+      "genrankRank": 40,
+      "categoryKey": "services-restaurant-brands",
+      "categoryName": "외식 프랜차이즈",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "페리카나",
+      "corpName": "(주)페리카나",
+      "industryLarge": "외식",
+      "industryMid": "치킨",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 995,
+        "newStores": 37,
+        "contractEnded": 61,
+        "contractCancelled": 0,
+        "nameChanged": 82,
+        "avgSalesThousand": 136999,
+        "areaAvgSalesThousand": 11319
+      },
+      "startup": {
+        "franchiseFeeThousand": 0,
+        "educationFeeThousand": 0,
+        "depositThousand": 500,
+        "otherFeeThousand": 35450,
+        "totalThousand": 35950
+      }
+    },
+    {
+      "genrankId": "8b131d61-fa1b-4319-b053-42b0c4adfae4",
+      "genrankSlug": "한솥도시락",
+      "genrankName": "한솥도시락",
+      "genrankRank": 41,
+      "categoryKey": "services-restaurant-brands",
+      "categoryName": "외식 프랜차이즈",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "한솥",
+      "corpName": "(주)한솥",
+      "industryLarge": "외식",
+      "industryMid": "한식",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 811,
+        "newStores": 51,
+        "contractEnded": 33,
+        "contractCancelled": 0,
+        "nameChanged": 60,
+        "avgSalesThousand": 408402,
+        "areaAvgSalesThousand": 27289
+      },
+      "startup": {
+        "franchiseFeeThousand": 6600,
+        "educationFeeThousand": 5500,
+        "depositThousand": 4000,
+        "otherFeeThousand": 84159,
+        "totalThousand": 100259
+      }
+    },
+    {
+      "genrankId": "637c108c-e84a-4647-be8f-f06d3712ac67",
+      "genrankSlug": "청년피자",
+      "genrankName": "청년피자",
+      "genrankRank": 42,
+      "categoryKey": "services-restaurant-brands",
+      "categoryName": "외식 프랜차이즈",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "청년피자",
+      "corpName": "(주)비에스비푸드",
+      "industryLarge": "외식",
+      "industryMid": "피자",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 312,
+        "newStores": 9,
+        "contractEnded": 3,
+        "contractCancelled": 28,
+        "nameChanged": 43,
+        "avgSalesThousand": 404502,
+        "areaAvgSalesThousand": 28600
+      },
+      "startup": {
+        "franchiseFeeThousand": 11000,
+        "educationFeeThousand": 11000,
+        "depositThousand": 0,
+        "otherFeeThousand": 42845,
+        "totalThousand": 64845
+      }
+    },
+    {
+      "genrankId": "7305fc8e-769a-48ea-8773-70c5e2202337",
+      "genrankSlug": "피자알볼로",
+      "genrankName": "피자알볼로",
+      "genrankRank": 43,
+      "categoryKey": "services-restaurant-brands",
+      "categoryName": "외식 프랜차이즈",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "피자알볼로",
+      "corpName": "(주)알볼로에프앤씨",
+      "industryLarge": "외식",
+      "industryMid": "피자",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 249,
+        "newStores": 4,
+        "contractEnded": 31,
+        "contractCancelled": 21,
+        "nameChanged": 25,
+        "avgSalesThousand": 281198,
+        "areaAvgSalesThousand": 15281
+      },
+      "startup": {
+        "franchiseFeeThousand": 11000,
+        "educationFeeThousand": 11000,
+        "depositThousand": 5000,
+        "otherFeeThousand": 78100,
+        "totalThousand": 105100
+      }
+    },
+    {
+      "genrankId": "fec3589b-7711-4461-b54b-4835dea836df",
+      "genrankSlug": "노모어피자",
+      "genrankName": "노모어피자",
+      "genrankRank": 44,
+      "categoryKey": "services-restaurant-brands",
+      "categoryName": "외식 프랜차이즈",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "노모어피자",
+      "corpName": "(주)노모어에프앤비",
+      "industryLarge": "외식",
+      "industryMid": "피자",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 174,
+        "newStores": 78,
+        "contractEnded": 0,
+        "contractCancelled": 0,
+        "nameChanged": 1,
+        "avgSalesThousand": 1045639,
+        "areaAvgSalesThousand": 64549
+      },
+      "startup": {
+        "franchiseFeeThousand": 22000,
+        "educationFeeThousand": 11000,
+        "depositThousand": 2000,
+        "otherFeeThousand": 108730,
+        "totalThousand": 143730
+      }
+    },
+    {
+      "genrankId": "ca7838ba-c3bf-4af7-9f27-4670d8b839d9",
+      "genrankSlug": "프레퍼스-다이어트-푸드",
+      "genrankName": "프레퍼스 다이어트 푸드",
+      "genrankRank": 45,
+      "categoryKey": "services-restaurant-brands",
+      "categoryName": "외식 프랜차이즈",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "프레퍼스다이어트푸드",
+      "corpName": "(주)서플라이스",
+      "industryLarge": "외식",
+      "industryMid": "기타 외식",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 21,
+        "newStores": 6,
+        "contractEnded": 1,
+        "contractCancelled": 0,
+        "nameChanged": 1,
+        "avgSalesThousand": 680904,
+        "areaAvgSalesThousand": 40724
+      },
+      "startup": {
+        "franchiseFeeThousand": 11000,
+        "educationFeeThousand": 5500,
+        "depositThousand": 4000,
+        "otherFeeThousand": 77781,
+        "totalThousand": 98281
+      }
+    },
+    {
+      "genrankId": "92a75812-70e8-44e4-982b-f501a50105ff",
+      "genrankSlug": "네네치킨",
+      "genrankName": "네네치킨",
+      "genrankRank": 46,
+      "categoryKey": "services-restaurant-brands",
+      "categoryName": "외식 프랜차이즈",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "네네치킨",
+      "corpName": "(주)혜인식품",
+      "industryLarge": "외식",
+      "industryMid": "치킨",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 869,
+        "newStores": 12,
+        "contractEnded": 94,
+        "contractCancelled": 0,
+        "nameChanged": 114,
+        "avgSalesThousand": 172181,
+        "areaAvgSalesThousand": 13740
+      },
+      "startup": {
+        "franchiseFeeThousand": 0,
+        "educationFeeThousand": 3300,
+        "depositThousand": 3000,
+        "otherFeeThousand": 54810,
+        "totalThousand": 61110
+      }
+    },
+    {
+      "genrankId": "175fb18e-870f-42f2-aef2-c0d34b9f8221",
+      "genrankSlug": "가마치통닭",
+      "genrankName": "가마치통닭",
+      "genrankRank": 47,
+      "categoryKey": "services-restaurant-brands",
+      "categoryName": "외식 프랜차이즈",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "가마치통닭",
+      "corpName": "(주)티지와이",
+      "industryLarge": "외식",
+      "industryMid": "치킨",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 788,
+        "newStores": 121,
+        "contractEnded": 39,
+        "contractCancelled": 0,
+        "nameChanged": 84,
+        "avgSalesThousand": 0,
+        "areaAvgSalesThousand": 0
+      },
+      "startup": {
+        "franchiseFeeThousand": 3300,
+        "educationFeeThousand": 2200,
+        "depositThousand": 3000,
+        "otherFeeThousand": 53200,
+        "totalThousand": 61700
+      }
+    },
+    {
+      "genrankId": "fc549cbe-9d73-45d5-a0db-deb6b98c9f0f",
+      "genrankSlug": "귀한족발",
+      "genrankName": "귀한족발",
+      "genrankRank": 49,
+      "categoryKey": "services-restaurant-brands",
+      "categoryName": "외식 프랜차이즈",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "귀한족발",
+      "corpName": "(주)귀한사람들",
+      "industryLarge": "외식",
+      "industryMid": "기타 외식",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 148,
+        "newStores": 59,
+        "contractEnded": 0,
+        "contractCancelled": 8,
+        "nameChanged": 9,
+        "avgSalesThousand": 999168,
+        "areaAvgSalesThousand": 34108
+      },
+      "startup": {
+        "franchiseFeeThousand": 11000,
+        "educationFeeThousand": 3300,
+        "depositThousand": 3000,
+        "otherFeeThousand": 73810,
+        "totalThousand": 91110
+      }
+    },
+    {
+      "genrankId": "77ced09a-8af5-4d6d-9a4a-7f99d90db313",
+      "genrankSlug": "완미족발",
+      "genrankName": "완미족발",
+      "genrankRank": 50,
+      "categoryKey": "services-restaurant-brands",
+      "categoryName": "외식 프랜차이즈",
+      "weekStart": "2026-12-27",
+      "ftcBrandName": "완미족발",
+      "corpName": "(주)파로홀딩스",
+      "industryLarge": "외식",
+      "industryMid": "한식",
+      "year": 2025,
+      "stores": {
+        "franchiseCount": 150,
+        "newStores": 32,
+        "contractEnded": 9,
+        "contractCancelled": 0,
+        "nameChanged": 0,
+        "avgSalesThousand": 545481,
+        "areaAvgSalesThousand": 21762
+      },
+      "startup": {
+        "franchiseFeeThousand": 11000,
+        "educationFeeThousand": 5500,
+        "depositThousand": 3000,
+        "otherFeeThousand": 100971,
+        "totalThousand": 120471
+      }
+    }
+  ]
+}
