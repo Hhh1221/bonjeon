@@ -24,13 +24,52 @@ body {
   margin: 0;
   padding: 0;
   color: var(--ink);
-  font-family: Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  font-family: Pretendard, "Noto Sans Bengali", "Noto Sans Myanmar", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   font-size: 15px;
   font-weight: 400;
   line-height: 1.47;
   word-break: keep-all;
   overflow-wrap: break-word;
   background: var(--paper);
+}
+
+html[lang="bn"],
+html[lang="bn"] body {
+  font-family: "Noto Sans Bengali", Pretendard, "Apple SD Gothic Neo", sans-serif;
+  word-break: normal;
+  line-height: 1.6;
+}
+
+html[lang="my"],
+html[lang="my"] body {
+  font-family: "Noto Sans Myanmar", Pretendard, "Apple SD Gothic Neo", sans-serif;
+  word-break: normal;
+  line-height: 1.7;
+}
+
+html[lang="bn"] button,
+html[lang="bn"] a,
+html[lang="bn"] h1,
+html[lang="bn"] h2,
+html[lang="bn"] h3,
+html[lang="bn"] p,
+html[lang="bn"] li,
+html[lang="bn"] span,
+html[lang="bn"] strong,
+html[lang="bn"] small,
+html[lang="bn"] label,
+html[lang="my"] button,
+html[lang="my"] a,
+html[lang="my"] h1,
+html[lang="my"] h2,
+html[lang="my"] h3,
+html[lang="my"] p,
+html[lang="my"] li,
+html[lang="my"] span,
+html[lang="my"] strong,
+html[lang="my"] small,
+html[lang="my"] label {
+  word-break: normal;
 }
 
 button,
@@ -88,7 +127,7 @@ svg {
 .footer-row {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
   align-items: center;
   padding: 14px 0 6px;
 }
@@ -97,11 +136,17 @@ svg {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
+  flex: 0 0 auto;
   font-weight: 600;
   letter-spacing: -0.04em;
   color: var(--ink);
   text-decoration: none;
   font-size: 16px;
+}
+
+.brand-name {
+  white-space: nowrap;
 }
 
 .brand-mark {
@@ -113,24 +158,118 @@ svg {
 .header-meta {
   display: inline-flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.header-meta .source-link {
+  display: none;
+}
+
+html[lang="ko"] .header-meta .source-link {
+  display: inline;
+}
+
+.lang-switch {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.lang-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 0 8px;
+  border: 0.5px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--green);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.lang-globe {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+}
+
+.lang-code {
+  color: var(--ink);
+}
+
+.lang-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 40;
+  min-width: 148px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border: 0.5px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: var(--shadow);
+}
+
+.lang-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 34px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lang-option.on,
+.lang-option:hover {
+  background: var(--ok);
+  color: var(--green);
+}
+
+.lang-option-code {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
 }
 
 .pill-label {
   display: inline-flex;
   align-items: center;
   min-height: 24px;
+  max-width: 46%;
   padding: 0 8px;
+  overflow: hidden;
   border-radius: 999px;
   background: var(--track);
   color: var(--muted);
   font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .source-link {
   color: var(--muted);
   font-size: 13px;
   text-decoration: none;
+  white-space: nowrap;
 }
 
 .eyebrow,
@@ -1284,8 +1423,13 @@ button.btn {
   }
 }
 
-.trade-note {
+.trade-note,
+.tax-fee-line {
   margin: 10px 0 8px;
+}
+
+.tax-fee-line {
+  margin-top: 0;
 }
 
 .trade-toggle,
@@ -1437,5 +1581,13 @@ button.btn {
 
   .header-meta {
     gap: 6px;
+  }
+
+  .pill-label {
+    display: none;
+  }
+
+  .lang-btn {
+    padding: 0 6px;
   }
 }

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { LocaleProvider } from "@/components/LocaleProvider";
 import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
 import { siteUrl } from "@/lib/urls";
 import "./globals.css";
@@ -27,11 +28,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           rel="stylesheet"
           href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css"
         />
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600&family=Noto+Sans+Myanmar:wght@400;600&display=swap"
+        />
       </head>
       <body>
-        <SiteHeader />
-        {children}
-        <SiteFooter />
+        <LocaleProvider>
+          <SiteHeader />
+          {children}
+          <SiteFooter />
+        </LocaleProvider>
       </body>
     </html>
   );

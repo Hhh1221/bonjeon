@@ -3,37 +3,43 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Bookmark, ClipboardCopy, ExternalLink, Printer, Share2 } from "lucide-react";
+import { useLocale } from "@/components/LocaleProvider";
 import {
   BUDGET_MIN_MANWON,
   BUDGET_QUICK_MANWON,
   BUDGET_STEP_MANWON,
-  budgetBadge,
   budgetMaxManwon,
   budgetOpenBrands,
   calcBrand,
   clampBudgetManwon,
-  costKeepLine,
-  deliveryMarginKeepLine,
-  factcheckQuestions,
-  aiOftenLabel,
-  closePlain,
   combinedPlatformRatePct,
-  formulaLine,
-  formulaLineTrade,
   hasTradeInput,
-  marginKeepLine,
-  monthsLabel,
-  paybackHuman,
   pickBudgetAlternative,
-  shareText,
-  verdictHeadline,
-  verdictSupport,
   type BrandCalc,
   type DeliveryInput,
   type TradeInput,
 } from "@/lib/bonjeon";
 import { FTC_CATEGORIES, type FtcBrand } from "@/lib/ftc";
-import { formatMan, formatWon } from "@/lib/money";
+import {
+  aiOftenLabelLocale,
+  budgetBadgeLocale,
+  categoryLabel,
+  closePlainLocale,
+  costKeepLineLocale,
+  deliveryMarginKeepLineLocale,
+  factcheckQuestionsLocale,
+  formatManLocale,
+  formatQuickBudget,
+  formatWonLocale,
+  formulaLineLocale,
+  formulaLineTradeLocale,
+  marginKeepLineLocale,
+  monthsLabelLocale,
+  paybackHumanLocale,
+  shareTextLocale,
+  verdictHeadlineLocale,
+  verdictSupportLocale,
+} from "@/lib/i18n";
 import { readSavedCompares, toggleSavedCompare, type SavedCompare } from "@/lib/savedCompare";
 import { brandPath, comparePath, ftcViewerUrl, genrankCategoryUrl, siteUrl } from "@/lib/urls";
 
@@ -57,12 +63,6 @@ function parsePctInput(value: string): number {
 }
 
 type BudgetSort = "payback" | "startup" | "close";
-
-const BUDGET_SORTS: { key: BudgetSort; label: string; short: string }[] = [
-  { key: "payback", label: "본전 빠른 순", short: "본전" },
-  { key: "startup", label: "초기 비용 낮은 순", short: "비용" },
-  { key: "close", label: "폐점률 낮은 순", short: "폐점" },
-];
 
 function budgetSortValue(calc: BrandCalc, sort: BudgetSort): number | null {
   if (sort === "payback") return calc.paybackMonths;
@@ -169,6 +169,7 @@ export function HomeCompare({
   initialB?: string;
   initialMargin: number;
 }) {
+  const { locale, t } = useLocale();
   const fallbackCat = FTC_CATEGORIES[0]?.key || "places-cafes";
   const budgetMax = budgetMaxManwon(brands);
   const [budget, setBudget] = useState(clampBudgetManwon(initialBudget, budgetMax));
@@ -195,6 +196,12 @@ export function HomeCompare({
   const [baeminShareInput, setBaeminShareInput] = useState(String(DEFAULT_BAEMIN_SHARE));
   const [baeminRateInput, setBaeminRateInput] = useState(String(DEFAULT_PLATFORM_RATE));
   const [coupangRateInput, setCoupangRateInput] = useState(String(DEFAULT_PLATFORM_RATE));
+
+  const sortOptions: { key: BudgetSort; label: string; short: string }[] = [
+    { key: "payback", label: t("sortPayback"), short: t("sortPaybackShort") },
+    { key: "startup", label: t("sortCost"), short: t("sortCostShort") },
+    { key: "close", label: t("sortClose"), short: t("sortCloseShort") },
+  ];
 
   useEffect(() => {
     setSaved(readSavedCompares());
@@ -242,7 +249,7 @@ export function HomeCompare({
   const leftCalc = left ? calcBrand(left, budget, margin, trade, delivery) : null;
   const rightCalc = right ? calcBrand(right, budget, margin, trade, delivery) : null;
   const cites = citations[cat] || [];
-  const questions = leftCalc && rightCalc ? factcheckQuestions(leftCalc, rightCalc, cites[0] || "GenRank.com") : [];
+  const questions = leftCalc && rightCalc ? factcheckQuestionsLocale(leftCalc, rightCalc, cites[0] || "GenRank.com", locale) : [];
   const href = comparePath({
     budgetManwon: budget,
     categoryKey: cat,
@@ -258,11 +265,11 @@ export function HomeCompare({
   );
   const sortedBudgetBrands = useMemo(() => sortBudgetBrands(withinBudgetBrands, budgetSort), [withinBudgetBrands, budgetSort]);
   const visibleBudgetBrands = showAllBudget ? sortedBudgetBrands : sortedBudgetBrands.slice(0, 3);
-  const sortLabel = BUDGET_SORTS.find((item) => item.key === budgetSort)?.label || "본전 빠른 순";
+  const sortLabel = sortOptions.find((item) => item.key === budgetSort)?.label || t("sortPayback");
   const budgetOpenText =
     sortedBudgetBrands.length > 3 && !showAllBudget
-      ? `예산 내 ${sortedBudgetBrands.length}곳 중 ${sortLabel} 상위 3곳`
-      : `예산 내 ${sortedBudgetBrands.length}곳 전체 · ${sortLabel}`;
+      ? t("budgetOpenTop", { count: sortedBudgetBrands.length, sort: sortLabel })
+      : t("budgetOpenAll", { count: sortedBudgetBrands.length, sort: sortLabel });
 
   useEffect(() => {
     setKept(readSavedCompares().some((item) => item.id === saveId));
@@ -304,7 +311,7 @@ export function HomeCompare({
       area.select();
       const copied = document.execCommand("copy");
       area.remove();
-      setToast(copied ? ok : "복사에 실패했습니다");
+      setToast(copied ? ok : t("copyFailed"));
     }
   }
 
@@ -326,7 +333,7 @@ export function HomeCompare({
   if (!left || !right || !leftCalc || !rightCalc) {
     return (
       <main className="wrap">
-        <p className="muted">이 업종에서 숫자를 맞춰 둔 브랜드가 부족합니다.</p>
+        <p className="muted">{t("insufficientBrands")}</p>
       </main>
     );
   }
@@ -346,15 +353,15 @@ export function HomeCompare({
   }
 
   function budgetNote(calc: BrandCalc, side: "left" | "right") {
-    if (calc.withinBudget) return <p className="muted">{budgetBadge(calc)}</p>;
+    if (calc.withinBudget) return <p className="muted">{budgetBadgeLocale(calc, locale)}</p>;
     const keepId = side === "left" ? right.genrankId : left.genrankId;
     const alt = pickBudgetAlternative(openBrands, keepId, calc.brand.genrankId);
     return (
       <div className="budget-gap">
-        <p className="warn-line">{budgetBadge(calc)}</p>
+        <p className="warn-line">{budgetBadgeLocale(calc, locale)}</p>
         {alt ? (
           <button className="chip" type="button" onClick={() => swapToBudgetAlternative(side)}>
-            내 예산으로 열 수 있는 대안으로 바꾸기
+            {t("altSwap")}
           </button>
         ) : null}
       </div>
@@ -364,17 +371,17 @@ export function HomeCompare({
   return (
     <main className="wrap">
       <p className="edition-line tabular">
-        {editionLabel} · 공정위 {year}년 숫자
+        {editionLabel} · {t("editionFtc", { year })}
       </p>
       <section className="hero-block">
-        <h1>AI가 꼽은 프랜차이즈, 본전 뽑는 데 몇 달?</h1>
-        <p className="lead">계약서에 도장 찍기 전, 내 예산으로 가게 여는 기본 돈·한 달 매출·작년에 문 닫은 가게를 바로 비교합니다.</p>
+        <h1>{t("heroTitle")}</h1>
+        <p className="lead">{t("heroLead")}</p>
       </section>
 
       <section className="quiz-card input-card">
         <div className="quiz-head">
-          <p className="kicker">내 창업 예산</p>
-          <p className="budget-num tabular">{formatWon(budget * 10_000)}</p>
+          <p className="kicker">{t("budgetKicker")}</p>
+          <p className="budget-num tabular">{formatWonLocale(budget * 10_000, locale)}</p>
           <input
             className="budget-slider"
             type="range"
@@ -385,7 +392,7 @@ export function HomeCompare({
             onChange={(event) => setBudget(clampBudgetManwon(Number(event.target.value), budgetMax))}
           />
           <p className="muted tabular">
-            {formatWon(BUDGET_MIN_MANWON * 10_000)} ~ {formatWon(budgetMax * 10_000)}
+            {formatWonLocale(BUDGET_MIN_MANWON * 10_000, locale)} ~ {formatWonLocale(budgetMax * 10_000, locale)}
           </p>
           <div className="budget-quick">
             {BUDGET_QUICK_MANWON.filter((item) => item >= BUDGET_MIN_MANWON && item <= budgetMax).map((item) => (
@@ -395,26 +402,26 @@ export function HomeCompare({
                 type="button"
                 onClick={() => setBudget(item)}
               >
-                {item === 5000 ? "5천만" : formatWon(item * 10_000).replace(" 원", "")}
+                {formatQuickBudget(item, locale)}
               </button>
             ))}
           </div>
           <div className="budget-result">
             <div className="ops-block">
-              <p className="kicker">운영 형태</p>
-              <div className="segment segment-2" role="group" aria-label="운영 형태">
+              <p className="kicker">{t("opsMode")}</p>
+              <div className="segment segment-2" role="group" aria-label={t("opsMode")}>
                 <button className={`segment-item${!deliveryMode ? " on" : ""}`} type="button" aria-pressed={!deliveryMode} onClick={() => setDeliveryMode(false)}>
-                  홀 중심
+                  {t("hall")}
                 </button>
                 <button className={`segment-item${deliveryMode ? " on" : ""}`} type="button" aria-pressed={deliveryMode} onClick={() => setDeliveryMode(true)}>
-                  배달 병행·전문
+                  {t("delivery")}
                 </button>
               </div>
               {deliveryMode ? (
                 <div className="delivery-panel">
                   <div className="delivery-row">
-                    <span className="delivery-label">배달 매출 비중</span>
-                    <div className="segment segment-3" role="group" aria-label="배달 매출 비중">
+                    <span className="delivery-label">{t("deliveryShare")}</span>
+                    <div className="segment segment-3" role="group" aria-label={t("deliveryShare")}>
                       {DELIVERY_SHARES.map((item) => (
                         <button
                           key={item}
@@ -422,14 +429,14 @@ export function HomeCompare({
                           type="button"
                           onClick={() => setDeliveryShare(item)}
                         >
-                          {item === 100 ? "100% 배달 전문" : `${item}%`}
+                          {item === 100 ? t("deliveryShare100") : `${item}%`}
                         </button>
                       ))}
                     </div>
                   </div>
                   <div className="delivery-row">
-                    <span className="delivery-label">플랫폼 차감률(가정)</span>
-                    <div className="segment segment-3" role="group" aria-label="플랫폼 차감률 가정">
+                    <span className="delivery-label">{t("platformRate")}</span>
+                    <div className="segment segment-3" role="group" aria-label={t("platformRate")}>
                       {PLATFORM_PRESETS.map((item) => (
                         <button
                           key={item}
@@ -448,12 +455,12 @@ export function HomeCompare({
                     </div>
                   </div>
                   <button className="delivery-detail-toggle" type="button" aria-expanded={deliveryDetailOpen} onClick={() => setDeliveryDetailOpen((open) => !open)}>
-                    배민·쿠팡이츠 비중·수수료 세부 입력
+                    {t("deliveryDetail")}
                   </button>
                   {deliveryDetailOpen ? (
                     <div className="delivery-detail">
                       <label>
-                        <span>배민 비중 (%)</span>
+                        <span>{t("baeminShare")}</span>
                         <input
                           type="number"
                           min={0}
@@ -464,11 +471,11 @@ export function HomeCompare({
                         />
                       </label>
                       <label>
-                        <span>쿠팡이츠 비중 (%)</span>
+                        <span>{t("coupangShare")}</span>
                         <input type="number" min={0} max={100} inputMode="decimal" value={String(coupangSharePct)} readOnly />
                       </label>
                       <label>
-                        <span>배민 차감률 (%)</span>
+                        <span>{t("baeminRate")}</span>
                         <input
                           type="number"
                           min={0}
@@ -479,7 +486,7 @@ export function HomeCompare({
                         />
                       </label>
                       <label>
-                        <span>쿠팡이츠 차감률 (%)</span>
+                        <span>{t("coupangRate")}</span>
                         <input
                           type="number"
                           min={0}
@@ -489,10 +496,10 @@ export function HomeCompare({
                           onChange={(event) => setCoupangRateInput(event.target.value)}
                         />
                       </label>
-                      <p className="muted delivery-combined">합산 플랫폼 차감률 {delivery.platformRatePct.toFixed(1).replace(/\.0$/, "")}%</p>
+                      <p className="muted delivery-combined">{t("combinedRate", { rate: delivery.platformRatePct.toFixed(1).replace(/\.0$/, "") })}</p>
                     </div>
                   ) : null}
-                  <p className="muted delivery-note">※ 배민·쿠팡이츠 중개수수료·배달비·포장재는 매출 구간별 상생요금제에 따라 달라지는 가정치예요.</p>
+                  <p className="muted delivery-note">{t("deliveryNote")}</p>
                 </div>
               ) : null}
             </div>
@@ -500,9 +507,9 @@ export function HomeCompare({
               <p className="budget-open">{budgetOpenText}</p>
               {sortedBudgetBrands.length ? (
                 <div className="budget-sort">
-                  <span className="budget-sort-label">정렬</span>
-                  <div className="segment segment-3" role="group" aria-label="예산 내 브랜드 정렬">
-                    {BUDGET_SORTS.map((item) => (
+                  <span className="budget-sort-label">{t("sort")}</span>
+                  <div className="segment segment-3" role="group" aria-label={t("sortAria")}>
+                    {sortOptions.map((item) => (
                       <button
                         key={item.key}
                         className={`segment-item${budgetSort === item.key ? " on" : ""}`}
@@ -532,14 +539,14 @@ export function HomeCompare({
                         type="button"
                         onClick={() => compareQuick(item.brand)}
                       >
-                        {item.brand.genrankName} · {monthsLabel(item)}
+                        {item.brand.genrankName} · {monthsLabelLocale(item, locale)}
                       </button>
                     );
                   })}
                 </div>
                 {sortedBudgetBrands.length > 3 ? (
                   <button className="budget-more" type="button" onClick={() => setShowAllBudget((open) => !open)}>
-                    {showAllBudget ? "상위 3곳만 보기" : `나머지 ${sortedBudgetBrands.length - 3}곳 더 보기`}
+                    {showAllBudget ? t("showTop3") : t("moreBrands", { count: sortedBudgetBrands.length - 3 })}
                   </button>
                 ) : null}
               </div>
@@ -547,17 +554,17 @@ export function HomeCompare({
           </div>
         </div>
         <div className="inset-pad">
-          <div className="cat-chips" role="tablist" aria-label="업종">
+          <div className="cat-chips" role="tablist" aria-label={t("categoryAria")}>
             {FTC_CATEGORIES.map((item) => (
               <button key={item.key} className={`chip${cat === item.key ? " on" : ""}`} type="button" onClick={() => changeCat(item.key)}>
-                {item.label}
+                {categoryLabel(locale, item.key, item.label)}
               </button>
             ))}
           </div>
         </div>
         <div className="select-row">
           <label>
-            <span>후보 A</span>
+            <span>{t("candidateA")}</span>
             <select value={left.genrankId} onChange={(event) => setLeftId(event.target.value)}>
               {list.map((brand) => (
                 <option key={brand.genrankId} value={brand.genrankId}>
@@ -567,7 +574,7 @@ export function HomeCompare({
             </select>
           </label>
           <label>
-            <span>후보 B</span>
+            <span>{t("candidateB")}</span>
             <select value={right.genrankId} onChange={(event) => setRightId(event.target.value)}>
               {list.map((brand) => (
                 <option key={brand.genrankId} value={brand.genrankId}>
@@ -594,7 +601,7 @@ export function HomeCompare({
           ))}
         </div>
         <div className="inset-pad">
-          <p className="kicker">{customTrade ? "재료·기타 원가율 가정" : deliveryMode ? "배달 수수료 제외 전 예상 마진" : "팔아서 내 주머니에 남는 비율"}</p>
+          <p className="kicker">{customTrade ? t("costRate") : deliveryMode ? t("marginDelivery") : t("marginHall")}</p>
           {customTrade ? (
             <div className="segment segment-3">
               {COST_RATES.map((item) => (
@@ -617,42 +624,43 @@ export function HomeCompare({
               ))}
             </div>
           )}
-          <p className="muted">{customTrade ? costKeepLine(costRate) : deliveryMode ? deliveryMarginKeepLine(deliveryMargin) : marginKeepLine(hallMargin)}</p>
-          <p className="muted trade-note">공정위 공시에는 권리금·보증금·월세·인건비가 빠져 있어요.</p>
+          <p className="muted">{customTrade ? costKeepLineLocale(costRate, locale) : deliveryMode ? deliveryMarginKeepLineLocale(deliveryMargin, locale) : marginKeepLineLocale(hallMargin, locale)}</p>
+          <p className="muted trade-note">{t("tradeNote")}</p>
+          <p className="muted tax-fee-line">{t("taxFeeLine")}</p>
           <button className="trade-toggle" type="button" aria-expanded={tradeOpen} onClick={() => setTradeOpen((open) => !open)}>
-            내 상권 조건 직접 넣기 (선택)
+            {t("tradeToggle")}
           </button>
           {tradeOpen ? (
             <div className="trade-panel">
               <label>
-                <span>보증금 + 권리금 (추가 초기 비용)</span>
+                <span>{t("extraStartup")}</span>
                 <input
                   type="number"
                   min={0}
                   inputMode="numeric"
-                  placeholder="만 원"
+                  placeholder={t("manwonPlaceholder")}
                   value={extraStartupInput}
                   onChange={(event) => setExtraStartupInput(event.target.value)}
                 />
               </label>
               <label>
-                <span>월세 · 관리비 (월 고정비)</span>
+                <span>{t("rent")}</span>
                 <input
                   type="number"
                   min={0}
                   inputMode="numeric"
-                  placeholder="만 원"
+                  placeholder={t("manwonPlaceholder")}
                   value={rentInput}
                   onChange={(event) => setRentInput(event.target.value)}
                 />
               </label>
               <label>
-                <span>월 인건비 (월 고정비)</span>
+                <span>{t("labor")}</span>
                 <input
                   type="number"
                   min={0}
                   inputMode="numeric"
-                  placeholder="만 원"
+                  placeholder={t("manwonPlaceholder")}
                   value={laborInput}
                   onChange={(event) => setLaborInput(event.target.value)}
                 />
@@ -667,7 +675,7 @@ export function HomeCompare({
                   setCostRate(50);
                 }}
               >
-                초기화
+                {t("reset")}
               </button>
             </div>
           ) : null}
@@ -676,67 +684,72 @@ export function HomeCompare({
 
       <section className="quiz-card verdict-card">
         <div className="quiz-head">
-          <h2 className="verdict-line">{verdictHeadline(leftCalc, rightCalc)}</h2>
-          <p className="lead">{verdictSupport(leftCalc, rightCalc)}</p>
-          {customTrade ? <p className="trade-applied">사용자 입력 반영됨</p> : null}
-          {deliveryMode ? <p className="trade-applied">배달 조건 반영됨</p> : null}
+          <h2 className="verdict-line">{verdictHeadlineLocale(leftCalc, rightCalc, locale)}</h2>
+          <p className="lead">{verdictSupportLocale(leftCalc, rightCalc, locale)}</p>
+          {customTrade ? <p className="trade-applied">{t("tradeApplied")}</p> : null}
+          {deliveryMode ? <p className="trade-applied">{t("deliveryApplied")}</p> : null}
         </div>
         <MetricRow
-          title="본전 뽑는 데 걸리는 시간"
+          title={t("paybackTitle")}
           kind="payback"
           left={leftCalc}
           right={rightCalc}
-          leftValue={paybackHuman(leftCalc)}
-          rightValue={paybackHuman(rightCalc)}
+          leftValue={paybackHumanLocale(leftCalc, locale)}
+          rightValue={paybackHumanLocale(rightCalc, locale)}
           max={paybackMax}
         />
         <MetricRow
-          title="가게 여는 기본 돈"
-          hint={customTrade ? "공정위 창업비에 입력한 보증금·권리금을 더한 금액" : "가게 보증금·권리금은 별도"}
+          title={t("startupTitle")}
+          hint={customTrade ? t("startupHintTrade") : t("startupHint")}
           kind="startup"
           left={leftCalc}
           right={rightCalc}
-          leftValue={formatMan(leftCalc.startupWon)}
-          rightValue={formatMan(rightCalc.startupWon)}
+          leftValue={formatManLocale(leftCalc.startupWon, locale)}
+          rightValue={formatManLocale(rightCalc.startupWon, locale)}
           leftNote={budgetNote(leftCalc, "left")}
           rightNote={budgetNote(rightCalc, "right")}
           max={startupMax}
         />
         <MetricRow
-          title="작년에 문 닫은 가게"
+          title={t("closeTitle")}
           kind="close"
           left={leftCalc}
           right={rightCalc}
-          leftValue={closePlain(leftCalc)}
-          rightValue={closePlain(rightCalc)}
-          leftNote={<p className="muted">{`지금 가게 ${leftCalc.brand.stores.franchiseCount}곳`}</p>}
-          rightNote={<p className="muted">{`지금 가게 ${rightCalc.brand.stores.franchiseCount}곳`}</p>}
+          leftValue={closePlainLocale(leftCalc, locale)}
+          rightValue={closePlainLocale(rightCalc, locale)}
+          leftNote={<p className="muted">{t("storesNow", { count: leftCalc.brand.stores.franchiseCount })}</p>}
+          rightNote={<p className="muted">{t("storesNow", { count: rightCalc.brand.stores.franchiseCount })}</p>}
           max={closeMax}
         />
         <div className="ai-chip-row">
           {[leftCalc, rightCalc].map((calc) => (
             <Link key={`close-${calc.brand.genrankId}`} className="chip" href={brandPath(calc.brand.genrankId)}>
-              {calc.brand.genrankName} · {aiOftenLabel(calc.brand.genrankRank)}
+              {calc.brand.genrankName} · {aiOftenLabelLocale(calc.brand.genrankRank, locale)}
             </Link>
           ))}
         </div>
       </section>
 
       <details className="quiz-card guide-details">
-        <summary>계산 근거 · 출처 상세 보기</summary>
+        <summary>{t("guideSummary")}</summary>
         <div className="inset-pad">
-          <p>{customTrade ? formulaLineTrade(costRate, delivery) : formulaLine(margin, delivery)}</p>
+          <p>{customTrade ? formulaLineTradeLocale(costRate, delivery, locale) : formulaLineLocale(margin, delivery, locale)}</p>
           <p className="muted">
-            {left.genrankName} 한 달 평균 파는 돈 {formatWon(leftCalc.monthlySalesWon)} · {right.genrankName} {formatWon(rightCalc.monthlySalesWon)}
+            {t("monthlySales", {
+              left: left.genrankName,
+              leftSales: formatWonLocale(leftCalc.monthlySalesWon, locale),
+              right: right.genrankName,
+              rightSales: formatWonLocale(rightCalc.monthlySalesWon, locale),
+            })}
           </p>
           <p className="muted">
             {customTrade
               ? deliveryMode
-                ? "입력한 보증금·권리금·월세·인건비와 배달 플랫폼 차감을 반영한 계산"
-                : "입력한 보증금·권리금·월세·인건비를 반영한 계산"
+                ? t("formulaNoteTradeDelivery")
+                : t("formulaNoteTrade")
               : deliveryMode
-                ? "배달 매출 비중과 플랫폼 차감률 가정을 반영한 계산"
-                : "재료비·월세·알바비 빼기 전"}
+                ? t("formulaNoteDelivery")
+                : t("formulaNoteHall")}
           </p>
           <p className="muted">
             {left.genrankName} · {left.ftcBrandName} · {left.corpName}
@@ -745,20 +758,20 @@ export function HomeCompare({
             {right.genrankName} · {right.ftcBrandName} · {right.corpName}
           </p>
           <p className="muted">
-            {editionLabel} {left.categoryName} · {aiOftenLabel(left.genrankRank)} · {aiOftenLabel(right.genrankRank)}
+            {editionLabel} {left.categoryName} · {aiOftenLabelLocale(left.genrankRank, locale)} · {aiOftenLabelLocale(right.genrankRank, locale)}
           </p>
           {cites.slice(0, 6).map((domain) => (
             <p key={domain} className="muted">
-              인용 출처 {domain}
+              {t("citeSource", { domain })}
             </p>
           ))}
-          <p className="muted">출처: GenRank.com · 공정위 {year}년 정보공개서</p>
+          <p className="muted">{t("sourceYear", { year })}</p>
         </div>
       </details>
 
       <section className="quiz-card print-pack">
         <div className="quiz-head">
-          <h2>본사에 바로 물어볼 질문</h2>
+          <h2>{t("questionsTitle")}</h2>
         </div>
         <ol className="question-list">
           {questions.map((question) => (
@@ -766,17 +779,17 @@ export function HomeCompare({
           ))}
         </ol>
         <div className="stack-actions">
-          <button className="btn wide" type="button" onClick={() => copy(questions.map((item, index) => `${index + 1}. ${item}`).join("\n"), "질문지를 복사했습니다")}>
+          <button className="btn wide" type="button" onClick={() => copy(questions.map((item, index) => `${index + 1}. ${item}`).join("\n"), t("copiedQuestions"))}>
             <span suppressHydrationWarning>
               <ClipboardCopy size={16} strokeWidth={1.6} />
             </span>
-            질문지 복사
+            {t("copyQuestions")}
           </button>
           <button className="btn secondary wide" type="button" onClick={() => window.print()}>
             <span suppressHydrationWarning>
               <Printer size={16} strokeWidth={1.6} />
             </span>
-            인쇄 / PDF 저장
+            {t("printPdf")}
           </button>
         </div>
       </section>
@@ -786,33 +799,36 @@ export function HomeCompare({
           <span suppressHydrationWarning>
             <ExternalLink size={16} strokeWidth={1.6} />
           </span>
-          공정위 공개 자료 보기
+          {t("ftcViewer")}
         </a>
         <a className="btn secondary wide" href={genrankCategoryUrl(cat)} rel="noreferrer">
           <span suppressHydrationWarning>
             <ExternalLink size={16} strokeWidth={1.6} />
           </span>
-          GenRank 원문 보기
+          {t("genrankOriginal")}
         </a>
         <button
           className="btn secondary wide"
           type="button"
           onClick={() =>
             copy(
-              shareText({
-                left: left.genrankName,
-                right: right.genrankName,
-                budgetManwon: budget,
-                url: `${siteUrl()}${href}`,
-              }),
-              "비교 링크를 복사했습니다",
+              shareTextLocale(
+                {
+                  left: left.genrankName,
+                  right: right.genrankName,
+                  budgetManwon: budget,
+                  url: `${siteUrl()}${href}`,
+                },
+                locale,
+              ),
+              t("shareCopied"),
             )
           }
         >
           <span suppressHydrationWarning>
             <Share2 size={16} strokeWidth={1.6} />
           </span>
-          가족·동업자에게 비교 링크 복사
+          {t("shareCopy")}
         </button>
         <button
           className="btn secondary wide"
@@ -823,30 +839,28 @@ export function HomeCompare({
               href,
               left: left.genrankName,
               right: right.genrankName,
-              categoryLabel: FTC_CATEGORIES.find((item) => item.key === cat)?.label || cat,
+              categoryLabel: categoryLabel(locale, cat, FTC_CATEGORIES.find((item) => item.key === cat)?.label || cat),
               budgetManwon: budget,
               savedAt: Date.now(),
             });
             setKept(next);
             setSaved(readSavedCompares());
-            setToast(next ? "내 후보를 저장했습니다" : "저장을 해제했습니다");
+            setToast(next ? t("saved") : t("unsaved"));
           }}
         >
           <span suppressHydrationWarning>
             <Bookmark size={16} strokeWidth={1.6} />
           </span>
-          {kept ? "내 후보 저장 해제" : "내 후보 저장"}
+          {kept ? t("unsave") : t("save")}
         </button>
       </section>
       {toast ? <p className="toast">{toast}</p> : null}
-      <p className="muted disclaimer">
-        GenRank.com 해당 주 측정 기록과 공정거래위원회 공개 숫자를 나란히 보여 주는 참고 정보이며, 창업을 대신 결정해 주거나 특정 브랜드를 밀어 주는 글이 아닙니다.
-      </p>
+      <p className="muted disclaimer">{t("footerDisclaimer")}</p>
 
       {saved.length ? (
         <section className="saved-card">
           <div className="quiz-head">
-            <h2>저장한 비교</h2>
+            <h2>{t("savedTitle")}</h2>
           </div>
           <ul className="inset-list">
             {saved.map((item) => (
@@ -855,7 +869,7 @@ export function HomeCompare({
                   <span>
                     {item.left} vs {item.right}
                     <small className="saved-meta">
-                      {item.categoryLabel} · {formatWon(item.budgetManwon * 10_000)}
+                      {item.categoryLabel} · {formatWonLocale(item.budgetManwon * 10_000, locale)}
                     </small>
                   </span>
                 </a>
