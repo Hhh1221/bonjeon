@@ -780,34 +780,40 @@ export function HomeCompare({
               <label>
                 <span>{t("extraStartup")}</span>
                 <input
-                  type="number"
-                  min={0}
+                  type="text"
                   inputMode="numeric"
+                  pattern="[0-9]*"
+                  autoComplete="off"
+                  enterKeyHint="done"
                   placeholder={t("manwonPlaceholder")}
                   value={extraStartupInput}
-                  onChange={(event) => setExtraStartupInput(event.target.value)}
+                  onChange={(event) => setExtraStartupInput(event.target.value.replace(/[^\d]/g, ""))}
                 />
               </label>
               <label>
                 <span>{t("rent")}</span>
                 <input
-                  type="number"
-                  min={0}
+                  type="text"
                   inputMode="numeric"
+                  pattern="[0-9]*"
+                  autoComplete="off"
+                  enterKeyHint="done"
                   placeholder={t("manwonPlaceholder")}
                   value={rentInput}
-                  onChange={(event) => setRentInput(event.target.value)}
+                  onChange={(event) => setRentInput(event.target.value.replace(/[^\d]/g, ""))}
                 />
               </label>
               <label>
                 <span>{t("labor")}</span>
                 <input
-                  type="number"
-                  min={0}
+                  type="text"
                   inputMode="numeric"
+                  pattern="[0-9]*"
+                  autoComplete="off"
+                  enterKeyHint="done"
                   placeholder={t("manwonPlaceholder")}
                   value={laborInput}
-                  onChange={(event) => setLaborInput(event.target.value)}
+                  onChange={(event) => setLaborInput(event.target.value.replace(/[^\d]/g, ""))}
                 />
               </label>
               <button
