@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Bookmark, ClipboardCopy, ExternalLink, Printer, Share2 } from "lucide-react";
+import { Bookmark, ClipboardCopy, ExternalLink, Printer } from "lucide-react";
 import { useLocale } from "@/components/LocaleProvider";
 import {
   BUDGET_MIN_MANWON,
@@ -36,7 +36,6 @@ import {
   marginKeepLineLocale,
   monthsLabelLocale,
   paybackHumanLocale,
-  shareTextLocale,
   verdictHeadlineLocale,
   verdictSupportLocale,
 } from "@/lib/i18n";
@@ -488,6 +487,18 @@ export function HomeCompare({
       <section className="hero-block">
         <h1>{t("heroTitle")}</h1>
       </section>
+      {hydrated && restorable ? (
+        <div className="save-status">
+          <button className="chip" type="button" onClick={() => applyLastCondition(restorable)}>
+            {t("savedLoad")}
+          </button>
+          <p className="muted">
+            {restorable.weekStart && restorable.weekStart !== currentWeekStart
+              ? t("savedWeekChanged", { savedWeek: restorable.weekStart, week: currentWeekStart })
+              : t("savedWeekSame", { week: currentWeekStart })}
+          </p>
+        </div>
+      ) : null}
 
       <section className="quiz-card input-card">
         <div className="quiz-head">
@@ -832,6 +843,36 @@ export function HomeCompare({
           rightValue={paybackHumanLocale(rightCalc, locale)}
           max={paybackMax}
         />
+        <MetricRow
+          title={t("startupTitle")}
+          hint={customTrade ? t("startupHintTrade") : t("startupHint")}
+          kind="startup"
+          left={leftCalc}
+          right={rightCalc}
+          leftValue={formatManLocale(leftCalc.startupWon, locale)}
+          rightValue={formatManLocale(rightCalc.startupWon, locale)}
+          leftNote={budgetNote(leftCalc, "left")}
+          rightNote={budgetNote(rightCalc, "right")}
+          max={startupMax}
+        />
+        <MetricRow
+          title={t("closeTitle")}
+          kind="close"
+          left={leftCalc}
+          right={rightCalc}
+          leftValue={closePlainLocale(leftCalc, locale)}
+          rightValue={closePlainLocale(rightCalc, locale)}
+          leftNote={<p className="muted">{t("storesNow", { count: leftCalc.brand.stores.franchiseCount })}</p>}
+          rightNote={<p className="muted">{t("storesNow", { count: rightCalc.brand.stores.franchiseCount })}</p>}
+          max={closeMax}
+        />
+        <div className="ai-chip-row">
+          {[leftCalc, rightCalc].map((calc) => (
+            <Link key={`close-${calc.brand.genrankId}`} className="chip" href={brandPath(calc.brand.genrankId)}>
+              {calc.brand.genrankName} · {aiOftenLabelLocale(calc.brand.genrankRank, locale)}
+            </Link>
+          ))}
+        </div>
         <p className="muted rank-diff-line">
           {leftDiff?.paybackRank != null
             ? t("rankDiffLine", {
@@ -886,8 +927,10 @@ export function HomeCompare({
         </button>
       </section>
 
-      <section className="quiz-card all-gap-card">
+      <section className="quiz-card gap-card">
         <div className="quiz-head">
+          <p className="kicker">{t("sourceLine")}</p>
+          <h2>{t("gapTitle")}</h2>
           <p className="all-gap-fact">
             {allGapStats.status === "missing-api"
               ? t("allGapMissing")
@@ -916,25 +959,6 @@ export function HomeCompare({
                       week: allGapStats.weekStart,
                     })}
           </p>
-        </div>
-      </section>
-      {hydrated && restorable ? (
-        <div className="save-status">
-          <button className="chip" type="button" onClick={() => applyLastCondition(restorable)}>
-            {t("savedLoad")}
-          </button>
-          <p className="muted">
-            {restorable.weekStart && restorable.weekStart !== currentWeekStart
-              ? t("savedWeekChanged", { savedWeek: restorable.weekStart, week: currentWeekStart })
-              : t("savedWeekSame", { week: currentWeekStart })}
-          </p>
-        </div>
-      ) : null}
-
-      <section className="quiz-card gap-card">
-        <div className="quiz-head">
-          <p className="kicker">{t("sourceLine")}</p>
-          <h2>{t("gapTitle")}</h2>
           {gap.status === "missing-api" ? <p className="lead">{t("gapMissing")}</p> : null}
           {gap.status === "insufficient" ? <p className="lead">{t("gapNeedTwo")}</p> : null}
           {gap.status === "ready" ? (
@@ -1002,39 +1026,6 @@ export function HomeCompare({
               </a>
             ) : null}
           </p>
-        </div>
-      </section>
-
-      <section className="quiz-card verdict-card">
-        <MetricRow
-          title={t("startupTitle")}
-          hint={customTrade ? t("startupHintTrade") : t("startupHint")}
-          kind="startup"
-          left={leftCalc}
-          right={rightCalc}
-          leftValue={formatManLocale(leftCalc.startupWon, locale)}
-          rightValue={formatManLocale(rightCalc.startupWon, locale)}
-          leftNote={budgetNote(leftCalc, "left")}
-          rightNote={budgetNote(rightCalc, "right")}
-          max={startupMax}
-        />
-        <MetricRow
-          title={t("closeTitle")}
-          kind="close"
-          left={leftCalc}
-          right={rightCalc}
-          leftValue={closePlainLocale(leftCalc, locale)}
-          rightValue={closePlainLocale(rightCalc, locale)}
-          leftNote={<p className="muted">{t("storesNow", { count: leftCalc.brand.stores.franchiseCount })}</p>}
-          rightNote={<p className="muted">{t("storesNow", { count: rightCalc.brand.stores.franchiseCount })}</p>}
-          max={closeMax}
-        />
-        <div className="ai-chip-row">
-          {[leftCalc, rightCalc].map((calc) => (
-            <Link key={`close-${calc.brand.genrankId}`} className="chip" href={brandPath(calc.brand.genrankId)}>
-              {calc.brand.genrankName} · {aiOftenLabelLocale(calc.brand.genrankRank, locale)}
-            </Link>
-          ))}
         </div>
       </section>
 
@@ -1115,29 +1106,6 @@ export function HomeCompare({
           </span>
           {t("genrankOriginal")}
         </a>
-        <button
-          className="btn secondary wide"
-          type="button"
-          onClick={() =>
-            copy(
-              shareTextLocale(
-                {
-                  left: left.genrankName,
-                  right: right.genrankName,
-                  budgetManwon: budget,
-                  url: `${siteUrl()}${href}`,
-                },
-                locale,
-              ),
-              t("shareCopied"),
-            )
-          }
-        >
-          <span suppressHydrationWarning>
-            <Share2 size={16} strokeWidth={1.6} />
-          </span>
-          {t("shareCopy")}
-        </button>
         <button
           className="btn secondary wide"
           type="button"
