@@ -7,10 +7,14 @@ export function pageMetadata(input: {
   description: string;
   path: string;
   imagePath: string;
+  imageWidth?: number;
+  imageHeight?: number;
 }): Metadata {
   const base = SITE_URL;
   const url = `${base}${input.path === "/" ? "" : input.path}`;
   const image = `${base}${input.imagePath}`;
+  const width = input.imageWidth ?? 1200;
+  const height = input.imageHeight ?? 630;
   return {
     title: input.title,
     description: input.description,
@@ -22,7 +26,7 @@ export function pageMetadata(input: {
       locale: "ko_KR",
       type: "website",
       siteName: "랭크빌리지",
-      images: [{ url: image, width: 1200, height: 630, alt: input.title }],
+      images: [{ url: image, width, height, alt: input.title }],
     },
     twitter: {
       card: "summary_large_image",

@@ -10,7 +10,9 @@ export const metadata: Metadata = pageMetadata({
   description:
     "GenRank.com 카페 언급 기록으로 움직이는 순위뽑기입니다. AI 언급이 많을수록 캡슐이 무거워지고, 작은 캡슐이 희귀템입니다. 출처: GenRank.com",
   path: "/",
-  imagePath: "/opengraph-image",
+  imagePath: "/opengraph-image.png",
+  imageWidth: 1280,
+  imageHeight: 720,
 });
 
 export default function HomePage() {

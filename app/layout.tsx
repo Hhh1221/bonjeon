@@ -23,7 +23,7 @@ export const metadata: Metadata = {
     title: "랭크빌리지 · 순위뽑기",
     description:
       "순위뽑기(AI 언급이 많을수록 무거워지는 캡슐 뽑기)와 창업 본전(양도양수 비교). 출처: GenRank.com",
-    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "랭크빌리지 · 순위뽑기" }],
+    images: [{ url: "/opengraph-image.png", width: 1280, height: 720, alt: "랭크빌리지 · 순위뽑기" }],
   },
 };
 
