@@ -4,21 +4,6 @@ import { useEffect, useId, useRef, useState } from "react";
 import { LOCALE_OPTIONS, type Locale } from "@/lib/i18n";
 import { useLocale } from "@/components/LocaleProvider";
 
-function GlobeIcon() {
-  return (
-    <svg className="lang-globe" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
-      <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.6" />
-      <path
-        d="M3 12h18M12 3c2.4 2.7 3.6 5.8 3.6 9s-1.2 6.3-3.6 9c-2.4-2.7-3.6-5.8-3.6-9s1.2-6.3 3.6-9z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.6"
-      />
-      <path d="M5.2 7.4h13.6M5.2 16.6h13.6" fill="none" stroke="currentColor" strokeWidth="1.6" />
-    </svg>
-  );
-}
-
 export function LanguageSwitcher() {
   const { locale, setLocale, t } = useLocale();
   const [open, setOpen] = useState(false);
@@ -58,8 +43,8 @@ export function LanguageSwitcher() {
         aria-controls={menuId}
         onClick={() => setOpen((value) => !value)}
       >
-        <GlobeIcon />
         <span className="lang-code">{current.short}</span>
+        <span aria-hidden="true">▾</span>
       </button>
       {open ? (
         <ul className="lang-menu" id={menuId} role="listbox" aria-label={t("langAria")}>

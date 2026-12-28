@@ -50,39 +50,27 @@ export function genrankApiDocsUrl(): string {
   return "https://www.genrank.com/api/v2/docs.md";
 }
 
-export function ftcViewerUrl(): string {
-  return "https://franchise.ftc.go.kr";
-}
-
 export function brandPath(id: string): string {
   return `/brand/${encodeURIComponent(id)}`;
-}
-
-export function categoryPath(key: string): string {
-  return `/category/${encodeURIComponent(key)}`;
 }
 
 export function questionPath(slug: string): string {
   return `/q/${encodeURIComponent(slug)}`;
 }
 
-export function comparePath(input: {
-  budgetManwon?: number;
-  categoryKey?: string;
-  leftId?: string;
-  rightId?: string;
-  marginPct?: number;
-}): string {
-  const params = new URLSearchParams();
-  if (input.budgetManwon) params.set("budget", String(input.budgetManwon));
-  if (input.categoryKey) params.set("cat", input.categoryKey);
-  if (input.leftId) params.set("a", input.leftId);
-  if (input.rightId) params.set("b", input.rightId);
-  if (input.marginPct) params.set("margin", String(input.marginPct));
-  const query = params.toString();
-  return query ? `/?${query}` : "/";
+export function machinePath(categoryKey: string, week?: string): string {
+  if (week) return `/machine/${encodeURIComponent(categoryKey)}/${encodeURIComponent(week)}`;
+  return `/machine/${encodeURIComponent(categoryKey)}`;
 }
 
-export function entityPath(id: string): string {
-  return brandPath(id);
+export function naverSearchUrl(name: string): string {
+  return `https://search.naver.com/search.naver?query=${encodeURIComponent(name)}`;
+}
+
+export function bonjeonUrl(): string {
+  return "https://bonjeon-pi.vercel.app/";
+}
+
+export function kakaoOpenChatUrl(): string {
+  return "https://open.kakao.com/o/skqexu3i";
 }

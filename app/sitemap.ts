@@ -1,22 +1,41 @@
 import type { MetadataRoute } from "next";
-import { FTC_CATEGORIES, FTC_DATA } from "@/lib/ftc";
-import { KNOWN_QUESTIONS } from "@/lib/questions";
-import { brandPath, categoryPath, questionPath, siteUrl } from "@/lib/urls";
+import { MACHINE_CATEGORIES } from "@/lib/categories";
+import { getRankings, latestCompletedWeekStart } from "@/lib/genrank";
+import { brandPath, machinePath, siteUrl } from "@/lib/urls";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export const revalidate = 3600;
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteUrl();
-  const entries: MetadataRoute.Sitemap = [{ url: base, changeFrequency: "weekly", priority: 1 }];
-  for (const cat of FTC_CATEGORIES) {
-    entries.push({ url: `${base}${categoryPath(cat.key)}`, changeFrequency: "weekly", priority: 0.8 });
-  }
-  const seen = new Set<string>();
-  for (const brand of FTC_DATA.brands) {
-    if (seen.has(brand.genrankId)) continue;
-    seen.add(brand.genrankId);
-    entries.push({ url: `${base}${brandPath(brand.genrankId)}`, changeFrequency: "weekly", priority: 0.6 });
-  }
-  for (const question of KNOWN_QUESTIONS) {
-    entries.push({ url: `${base}${questionPath(question.slug)}`, changeFrequency: "weekly", priority: 0.5 });
+  const latest = await latestCompletedWeekStart();
+  const week = latest.ok ? latest.data : null;
+  const entries: MetadataRoute.Sitemap = [
+    { url: base, changeFrequency: "weekly", priority: 1 },
+    { url: `${base}/bonjeon`, changeFrequency: "weekly", priority: 0.8 },
+    ...MACHINE_CATEGORIES.map((item) => ({
+      url: `${base}${machinePath(item.key)}`,
+      changeFrequency: "weekly" as const,
+      priority: 0.8,
+    })),
+  ];
+  if (week) {
+    const rankingResults = await Promise.allSettled(MACHINE_CATEGORIES.map((item) => getRankings(item.key, week)));
+    MACHINE_CATEGORIES.forEach((item, index) => {
+      entries.push({
+        url: `${base}${machinePath(item.key, week)}`,
+        changeFrequency: "weekly",
+        priority: 0.6,
+      });
+      const rankings = rankingResults[index];
+      if (rankings.status !== "fulfilled" || !rankings.value.ok) return;
+      for (const row of rankings.value.data.rankings.slice(0, 8)) {
+        entries.push({
+          url: `${base}${brandPath(row.id)}`,
+          changeFrequency: "weekly",
+          priority: 0.5,
+        });
+      }
+    });
   }
   return entries;
 }

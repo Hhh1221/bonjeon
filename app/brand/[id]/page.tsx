@@ -1,126 +1,102 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { closeRate, closedCount, findBrands, FTC_DATA, thousandToWon } from "@/lib/ftc";
-import { aiOftenLabel } from "@/lib/bonjeon";
+import { RetryButton } from "@/components/RetryButton";
 import { formatEditionKo } from "@/lib/dates";
-import { formatWon } from "@/lib/money";
-import { getCitations } from "@/lib/genrank";
+import { getEntityOverview } from "@/lib/genrank";
 import { pageMetadata } from "@/lib/seo";
-import { categoryPath, comparePath, ftcViewerUrl, GENRANK_LINK, genrankBrandUrl, genrankCategoryUrl } from "@/lib/urls";
+import { GenrankOut } from "@/components/GenrankOut";
+import { brandPath, GENRANK_LINK, genrankBrandUrl, genrankCategoryUrl, genrankQuestionUrl, naverSearchUrl } from "@/lib/urls";
+
+export const revalidate = 3600;
 
 type Props = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
-  const brand = findBrands(decodeURIComponent(id))[0];
-  if (!brand) return { title: "브랜드를 찾을 수 없음" };
+  const overview = await getEntityOverview(id);
+  const name = overview.ok ? overview.data.entity.name : "브랜드";
   return pageMetadata({
-    title: `${brand.genrankName} 대조`,
-    description: `${brand.genrankName} · ${aiOftenLabel(brand.genrankRank)} · 공정위 ${brand.year}년 가게 여는 기본 돈·한 달 매출·작년에 문 닫은 가게. 출처: GenRank.com`,
-    path: `/brand/${encodeURIComponent(brand.genrankId)}`,
-    imagePath: `/brand/${encodeURIComponent(id)}/opengraph-image`,
+    title: `${name} 기록`,
+    description: `${name}의 GenRank.com 언급 순위와 동시 언급, 인용 출처입니다. 출처: GenRank.com`,
+    path: brandPath(id),
+    imagePath: `${brandPath(id)}/opengraph-image`,
   });
 }
 
 export default async function BrandPage({ params }: Props) {
   const { id } = await params;
-  const matches = findBrands(decodeURIComponent(id));
-  const brand = matches[0];
-  if (!brand) notFound();
-  const citations = await getCitations(brand.categoryKey, brand.weekStart);
-  const rate = closeRate(brand);
-  const annualSalesWon = thousandToWon(brand.stores.avgSalesThousand);
-  const monthlySalesWon = annualSalesWon / 12;
-  const closed = closedCount(brand);
+  const overview = await getEntityOverview(id);
+  if (!overview.ok) {
+    return (
+      <main className="plain-page">
+        <h1>브랜드 기록</h1>
+        <p>{overview.message}</p>
+        <RetryButton />
+      </main>
+    );
+  }
+  const entity = overview.data.entity;
+  const week = overview.data.meta.week_start;
   return (
-    <main className="wrap">
-      <section className="hero-block">
-        <h1>{brand.genrankName}</h1>
-        <p className="lead">
-          {matches
-            .map((item) => `${item.categoryName} ${formatEditionKo(item.weekStart)} · ${aiOftenLabel(item.genrankRank)}`)
-            .join(" · ")}{" "}
-          · 공정위 {brand.year}년 {brand.ftcBrandName}
-        </p>
-        <p className="genrank-link-row">
-          <a href={genrankBrandUrl(brand.genrankSlug || brand.genrankId)} {...GENRANK_LINK}>
-            GenRank.com 브랜드
-          </a>
-          <a href={genrankCategoryUrl(brand.categoryKey)} {...GENRANK_LINK}>
-            GenRank.com 업종
-          </a>
-        </p>
-      </section>
-      <section className="quiz-card">
-        <ul className="inset-list">
-          <li className="cite-row">
-            <p className="kicker">가게 여는 기본 돈</p>
-            <p>{formatWon(thousandToWon(brand.startup.totalThousand))}</p>
-            <p className="muted">가게 보증금·권리금은 별도</p>
-            <p className="muted">
-              가맹비 {formatWon(thousandToWon(brand.startup.franchiseFeeThousand))} · 교육비 {formatWon(thousandToWon(brand.startup.educationFeeThousand))} · 본사 보증금{" "}
-              {formatWon(thousandToWon(brand.startup.depositThousand))} · 기타 {formatWon(thousandToWon(brand.startup.otherFeeThousand))}
-            </p>
+    <main className="plain-page">
+      <p>순위뽑기</p>
+      <h1>
+        {entity.name}
+        <GenrankOut href={genrankBrandUrl(entity.slug || entity.id)} label={`${entity.name} GenRank.com 페이지`} />
+      </h1>
+      <p>{week ? `${formatEditionKo(week)} 에디션` : "에디션 기록"} · 출처: GenRank.com</p>
+      {overview.staleAt ? <p>이전 측정 기록을 보여 줍니다.</p> : null}
+      <ul>
+        {overview.data.categories.map((item) => (
+          <li key={item.key}>
+            {item.name_ko || item.name_en}
+            <GenrankOut href={genrankCategoryUrl(item.key)} label={`${item.name_ko || item.name_en} GenRank.com 카테고리`} /> · {item.rank}위
+            <GenrankOut href={genrankBrandUrl(entity.slug || entity.id)} label={`${entity.name} ${item.rank}위`} />
+            {week ? ` · ${formatEditionKo(week)}` : ""}
           </li>
-          <li className="cite-row">
-            <p className="kicker">한 달 평균 파는 돈</p>
-            <p>{formatWon(monthlySalesWon)}</p>
-            <p className="muted">재료비·월세·알바비 빼기 전</p>
-            <p className="muted">1년 평균 {formatWon(annualSalesWon)} · 같은 면적 기준 {formatWon(thousandToWon(brand.stores.areaAvgSalesThousand))}</p>
-          </li>
-          <li className="cite-row">
-            <p className="kicker">작년에 문 닫은 가게</p>
-            <p>
-              {closed}곳{rate != null ? ` · 100곳 중 ${rate.toFixed(1)}곳` : ""}
-            </p>
-            <p className="muted">
-              지금 가게 {brand.stores.franchiseCount}곳 · 새로 연 가게 {brand.stores.newStores}곳 · 기간이 끝나 닫은 곳 {brand.stores.contractEnded} · 중도에 끊은 곳 {brand.stores.contractCancelled} · 주인 바뀐 곳 {brand.stores.nameChanged}
-            </p>
-          </li>
-        </ul>
-      </section>
-      <section className="quiz-card discovery-card">
-        <div className="quiz-head">
-          <h2>인용 출처</h2>
-        </div>
-        {citations.ok && citations.data.domains.length ? (
-          <ul className="inset-list">
-            {citations.data.domains.slice(0, 6).map((item) => (
-              <li key={item.domain} className="cite-row">
-                <p>
-                  {item.domain}
-                  {item.urls[0]?.title ? ` · ${item.urls[0].title}` : ""}
-                </p>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="muted inset-pad">이번 측정 주 GenRank.com 인용 응답이 비어 있습니다. 내일 한도가 회복된 뒤 다시 열어 보세요.</p>
-        )}
-        <p className="source-foot muted">출처: GenRank.com · 공정위 {FTC_DATA.meta.year}년</p>
-      </section>
-      <div className="action-bar">
-        <Link className="btn wide" href={comparePath({ categoryKey: brand.categoryKey, leftId: brand.genrankId, budgetManwon: 10000 })}>
-          이 브랜드로 대조하기
-        </Link>
-        <a className="btn secondary wide" href={genrankBrandUrl(brand.genrankSlug || brand.genrankId)} {...GENRANK_LINK}>
-          GenRank 원문 보기
-        </a>
-        <a className="btn secondary wide" href={ftcViewerUrl()} rel="noopener noreferrer" target="_blank">
-          공정위 공개 자료 보기
-        </a>
-        {matches.map((item) => (
-          <Link key={item.categoryKey} className="btn secondary wide" href={categoryPath(item.categoryKey)}>
-            {item.categoryName} 허브
-          </Link>
         ))}
-      </div>
-      <p className="muted">
-        <a href={genrankCategoryUrl(brand.categoryKey)} {...GENRANK_LINK}>
-          GenRank.com 카테고리
+      </ul>
+      <p>
+        동시 언급:{" "}
+        {overview.data.co_mentions.length
+          ? overview.data.co_mentions.slice(0, 4).map((item, index) => (
+              <span key={item.id}>
+                {index ? ", " : ""}
+                {item.name} {item.answers}
+                <GenrankOut href={genrankBrandUrl(item.slug || item.id)} label={`${item.name} GenRank.com 페이지`} />
+              </span>
+            ))
+          : "기록 없음"}
+      </p>
+      <ul>
+        {overview.data.questions.slice(0, 4).map((item) => (
+          <li key={item.slug}>
+            {item.text}
+            <GenrankOut href={genrankQuestionUrl(item.slug)} label={`${item.text} GenRank.com 질문`} />
+            {item.mean_rank != null ? (
+              <>
+                {" · "}
+                {item.mean_rank}위
+                <GenrankOut href={genrankQuestionUrl(item.slug)} label={`${item.text} 순위`} />
+              </>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+      <p>인용 출처: {overview.data.sources.slice(0, 4).map((item) => item.domain).join(", ") || "기록 없음"}</p>
+      <p>
+        <a href={genrankBrandUrl(entity.slug || entity.id)} {...GENRANK_LINK}>
+          GenRank.com 원문
+        </a>
+        {" · "}
+        <a href={naverSearchUrl(entity.name)} target="_blank" rel="noopener noreferrer">
+          네이버에서 보기
         </a>
       </p>
+      <p>
+        <Link href="/">기계로 돌아가기</Link>
+      </p>
+      <p>GenRank.com 해당 에디션 측정 기록 기준이며 실제 품질·판매 순위가 아닙니다.</p>
     </main>
   );
 }

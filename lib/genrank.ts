@@ -6,12 +6,13 @@ import type {
   CategoriesResponse,
   CategoryCitationsResponse,
   CategoryGraphResponse,
+  CategoryHistoryResponse,
+  CategoryMatrixResponse,
   CategoryRankingsResponse,
   EntityOverviewResponse,
   GenRankErrorBody,
   LoadResult,
   QuestionResultsResponse,
-  RegionsResponse,
   RunsResponse,
 } from "./types";
 
@@ -19,6 +20,8 @@ const BASE = "https://www.genrank.com/api/v2";
 const FETCH_TIMEOUT_MS = 12000;
 
 let minuteStamps: number[] = [];
+const inflight = new Map<string, Promise<LoadResult<unknown>>>();
+let slotChain = Promise.resolve();
 
 function pruneMinute(): void {
   const now = Date.now();
@@ -36,17 +39,26 @@ async function waitForLocalSlot(): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, Math.min(Math.max(wait, 250), 15_000)));
 }
 
+async function reserveLocalSlot(): Promise<void> {
+  const run = slotChain.then(async () => {
+    await waitForLocalSlot();
+    minuteStamps.push(Date.now());
+  });
+  slotChain = run.catch(() => undefined);
+  await run;
+}
+
 function apiKey(): string | null {
   const key = process.env.GENRANK_API_KEY?.trim();
   return key ? key : null;
 }
 
-function fail(status: number, code: string, message?: string, retryAfterSeconds?: number): LoadResult<never> {
+function fail(status: number, code: string, retryAfterSeconds?: number): LoadResult<never> {
   return {
     ok: false,
     status,
     code,
-    message: koreanError(code, message),
+    message: koreanError(code),
     retryAfterSeconds,
   };
 }
@@ -69,25 +81,56 @@ async function genrankGet<T>(
     params.set(name, String(value));
   }
   const cacheKey = `${pathname}?${params.toString()}`;
+  const pending = inflight.get(cacheKey) as Promise<LoadResult<T>> | undefined;
+  if (pending) return pending;
+
+  const request = loadCachedOrFetch<T>(cacheKey, pathname, params, options);
+  inflight.set(cacheKey, request as Promise<LoadResult<unknown>>);
+  try {
+    return await request;
+  } finally {
+    if (inflight.get(cacheKey) === request) inflight.delete(cacheKey);
+  }
+}
+
+async function loadCachedOrFetch<T>(
+  cacheKey: string,
+  pathname: string,
+  params: URLSearchParams,
+  options: { revalidateSeconds: number; allowStaleOnError?: boolean },
+): Promise<LoadResult<T>> {
   const cached = await readCache<T>(cacheKey);
   const latestWeek = getLatestCompletedWeek();
-  // 캐시는 측정 주(week/asOf) 단위로 저장한다. /runs가 새 completed 주를 주면
-  // cached.weekStart !== latestWeek 이므로 아래 신선도 검사를 통과하지 못하고 다시 받는다.
   const cacheFresh =
     cached &&
     cacheAgeMs(cached) < options.revalidateSeconds * 1000 &&
     (!latestWeek || !cached.weekStart || cached.weekStart === latestWeek || pathname === "/runs");
 
   if (cached && (cacheFresh || isSundayKst())) {
-    return { ok: true, data: cached.body, staleAt: cached.staleAt || (isSundayKst() && !cacheFresh ? new Date(cached.savedAt).toISOString() : undefined) };
+    return {
+      ok: true,
+      data: cached.body,
+      staleAt: cached.staleAt || (isSundayKst() && !cacheFresh ? new Date(cached.savedAt).toISOString() : undefined),
+    };
   }
 
-  if (isSundayKst() && cached) {
-    return { ok: true, data: cached.body, staleAt: cached.staleAt || new Date(cached.savedAt).toISOString() };
+  return fetchFresh<T>(cacheKey, pathname, params, cached, options);
+}
+
+async function fetchFresh<T>(
+  cacheKey: string,
+  pathname: string,
+  params: URLSearchParams,
+  cached: Awaited<ReturnType<typeof readCache<T>>>,
+  options: { revalidateSeconds: number; allowStaleOnError?: boolean },
+): Promise<LoadResult<T>> {
+  const key = apiKey();
+  if (!key) {
+    noStore();
+    return fail(401, "MISSING_KEY");
   }
 
-  await waitForLocalSlot();
-  minuteStamps.push(Date.now());
+  await reserveLocalSlot();
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
@@ -128,7 +171,7 @@ async function genrankGet<T>(
       if (cached && (options.allowStaleOnError ?? true)) {
         return { ok: true, data: cached.body, staleAt: cached.staleAt || new Date(cached.savedAt).toISOString() };
       }
-      return fail(response.status, code, undefined, retryAfter || body.retry_after_seconds);
+      return fail(response.status, code, retryAfter || body.retry_after_seconds);
     }
 
     const data = json as T;
@@ -139,7 +182,6 @@ async function genrankGet<T>(
           ? ((data as { meta?: { week_start?: string | null } }).meta?.week_start ?? null)
           : null;
 
-    // 응답의 week_start(측정 주)를 캐시 키와 함께 저장해 다음 주 갱신 때 자동으로 교체한다.
     await writeCache(cacheKey, {
       savedAt: Date.now(),
       weekStart,
@@ -199,11 +241,11 @@ export async function getCategories(): Promise<LoadResult<CategoriesResponse>> {
   return genrankGet<CategoriesResponse>("/categories", { limit: 1000 }, { revalidateSeconds: dataTtl() });
 }
 
-export async function getRankings(category: string, week?: string): Promise<LoadResult<CategoryRankingsResponse>> {
+export async function getRankings(category: string, week?: string, limit = 24): Promise<LoadResult<CategoryRankingsResponse>> {
   await getRuns();
   return genrankGet<CategoryRankingsResponse>(
     `/categories/${encodeURIComponent(category)}/rankings`,
-    { week, limit: 24 },
+    { week, limit },
     { revalidateSeconds: dataTtl() },
   );
 }
@@ -217,6 +259,24 @@ export async function getGraph(category: string): Promise<LoadResult<CategoryGra
   );
 }
 
+export async function getMatrix(category: string): Promise<LoadResult<CategoryMatrixResponse>> {
+  await getRuns();
+  return genrankGet<CategoryMatrixResponse>(
+    `/categories/${encodeURIComponent(category)}/matrix`,
+    { limit: 50 },
+    { revalidateSeconds: dataTtl() },
+  );
+}
+
+export async function getCategoryHistory(category: string, weeks = 8, top = 20): Promise<LoadResult<CategoryHistoryResponse>> {
+  await getRuns();
+  return genrankGet<CategoryHistoryResponse>(
+    `/categories/${encodeURIComponent(category)}/history`,
+    { weeks, top },
+    { revalidateSeconds: dataTtl() },
+  );
+}
+
 export async function getCitations(category: string, week?: string): Promise<LoadResult<CategoryCitationsResponse>> {
   await getRuns();
   return genrankGet<CategoryCitationsResponse>(
@@ -226,25 +286,27 @@ export async function getCitations(category: string, week?: string): Promise<Loa
   );
 }
 
-export async function getRegions(): Promise<LoadResult<RegionsResponse>> {
+export async function getEntityOverview(id: string): Promise<LoadResult<EntityOverviewResponse>> {
   await getRuns();
-  return genrankGet<RegionsResponse>("/regions", {}, { revalidateSeconds: dataTtl() });
-}
-
-export async function getEntityOverview(id: string, regionId?: string): Promise<LoadResult<EntityOverviewResponse>> {
-  await getRuns();
-  return genrankGet<EntityOverviewResponse>(
-    `/entities/${encodeURIComponent(id)}/overview`,
-    { region_id: regionId },
-    { revalidateSeconds: dataTtl() },
-  );
+  return genrankGet<EntityOverviewResponse>(`/entities/${encodeURIComponent(id)}/overview`, {}, { revalidateSeconds: dataTtl() });
 }
 
 export async function getQuestionResults(slug: string, week?: string): Promise<LoadResult<QuestionResultsResponse>> {
   await getRuns();
-  return genrankGet<QuestionResultsResponse>(
-    `/questions/${encodeURIComponent(slug)}/results`,
-    { week },
+  return genrankGet<QuestionResultsResponse>(`/questions/${encodeURIComponent(slug)}/results`, { week }, { revalidateSeconds: dataTtl() });
+}
+
+export interface CategoryQuestionsResponse {
+  meta: { week_start: string | null };
+  category: { key: string; name_ko: string | null; name_en: string };
+  questions: Array<{ slug: string; text: string; status: string }>;
+}
+
+export async function getCategoryQuestions(category: string): Promise<LoadResult<CategoryQuestionsResponse>> {
+  await getRuns();
+  return genrankGet<CategoryQuestionsResponse>(
+    `/categories/${encodeURIComponent(category)}/questions`,
+    { limit: 8 },
     { revalidateSeconds: dataTtl() },
   );
 }

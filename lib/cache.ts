@@ -1,10 +1,8 @@
 import { mkdir, readFile, writeFile } from "fs/promises";
-import os from "os";
 import path from "path";
 
 export interface CacheRecord<T> {
   savedAt: number;
-  /** GenRank 측정 주(week_start). 새 주 응답이 오면 이 값으로 캐시 유효성을 가린다. */
   weekStart: string | null;
   etag: string | null;
   staleAt: string | null;
@@ -13,7 +11,7 @@ export interface CacheRecord<T> {
 
 const memory = new Map<string, CacheRecord<unknown>>();
 const LOCAL_CACHE_DIR = path.join(process.cwd(), ".cache", "genrank");
-const TMP_CACHE_DIR = path.join(os.tmpdir(), "genrank-cache");
+const TMP_CACHE_DIR = "/tmp/genrank-cache";
 
 function fileFor(dir: string, key: string): string {
   const safe = Buffer.from(key).toString("base64url");
@@ -40,8 +38,6 @@ async function writeToDir<T>(dir: string, key: string, record: CacheRecord<T>): 
 }
 
 export async function readCache<T>(key: string): Promise<CacheRecord<T> | null> {
-  const hit = memory.get(key) as CacheRecord<T> | undefined;
-  if (hit) return hit;
   const local = await readFromDir<T>(LOCAL_CACHE_DIR, key);
   if (local) {
     memory.set(key, local);
@@ -52,14 +48,13 @@ export async function readCache<T>(key: string): Promise<CacheRecord<T> | null> 
     memory.set(key, tmp);
     return tmp;
   }
-  return null;
+  return (memory.get(key) as CacheRecord<T> | undefined) || null;
 }
 
 export async function writeCache<T>(key: string, record: CacheRecord<T>): Promise<void> {
-  memory.set(key, record);
   const wroteLocal = await writeToDir(LOCAL_CACHE_DIR, key, record);
-  if (wroteLocal) return;
-  await writeToDir(TMP_CACHE_DIR, key, record);
+  if (!wroteLocal) await writeToDir(TMP_CACHE_DIR, key, record);
+  memory.set(key, record);
 }
 
 export function cacheAgeMs(record: CacheRecord<unknown>): number {

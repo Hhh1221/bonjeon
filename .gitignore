@@ -12,3 +12,5 @@ out
 *.log
 .DS_Store
 videos/
+__pycache__/
+*.tsbuildinfo

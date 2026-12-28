@@ -23,8 +23,14 @@ export function addDays(ymd: string, days: number): string {
 }
 
 export function formatEditionKo(weekStart: string): string {
+  if (!weekStart) return "에디션 기록";
   const [y, m, d] = weekStart.split("-").map(Number);
   return `${y}년 ${m}월 ${d}일`;
+}
+
+export function formatEditionDot(weekStart: string): string {
+  if (!weekStart) return "";
+  return weekStart.replaceAll("-", ".");
 }
 
 function isoWeekYearAndNumber(date: Date): { year: number; week: number } {
@@ -96,7 +102,7 @@ export function isHm(value: string): boolean {
 
 export function formatMeetDateKo(ymd: string): string {
   if (!isYmd(ymd)) return ymd;
-  const [y, m, d] = ymd.split("-").map(Number);
+  const [, m, d] = ymd.split("-").map(Number);
   const weekday = WEEKDAY_KO[parseUtcDate(ymd).getUTCDay()];
   return `${m}월 ${d}일(${weekday})`;
 }

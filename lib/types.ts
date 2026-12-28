@@ -140,6 +140,50 @@ export interface CitationDomain {
   urls: CitationUrl[];
 }
 
+export interface CategoryMatrixResponse {
+  meta: GenRankMeta;
+  category: CategoryRef;
+  window: {
+    from_week: string | null;
+    to_week: string | null;
+  };
+  surfaces: Array<{
+    model_id: string;
+    name: string;
+    role: "scored" | "observed";
+    weight: number;
+  }>;
+  rows: Array<{
+    id: string;
+    slug: string | null;
+    name: string;
+    rank: number | null;
+    pinned: boolean;
+    cells: Array<{
+      model_id: string;
+      trials: number;
+      mentions: number;
+    }>;
+    total: {
+      trials: number;
+      mentions: number;
+    };
+  }>;
+}
+
+export interface CategoryHistoryResponse {
+  meta: GenRankMeta;
+  category: CategoryRef;
+  weeks: Array<{ week_start: string; methodology_version: string | null }>;
+  entities: Array<{
+    id: string;
+    slug: string | null;
+    name: string;
+    current_rank: number | null;
+  }>;
+  points: Array<{ week_start: string; entity_id: string; rank: number; score: number | null }>;
+}
+
 export interface CategoryCitationsResponse {
   meta: GenRankMeta;
   category: CategoryRef;
@@ -285,13 +329,14 @@ export interface EntityOverviewResponse {
 }
 
 export interface QuestionResultsResponse {
+  week_start: string;
   question: {
     id: string;
     slug: string;
     text: string;
     status: string;
     region_id: string | null;
-    week_start: string;
+    week_start?: string;
   };
   entities: Array<{
     id: string;

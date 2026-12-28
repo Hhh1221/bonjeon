@@ -20,7 +20,7 @@ export function pageMetadata(input: {
       url: url || base,
       locale: "ko_KR",
       type: "website",
-      siteName: "창업 본전",
+      siteName: "순위뽑기",
       images: [{ url: image, width: 1200, height: 630, alt: input.title }],
     },
     twitter: {

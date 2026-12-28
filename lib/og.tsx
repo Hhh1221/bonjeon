@@ -1,15 +1,138 @@
 import { ImageResponse } from "next/og";
-import { FTC_DATA } from "./ftc";
-
-function paybackMonths(startupThousand: number, salesThousand: number, marginPct = 15): number | null {
-  const startup = startupThousand * 1000;
-  const monthlyProfit = ((salesThousand * 1000) / 12) * (marginPct / 100);
-  if (startup <= 0 || monthlyProfit <= 0) return null;
-  return Math.round(startup / monthlyProfit);
-}
 
 export const ogSize = { width: 1200, height: 630 };
 export const ogType = "image/png";
+
+export function contestOg() {
+  return new ImageResponse(
+    (
+      <div
+        style={{
+          width: "100%",
+          height: "100%",
+          display: "flex",
+          background: "#F5EEDB",
+          color: "#231F1D",
+          padding: 36,
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            width: "100%",
+            border: "6px solid #231F1D",
+            borderRadius: 36,
+            background: "#D1493E",
+            padding: 24,
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              background: "#FFF9EC",
+              border: "4px solid #231F1D",
+              borderRadius: 18,
+              padding: "12px 18px",
+              fontSize: 28,
+              fontWeight: 800,
+            }}
+          >
+            <span>순위뽑기</span>
+            <span>출처: GenRank.com</span>
+          </div>
+          <div
+            style={{
+              display: "flex",
+              flex: 1,
+              marginTop: 18,
+              border: "4px solid #231F1D",
+              borderRadius: 18,
+              background: "#F7E7C8",
+              position: "relative",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                position: "absolute",
+                left: 520,
+                top: 24,
+                width: 18,
+                height: 150,
+                background: "#231F1D",
+              }}
+            />
+            <div
+              style={{
+                display: "flex",
+                position: "absolute",
+                left: 470,
+                top: 168,
+                width: 120,
+                height: 28,
+                background: "#D1493E",
+                border: "4px solid #231F1D",
+                borderRadius: 8,
+              }}
+            />
+            <div
+              style={{
+                display: "flex",
+                position: "absolute",
+                left: 430,
+                top: 250,
+                width: 150,
+                height: 150,
+                borderRadius: 80,
+                background: "#E7C9A0",
+                border: "4px solid #231F1D",
+                alignItems: "center",
+                justifyContent: "center",
+                fontSize: 28,
+                fontWeight: 800,
+              }}
+            >
+              인기
+            </div>
+            <div
+              style={{
+                display: "flex",
+                position: "absolute",
+                left: 70,
+                top: 360,
+                width: 78,
+                height: 78,
+                borderRadius: 40,
+                background: "#F2D27A",
+                border: "4px solid #231F1D",
+                alignItems: "center",
+                justifyContent: "center",
+                fontSize: 20,
+                fontWeight: 800,
+              }}
+            >
+              희귀
+            </div>
+          </div>
+          <div
+            style={{
+              display: "flex",
+              marginTop: 16,
+              color: "#FFF9EC",
+              fontSize: 26,
+              fontWeight: 700,
+            }}
+          >
+            AI가 많이 부를수록 무거워서 미끄러집니다 · 순위뽑기 · 출처: GenRank.com
+          </div>
+        </div>
+      </div>
+    ),
+    { ...ogSize },
+  );
+}
 
 export function paperOg(title: string, subtitle: string) {
   return new ImageResponse(
@@ -21,78 +144,16 @@ export function paperOg(title: string, subtitle: string) {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          background: "#F2F1EE",
-          color: "#1B1A17",
+          background: "#F5EEDB",
+          color: "#231F1D",
           padding: 64,
         }}
       >
-        <div style={{ display: "flex", fontSize: 26 }}>창업 본전 · 출처: GenRank.com · 공정거래위원회</div>
+        <div style={{ display: "flex", fontSize: 26 }}>순위뽑기 · 출처: GenRank.com</div>
         <div style={{ display: "flex", fontSize: 56, fontWeight: 700, lineHeight: 1.2 }}>{title}</div>
         <div style={{ display: "flex", fontSize: 26 }}>{subtitle}</div>
       </div>
     ),
     { ...ogSize },
   );
-}
-
-export function contestOg() {
-  return new ImageResponse(
-    (
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-          background: "#1B1A17",
-          color: "#F2F1EE",
-          padding: "56px 64px",
-        }}
-      >
-        <div style={{ display: "flex", fontSize: 26, color: "#D9D3C7" }}>창업 본전 · 출처: GenRank.com · 공정거래위원회</div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-          <div style={{ display: "flex", fontSize: 64, fontWeight: 700, lineHeight: 1.18, letterSpacing: -1 }}>
-            AI가 꼽은 프랜차이즈, 내 돈 본전 뽑는 데 몇 달?
-          </div>
-        </div>
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: 8,
-            background: "#F2F1EE",
-            color: "#1B1A17",
-            padding: "20px 28px",
-          }}
-        >
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              fontSize: 28,
-              fontWeight: 700,
-            }}
-          >
-            <div style={{ display: "flex" }}>AI가 자주 부른 곳</div>
-            <div style={{ display: "flex", color: "#B85A44" }}>vs</div>
-            <div style={{ display: "flex" }}>가게 여는 기본 돈 · 한 달 매출 · 문 닫은 가게</div>
-          </div>
-          <div style={{ display: "flex", fontSize: 22, color: "#5C574E" }}>{ogPaybackLine()}</div>
-        </div>
-      </div>
-    ),
-    { ...ogSize },
-  );
-}
-
-function ogPaybackLine(): string {
-  const compose = FTC_DATA.brands.find((brand) => brand.categoryKey === "places-cafes" && brand.genrankName === "컴포즈커피");
-  const mega = FTC_DATA.brands.find((brand) => brand.categoryKey === "places-cafes" && brand.genrankName === "메가커피");
-  if (!compose || !mega) return "AI가 자주 부른 곳과 본전 뽑는 시간을 바로 비교";
-  const composeMonths = paybackMonths(compose.startup.totalThousand, compose.stores.avgSalesThousand);
-  const megaMonths = paybackMonths(mega.startup.totalThousand, mega.stores.avgSalesThousand);
-  if (composeMonths == null || megaMonths == null) return "AI가 자주 부른 곳과 본전 뽑는 시간을 바로 비교";
-  return `AI ${compose.genrankRank}위 컴포즈 ${composeMonths}개월 vs AI ${mega.genrankRank}위 메가 ${megaMonths}개월`;
 }
