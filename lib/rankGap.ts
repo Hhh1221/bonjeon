@@ -1,4 +1,4 @@
-import { closeRate, type FtcBrand } from "./ftc";
+import { closeRate, isSmallSample, type FtcBrand } from "./ftc";
 import { calcBrand, type BrandCalc, type DeliveryInput, type TradeInput } from "./bonjeon";
 
 /** GenRank.com API v2 실시간 순위 한 줄. 정적 JSON 순위가 아니라 이번 측정 주 응답이다. */
@@ -96,12 +96,14 @@ export function findRankPaybackGap(input: {
     return { status: "insufficient", weekStart: live.weekStart };
   }
 
-  const ai = [...sides].sort((a, b) => a.liveRank - b.liveRank || a.brand.genrankName.localeCompare(b.brand.genrankName, "ko"))[0];
-  const paybackPool = sides.filter((item) => item.paybackMonths != null);
+  const headlineSides = sides.filter((item) => !isSmallSample(item.brand));
+  const pool = headlineSides.length >= 2 ? headlineSides : sides;
+  const ai = [...pool].sort((a, b) => a.liveRank - b.liveRank || a.brand.genrankName.localeCompare(b.brand.genrankName, "ko"))[0];
+  const paybackPool = pool.filter((item) => item.paybackMonths != null);
   const payback = paybackPool.length
     ? [...paybackPool].sort((a, b) => (a.paybackMonths || 0) - (b.paybackMonths || 0) || a.liveRank - b.liveRank)[0]
     : null;
-  const closePool = sides.filter((item) => item.closeRate != null);
+  const closePool = pool.filter((item) => item.closeRate != null);
   const close = closePool.length
     ? [...closePool].sort((a, b) => (a.closeRate || 0) - (b.closeRate || 0) || a.liveRank - b.liveRank)[0]
     : null;
@@ -155,6 +157,8 @@ export interface LargestReversal {
   realMonths: number;
   aiCloseRate: number | null;
   realCloseRate: number | null;
+  aiStores: number;
+  realStores: number;
 }
 
 export type AllGapStats =
@@ -167,6 +171,10 @@ export type AllGapStats =
       pairCount: number;
       reversedPairs: number;
       reversedPct: number;
+      paybackReversedPairs: number;
+      paybackReversedPct: number;
+      closeReversedPairs: number;
+      closeReversedPct: number;
       topK: number;
       topCount: number;
       topAlsoPayback: number;
@@ -248,6 +256,8 @@ export function analyzeAllRankGaps(input: {
   const diffs: BrandRankDiff[] = [];
   let pairCount = 0;
   let reversedPairs = 0;
+  let paybackReversedPairs = 0;
+  let closeReversedPairs = 0;
   let topCount = 0;
   let topAlsoPayback = 0;
   const absGaps: number[] = [];
@@ -292,9 +302,17 @@ export function analyzeAllRankGaps(input: {
         const paybackReversed =
           aiBetter.paybackMonths != null && aiWorse.paybackMonths != null && aiBetter.paybackMonths > aiWorse.paybackMonths;
         const closeReversed = aiBetter.closeRate != null && aiWorse.closeRate != null && aiBetter.closeRate > aiWorse.closeRate;
+        if (paybackReversed) paybackReversedPairs += 1;
+        if (closeReversed) closeReversedPairs += 1;
         if (!paybackReversed && !closeReversed) continue;
         reversedPairs += 1;
-        if (paybackReversed && aiBetter.paybackMonths != null && aiWorse.paybackMonths != null) {
+        if (
+          paybackReversed &&
+          aiBetter.paybackMonths != null &&
+          aiWorse.paybackMonths != null &&
+          !isSmallSample(aiBetter.brand) &&
+          !isSmallSample(aiWorse.brand)
+        ) {
           const monthGap = Math.round(aiBetter.paybackMonths - aiWorse.paybackMonths);
           if (!largest || monthGap > largest.monthGap) {
             largest = {
@@ -308,6 +326,8 @@ export function analyzeAllRankGaps(input: {
               realMonths: Math.round(aiWorse.paybackMonths),
               aiCloseRate: aiBetter.closeRate,
               realCloseRate: aiWorse.closeRate,
+              aiStores: aiBetter.brand.stores.franchiseCount,
+              realStores: aiWorse.brand.stores.franchiseCount,
             };
           }
         }
@@ -320,6 +340,8 @@ export function analyzeAllRankGaps(input: {
   }
 
   const reversedPct = Number(((reversedPairs / pairCount) * 100).toFixed(1));
+  const paybackReversedPct = Number(((paybackReversedPairs / pairCount) * 100).toFixed(1));
+  const closeReversedPct = Number(((closeReversedPairs / pairCount) * 100).toFixed(1));
   const avgRankGap = absGaps.length ? Number((absGaps.reduce((sum, item) => sum + item, 0) / absGaps.length).toFixed(1)) : 0;
 
   return {
@@ -329,6 +351,10 @@ export function analyzeAllRankGaps(input: {
     pairCount,
     reversedPairs,
     reversedPct,
+    paybackReversedPairs,
+    paybackReversedPct,
+    closeReversedPairs,
+    closeReversedPct,
     topK,
     topCount,
     topAlsoPayback,

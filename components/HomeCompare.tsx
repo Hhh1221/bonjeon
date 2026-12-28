@@ -19,7 +19,7 @@ import {
   type DeliveryInput,
   type TradeInput,
 } from "@/lib/bonjeon";
-import { FTC_CATEGORIES, type FtcBrand } from "@/lib/ftc";
+import { FTC_CATEGORIES, isSmallSample, type FtcBrand } from "@/lib/ftc";
 import {
   aiOftenLabelLocale,
   budgetBadgeLocale,
@@ -486,6 +486,9 @@ export function HomeCompare({
       </p>
       <section className="hero-block">
         <h1>{t("heroTitle")}</h1>
+        <p className="hero-finding">
+          {allGapStats.status === "ready" ? t("heroFinding", { pct: allGapStats.paybackReversedPct }) : t("heroFindingNeed")}
+        </p>
       </section>
       {hydrated && restorable ? (
         <div className="save-status">
@@ -654,11 +657,27 @@ export function HomeCompare({
                 </div>
               ) : null}
             </div>
+            {sortedBudgetBrands.length ? <p className="muted rank-diff-hint">{t("rankDiffHint")}</p> : null}
             {sortedBudgetBrands.length ? (
               <div className="budget-result-body">
                 <div className="budget-brand-list">
-                  {visibleBudgetBrands.map((item) => {
+                  {visibleBudgetBrands.map((item, index) => {
                     const selected = item.brand.genrankId === left?.genrankId || item.brand.genrankId === right?.genrankId;
+                    const diff = rankDiffById[item.brand.genrankId];
+                    const months = monthsLabelLocale(item, locale);
+                    const dir =
+                      diff == null
+                        ? ""
+                        : diff < 0
+                          ? t("rankDiffFaster", { n: Math.abs(diff) })
+                          : diff > 0
+                            ? t("rankDiffSlower", { n: diff })
+                            : t("rankDiffSame");
+                    const sample = isSmallSample(item.brand) ? ` · ${t("smallSampleBadge", { count: item.brand.stores.franchiseCount })}` : "";
+                    const label =
+                      budgetSort === "rankDiff" && diff != null
+                        ? `${index + 1}. ${item.brand.genrankName} · ${t("listPayback", { months })} (${dir}) · ${t("sortRankDiffShort")} ${diff}${sample}`
+                        : `${index + 1}. ${item.brand.genrankName} · ${months}${diff == null ? "" : ` · ${t("sortRankDiffShort")} ${diff}`}${sample}`;
                     return (
                       <button
                         key={item.brand.genrankId}
@@ -666,8 +685,7 @@ export function HomeCompare({
                         type="button"
                         onClick={() => compareQuick(item.brand)}
                       >
-                        {item.brand.genrankName} · {monthsLabelLocale(item, locale)}
-                        {rankDiffById[item.brand.genrankId] == null ? "" : ` · ${t("sortRankDiffShort")} ${rankDiffById[item.brand.genrankId]}`}
+                        {label}
                       </button>
                     );
                   })}
@@ -868,17 +886,28 @@ export function HomeCompare({
           right={rightCalc}
           leftValue={closePlainLocale(leftCalc, locale)}
           rightValue={closePlainLocale(rightCalc, locale)}
-          leftNote={<p className="muted">{t("storesNow", { count: leftCalc.brand.stores.franchiseCount })}</p>}
-          rightNote={<p className="muted">{t("storesNow", { count: rightCalc.brand.stores.franchiseCount })}</p>}
+          leftNote={
+            <p className="muted">
+              {t("storesNow", { count: leftCalc.brand.stores.franchiseCount })}
+              {isSmallSample(leftCalc.brand) ? ` · ${t("smallSampleBadge", { count: leftCalc.brand.stores.franchiseCount })}` : ""}
+            </p>
+          }
+          rightNote={
+            <p className="muted">
+              {t("storesNow", { count: rightCalc.brand.stores.franchiseCount })}
+              {isSmallSample(rightCalc.brand) ? ` · ${t("smallSampleBadge", { count: rightCalc.brand.stores.franchiseCount })}` : ""}
+            </p>
+          }
           max={closeMax}
         />
         <div className="ai-chip-row">
           {[leftCalc, rightCalc].map((calc) => (
             <Link key={`close-${calc.brand.genrankId}`} className="chip" href={brandPath(calc.brand.genrankId)}>
-              {calc.brand.genrankName} · {aiOftenLabelLocale(calc.brand.genrankRank, locale)}
+              {calc.brand.genrankName} · {aiOftenLabelLocale(liveFor(calc.brand)?.rank || calc.brand.genrankRank, locale)}
             </Link>
           ))}
         </div>
+        <p className="muted rank-diff-hint">{t("rankDiffHint")}</p>
         <p className="muted rank-diff-line">
           {leftDiff?.paybackRank != null
             ? t("rankDiffLine", {
@@ -942,29 +971,42 @@ export function HomeCompare({
               ? t("allGapMissing")
               : allGapStats.status === "insufficient"
                 ? t("allGapNeed")
-                : allGapStats.largest
-                  ? t("allGapFact", {
-                      n: allGapStats.matched,
-                      pct: allGapStats.reversedPct,
-                      k: allGapStats.topK,
-                      hit: allGapStats.topAlsoPayback,
-                      top: allGapStats.topCount,
-                      avg: allGapStats.avgRankGap,
-                      aiName: allGapStats.largest.aiName,
-                      aiRank: allGapStats.largest.aiRank,
-                      months: allGapStats.largest.aiMonths,
-                      closeRate: allGapStats.largest.aiCloseRate == null ? t("noRecord") : `${allGapStats.largest.aiCloseRate.toFixed(1)}%`,
-                      week: allGapStats.weekStart,
-                    })
-                  : t("allGapFactNoPair", {
-                      n: allGapStats.matched,
-                      avg: allGapStats.avgRankGap,
-                      k: allGapStats.topK,
-                      hit: allGapStats.topAlsoPayback,
-                      top: allGapStats.topCount,
-                      week: allGapStats.weekStart,
-                    })}
+                : t("allGapFact", {
+                    n: allGapStats.matched,
+                    paybackPct: allGapStats.paybackReversedPct,
+                    pct: allGapStats.reversedPct,
+                    k: allGapStats.topK,
+                    hit: allGapStats.topAlsoPayback,
+                    top: allGapStats.topCount,
+                    avg: allGapStats.avgRankGap,
+                  })}
           </p>
+          {allGapStats.status === "ready" && allGapStats.largest ? (
+            <p className="muted">
+              {t("allGapLargest", {
+                aiName: allGapStats.largest.aiName,
+                aiRank: allGapStats.largest.aiRank,
+                aiMonths: allGapStats.largest.aiMonths,
+                aiClose: allGapStats.largest.aiCloseRate == null ? t("noRecord") : `${allGapStats.largest.aiCloseRate.toFixed(1)}%`,
+                realName: allGapStats.largest.realName,
+                realRank: allGapStats.largest.realRank,
+                realMonths: allGapStats.largest.realMonths,
+                realClose: allGapStats.largest.realCloseRate == null ? t("noRecord") : `${allGapStats.largest.realCloseRate.toFixed(1)}%`,
+                week: allGapStats.weekStart,
+              })}
+            </p>
+          ) : allGapStats.status === "ready" ? (
+            <p className="muted">
+              {t("allGapFactNoPair", {
+                n: allGapStats.matched,
+                avg: allGapStats.avgRankGap,
+                k: allGapStats.topK,
+                hit: allGapStats.topAlsoPayback,
+                top: allGapStats.topCount,
+                week: allGapStats.weekStart,
+              })}
+            </p>
+          ) : null}
           {gap.status === "missing-api" ? <p className="lead">{t("gapMissing")}</p> : null}
           {gap.status === "insufficient" ? <p className="lead">{t("gapNeedTwo")}</p> : null}
           {gap.status === "ready" ? (
@@ -996,17 +1038,40 @@ export function HomeCompare({
                       : t("gapFactAligned", { aiName: gap.ai.brand.genrankName, aiRank: gap.ai.liveRank })}
               </p>
               <p className="muted">
-                {t("gapEvidence", {
-                  aiName: gap.ai.brand.genrankName,
-                  aiRank: gap.ai.liveRank,
-                  score: gap.ai.liveScore == null ? t("scoreNone") : gap.ai.liveScore,
-                  realName: (gap.payback || gap.close || gap.ai).brand.genrankName,
-                  months: (gap.payback || gap.ai).paybackMonths == null ? t("cannotCalc") : t("monthsApprox", { n: Math.round((gap.payback || gap.ai).paybackMonths || 0) }),
-                  closeRate: (gap.close || gap.ai).closeRate == null ? t("noRecord") : `${(gap.close || gap.ai).closeRate!.toFixed(1)}%`,
-                  startupGap: gap.startupGapWon == null ? t("noRecord") : formatWonLocale(gap.startupGapWon, locale),
-                  week: gap.weekStart,
-                })}
+                {(() => {
+                  const real = gap.payback && gap.payback.brand.genrankId !== gap.ai.brand.genrankId ? gap.payback : gap.close && gap.close.brand.genrankId !== gap.ai.brand.genrankId ? gap.close : gap.ai;
+                  const monthsOf = (side: typeof gap.ai) =>
+                    side.paybackMonths == null ? t("cannotCalc") : t("monthsApprox", { n: Math.round(side.paybackMonths) });
+                  const closeOf = (side: typeof gap.ai) => (side.closeRate == null ? t("noRecord") : `${side.closeRate.toFixed(1)}%`);
+                  return t("gapEvidence", {
+                    aiName: gap.ai.brand.genrankName,
+                    aiRank: gap.ai.liveRank,
+                    score: gap.ai.liveScore == null ? t("scoreNone") : gap.ai.liveScore,
+                    aiMonths: monthsOf(gap.ai),
+                    aiClose: closeOf(gap.ai),
+                    realName: real.brand.genrankName,
+                    realRank: real.liveRank,
+                    realMonths: monthsOf(real),
+                    realClose: closeOf(real),
+                    realStartup: formatWonLocale(real.startupWon, locale),
+                    week: gap.weekStart,
+                  });
+                })()}
               </p>
+              {gap.close &&
+              gap.payback &&
+              gap.close.brand.genrankId !== gap.ai.brand.genrankId &&
+              gap.close.brand.genrankId !== gap.payback.brand.genrankId ? (
+                <p className="muted">
+                  {t("gapCloseEvidence", {
+                    name: gap.close.brand.genrankName,
+                    rank: gap.close.liveRank,
+                    months: gap.close.paybackMonths == null ? t("cannotCalc") : t("monthsApprox", { n: Math.round(gap.close.paybackMonths) }),
+                    closeRate: gap.close.closeRate == null ? t("noRecord") : `${gap.close.closeRate.toFixed(1)}%`,
+                    startup: formatWonLocale(gap.close.startupWon, locale),
+                  })}
+                </p>
+              ) : null}
             </>
           ) : null}
           <p className="muted">{t("gapRecheck")}</p>

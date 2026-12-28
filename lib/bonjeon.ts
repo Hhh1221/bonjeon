@@ -305,6 +305,7 @@ function topic(name: string): string {
 }
 
 export function factcheckQuestions(left: BrandCalc, right: BrandCalc, citation: string): string[] {
+  void citation;
   const closedMore = left.closed >= right.closed ? left : right;
   const leftMonths = left.paybackMonths != null ? Math.round(left.paybackMonths) : null;
   const rightMonths = right.paybackMonths != null ? Math.round(right.paybackMonths) : null;
@@ -322,13 +323,13 @@ export function factcheckQuestions(left: BrandCalc, right: BrandCalc, citation: 
       : `${slowerName}와 ${fasterName}는 본전 뽑는 시간은 비슷한데 초기 비용이 ${costGap} 차이가 나던데, 본사 물류비나 마진율이 그 차이를 메울 만큼 유리한가요?`;
 
   return [
-    `${left.brand.genrankName} 공정위에 신고된 기본 창업비(${formatWon(left.ftcStartupWon)})에는 가게 보증금·권리금·별도 인테리어가 빠져 있던데, 실제로 간판 달고 문 열 때까지 총 얼마가 더 드나요?`,
+    `${left.brand.genrankName} 공정위 기본 창업비(${formatWon(left.ftcStartupWon)}, 기타 비용 포함) 외에 별도 인테리어·전기증설·철거·보증금·권리금까지 합치면 총 얼마가 드나요?`,
     left.deliveryMode
       ? `${left.brand.genrankName} 한 달 평균 매출은 ${formatWon(left.monthlySalesWon)}이라고 나오는데, 아주 잘되는 상위 10% 매장 빼고 '딱 중간 정도 하는 가게'는 월세·재료비, 배달 비중 ${left.deliverySharePct}% 기준 배민·쿠팡이츠 수수료·배달비·포장재를 다 떼고 사장님 손에 실제로 얼마 남나요?`
       : `${left.brand.genrankName} 한 달 평균 매출은 ${formatWon(left.monthlySalesWon)}이라고 나오는데, 아주 잘되는 상위 10% 매장 빼고 '딱 중간 정도 하는 가게'는 월세·재료비 다 떼고 사장님 손에 실제로 얼마 남나요?`,
     `작년에만 매장 ${closedMore.closed}곳이 문을 닫았는데(${closedMore.brand.genrankName}), 장사가 안돼서 접은 곳과 기간 만료가 각각 몇 곳인가요? 제가 열려는 동네 근처에서 문 닫은 매장은 없나요?`,
     paybackQuestion,
-    `AI 답변에서는 ${subject(aiBetter.brand.genrankName)} ${aiBetter.brand.genrankRank}위로 자주 언급되던데(주로 ${citation} 글 참고), 오픈 초반 홍보가 빠진 6개월 뒤에도 단골로 매출이 유지되는 구조인가요?`,
+    `AI 답변에서 자주 보이는 블로그·홍보 노출을 빼고, ${aiBetter.brand.genrankName} 오픈 6개월 이후 실제 단골/재방문 매출 비중은 어느 정도인가요?`,
   ];
 }
 

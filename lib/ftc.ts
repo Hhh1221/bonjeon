@@ -102,3 +102,9 @@ export function closeRate(brand: FtcBrand): number | null {
   if (brand.stores.franchiseCount <= 0) return null;
   return (closedCount(brand) / brand.stores.franchiseCount) * 100;
 }
+
+export const SMALL_SAMPLE_MIN_STORES = 100;
+
+export function isSmallSample(brand: FtcBrand): boolean {
+  return brand.stores.franchiseCount > 0 && brand.stores.franchiseCount < SMALL_SAMPLE_MIN_STORES;
+}
