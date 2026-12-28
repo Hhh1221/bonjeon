@@ -1,539 +1,443 @@
 import argparse
+import os
+import shutil
+import subprocess
 import sys
 import time
-from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeout
+import urllib.request
+from pathlib import Path
 
-DEFAULT_BASE_URL = "https://bonjeon-pi.vercel.app"
-VIEWPORT = {"width": 1280, "height": 720}
+from playwright.sync_api import sync_playwright
 
-# 실제 저장소(9c197ae) 데이터 기준 유효 경로
-ROUTE_CATEGORY = "/category/places-cafes"  # 카페 및 베이커리 (18개 브랜드)
-ROUTE_BRAND = "/brand/b557293f-367b-434c-88a3-cf06f963bd3d"  # 메가커피
-ROUTE_QUESTION = "/q/cafes-best-general"  # "카페 프랜차이즈 순위 알려줘"
+ROOT = Path(__file__).resolve().parent
+VIDEO_DIR = ROOT / "videos"
+WEBM_PATH = VIDEO_DIR / "rankvillage-demo.webm"
+MP4_PATH = VIDEO_DIR / "rankvillage-demo.mp4"
+LOCAL_URL = "http://localhost:3000"
+DEPLOY_URL = "https://rank-village.vercel.app"
+VIEWPORT = {"width": 390, "height": 844}
 
-QUOTA_MARKERS = (
-    "호출 한도를 모두 썼습니다",
-    "호출 한도를 넘었습니다",
-    "질문 기록을 열 수 없습니다",
-)
+_local_browsers = Path(os.environ.get("LOCALAPPDATA", "")) / "ms-playwright"
+if _local_browsers.is_dir():
+    os.environ["PLAYWRIGHT_BROWSERS_PATH"] = str(_local_browsers)
 
-
-OVERLAY_AND_CURSOR_JS = r"""
+CURSOR_JS = """
 (() => {
-  if (document.getElementById('__demo_style__')) return;
+  if (window.__demoCursorReady) {
+    const existing = document.getElementById('demo-cursor');
+    if (existing) return;
+  }
+  window.__demoCursorReady = true;
   const style = document.createElement('style');
-  style.id = '__demo_style__';
   style.textContent = `
-    #__demo_cursor__ {
+    #demo-cursor {
       position: fixed;
-      top: 0;
-      left: 0;
-      width: 18px;
-      height: 18px;
+      left: 40px;
+      top: 120px;
+      width: 14px;
+      height: 14px;
       border-radius: 50%;
-      background: rgba(31, 77, 62, 0.28);
-      border: 2.5px solid #1F4D3E;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+      border: 2px solid rgba(31, 77, 62, 0.85);
+      background: rgba(31, 77, 62, 0.32);
+      box-shadow: 0 0 0 4px rgba(31, 77, 62, 0.12);
       pointer-events: none;
       z-index: 999999;
       transform: translate(-50%, -50%);
-      transition: left 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-                  top 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-                  transform 0.15s ease;
+      transition: left 0.18s ease, top 0.18s ease, transform 0.12s ease, background 0.12s ease;
     }
-    #__demo_cursor__.clicking {
-      transform: translate(-50%, -50%) scale(0.75);
+    #demo-cursor.is-down {
+      transform: translate(-50%, -50%) scale(0.78);
       background: rgba(31, 77, 62, 0.55);
-    }
-    .__demo_hl__ {
-      outline: 3px solid #1F4D3E !important;
-      outline-offset: 4px !important;
-      box-shadow: 0 0 0 8px rgba(31, 77, 62, 0.16) !important;
-      border-radius: 10px !important;
-      transition: box-shadow 0.25s ease, outline-color 0.25s ease !important;
-    }
-    #__demo_banner__ {
-      position: fixed;
-      top: 18px;
-      left: 50%;
-      transform: translateX(-50%);
-      padding: 10px 22px;
-      border-radius: 999px;
-      background: rgba(20, 32, 28, 0.92);
-      color: #fff;
-      font-family: system-ui, -apple-system, sans-serif;
-      font-size: 15px;
-      font-weight: 600;
-      z-index: 1000000;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.25);
     }
   `;
   document.head.appendChild(style);
-
   const cursor = document.createElement('div');
-  cursor.id = '__demo_cursor__';
-  cursor.style.left = (window.innerWidth / 2) + 'px';
-  cursor.style.top = '180px';
+  cursor.id = 'demo-cursor';
   document.body.appendChild(cursor);
+  const place = (event) => {
+    cursor.style.left = event.clientX + 'px';
+    cursor.style.top = event.clientY + 'px';
+  };
+  window.addEventListener('pointermove', place, true);
+  window.addEventListener('pointerdown', (event) => {
+    place(event);
+    cursor.classList.add('is-down');
+  }, true);
+  window.addEventListener('pointerup', () => cursor.classList.remove('is-down'), true);
 })();
 """
 
 
-def inject_helpers(page):
+def default_base_url():
     try:
-        page.evaluate(OVERLAY_AND_CURSOR_JS)
+        with urllib.request.urlopen(LOCAL_URL, timeout=3) as response:
+            if response.status == 200:
+                return LOCAL_URL
     except Exception:
         pass
-
-
-def show_countdown(page, seconds=0):
-    inject_helpers(page)
-    for sec in range(seconds, 0, -1):
-        print(f"녹화 준비... {sec}초 후 시연을 시작합니다.", flush=True)
-        try:
-            page.evaluate(
-                """(sec) => {
-                  let el = document.getElementById('__demo_banner__');
-                  if (!el) {
-                    el = document.createElement('div');
-                    el.id = '__demo_banner__';
-                    document.body.appendChild(el);
-                  }
-                  el.textContent = `녹화 시작 대기 · ${sec}초 후 자동 시연`;
-                }""",
-                sec,
-            )
-        except Exception:
-            pass
-        time.sleep(1)
-    try:
-        page.evaluate("document.getElementById('__demo_banner__')?.remove()")
-    except Exception:
-        pass
-
-
-def smooth_scroll_to(page, selector, block="center"):
-    try:
-        page.evaluate(
-            """({ selector, block }) => {
-              const el = document.querySelector(selector);
-              if (el) el.scrollIntoView({ behavior: 'smooth', block });
-            }""",
-            {"selector": selector, "block": block},
-        )
-        time.sleep(0.55)
-    except Exception:
-        pass
-
-
-def move_cursor_to(page, locator):
-    try:
-        box = locator.bounding_box(timeout=2500)
-        if not box:
-            return
-        x = box["x"] + box["width"] / 2
-        y = box["y"] + box["height"] / 2
-        page.evaluate(
-            """({ x, y }) => {
-              const c = document.getElementById('__demo_cursor__');
-              if (c) { c.style.left = x + 'px'; c.style.top = y + 'px'; }
-            }""",
-            {"x": x, "y": y},
-        )
-        time.sleep(0.4)
-    except Exception:
-        pass
-
-
-def highlight(page, selector, duration=1.5, index=0):
-    try:
-        page.evaluate(
-            """({ selector, index }) => {
-              document.querySelectorAll('.__demo_hl__').forEach(e => e.classList.remove('__demo_hl__'));
-              const nodes = document.querySelectorAll(selector);
-              const el = nodes[index];
-              if (el) el.classList.add('__demo_hl__');
-            }""",
-            {"selector": selector, "index": index},
-        )
-        time.sleep(duration)
-    except Exception:
-        pass
-
-
-def clear_highlight(page):
-    try:
-        page.evaluate(
-            "document.querySelectorAll('.__demo_hl__').forEach(e => e.classList.remove('__demo_hl__'))"
-        )
-    except Exception:
-        pass
-
-
-def safe_click(page, locator, pause=0.8):
-    try:
-        locator.scroll_into_view_if_needed(timeout=3000)
-        time.sleep(0.2)
-        move_cursor_to(page, locator)
-        page.evaluate(
-            """() => {
-              const c = document.getElementById('__demo_cursor__');
-              if (!c) return;
-              c.classList.add('clicking');
-              setTimeout(() => c.classList.remove('clicking'), 180);
-            }"""
-        )
-        locator.click(timeout=4000)
-        time.sleep(pause)
-    except Exception as e:
-        print(f"  [skip click] {e}", flush=True)
-
-
-def safe_fill(page, locator, value, pause=0.45):
-    try:
-        locator.scroll_into_view_if_needed(timeout=3000)
-        time.sleep(0.15)
-        move_cursor_to(page, locator)
-        locator.click(timeout=3000)
-        locator.fill("")
-        locator.fill(str(value))
-        time.sleep(pause)
-    except Exception as e:
-        print(f"  [skip fill] {e}", flush=True)
-
-
-def set_budget_slider(page, start_val, target_val, steps=10, step_delay=0.06):
-    """React 제어 range input을 부드럽게 이동시키고 상태를 동기화."""
-    try:
-        slider = page.locator("input.budget-slider[type='range']").first
-        move_cursor_to(page, slider)
-        for i in range(1, steps + 1):
-            val = round((start_val + (target_val - start_val) * (i / steps)) / 1000) * 1000
-            page.evaluate(
-                """(val) => {
-                  const el = document.querySelector("input.budget-slider[type='range']");
-                  if (!el) return;
-                  const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
-                  setter.call(el, String(val));
-                  el.dispatchEvent(new Event('input', { bubbles: true }));
-                  el.dispatchEvent(new Event('change', { bubbles: true }));
-                }""",
-                val,
-            )
-            time.sleep(step_delay)
-        slider.fill(str(target_val))
-        time.sleep(0.3)
-    except Exception as e:
-        print(f"  [skip slider] {e}", flush=True)
-
-
-def page_text(page):
-    try:
-        return page.locator("body").inner_text(timeout=2500)
-    except Exception:
-        return ""
-
-
-def is_quota_blocked(page):
-    text = page_text(page)
-    return any(marker in text for marker in QUOTA_MARKERS)
-
-
-def question_page_available(base_url, page=None):
-    """한도 화면이 녹화되지 않도록, 이동 전에 응답만 확인한다."""
-    try:
-        if page is not None:
-            text = page.request.get(f"{base_url}{ROUTE_QUESTION}", timeout=45000).text()
-        else:
-            import urllib.request
-
-            req = urllib.request.Request(
-                f"{base_url}{ROUTE_QUESTION}",
-                headers={"User-Agent": "bonjeon-demo"},
-            )
-            with urllib.request.urlopen(req, timeout=45) as response:
-                text = response.read().decode("utf-8", errors="replace")
-        return not any(marker in text for marker in QUOTA_MARKERS)
-    except Exception as e:
-        print(f"  [skip q-check] {e}", flush=True)
-        return False
+    return DEPLOY_URL
 
 
 def log_step(start_ts, label):
-    elapsed = time.time() - start_ts
-    print(f"[{elapsed:5.1f}s] {label}", flush=True)
+    print(f"[{time.time() - start_ts:5.1f}s] {label}", flush=True)
 
 
-def run_demo(base_url=DEFAULT_BASE_URL, wait_enter=False, countdown_sec=0):
+def hold_until(start_ts, mark):
+    remain = mark - (time.time() - start_ts)
+    if remain > 0:
+        time.sleep(remain)
+
+
+def hide_dev_badge(page):
+    try:
+        page.add_style_tag(
+            content="nextjs-portal,[data-next-badge-root],#__next-build-watcher{display:none!important;}"
+        )
+    except Exception:
+        pass
+
+
+def show_cursor(page):
+    try:
+        page.evaluate(CURSOR_JS)
+    except Exception:
+        pass
+
+
+def move_cursor(page, x, y):
+    page.mouse.move(x, y, steps=22)
+    time.sleep(0.2)
+
+
+def point_at(page, locator):
+    locator.scroll_into_view_if_needed(timeout=5000)
+    time.sleep(0.25)
+    box = locator.bounding_box(timeout=5000)
+    if not box:
+        return None
+    x = box["x"] + box["width"] / 2
+    y = box["y"] + box["height"] / 2
+    move_cursor(page, x, y)
+    time.sleep(0.28)
+    return x, y
+
+
+def smooth_click(page, locator, pause=0.7):
+    point = point_at(page, locator)
+    if not point:
+        locator.click(timeout=5000)
+    else:
+        page.mouse.down()
+        time.sleep(0.08)
+        page.mouse.up()
+    time.sleep(pause)
+
+
+def smooth_scroll(page, selector, block="center"):
+    page.evaluate(
+        """({ selector, block }) => {
+          const el = document.querySelector(selector);
+          if (el) el.scrollIntoView({ behavior: 'smooth', block });
+        }""",
+        {"selector": selector, "block": block},
+    )
+    time.sleep(1.05)
+
+
+def hold_arrow(page, index, seconds):
+    button = page.locator(".controls button.ctrl-move").nth(index)
+    point = point_at(page, button)
+    if not point:
+        return
+    page.mouse.down()
+    time.sleep(seconds)
+    page.mouse.up()
+    time.sleep(0.35)
+
+
+def wait_drop_settled(page, timeout=12):
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        if page.locator(".prize-card").count():
+            return "caught"
+        time.sleep(0.25)
+    return "settled"
+
+
+def draw_until_prize(page, start_ts, deadline):
+    attempt = 0
+    while time.time() < deadline and attempt < 6:
+        if page.locator(".prize-card").count():
+            return True
+        attempt += 1
+        log_step(start_ts, f"집게 내리기 {attempt}회")
+        hold_arrow(page, 1 if attempt % 2 else 0, 0.45)
+        smooth_click(page, page.locator(".ctrl.drop"), pause=0.3)
+        if wait_drop_settled(page, timeout=11) == "caught":
+            return True
+        time.sleep(0.5)
+    return page.locator(".prize-card").count() > 0
+
+
+def wait_prize_details(page):
+    try:
+        page.wait_for_function(
+            """() => {
+              const card = document.querySelector('.prize-card');
+              if (!card) return false;
+              const text = card.innerText || '';
+              return text.includes('출처: GenRank.com')
+                && text.includes('↗')
+                && !text.includes('불러오는 중');
+            }""",
+            timeout=20000,
+        )
+    except Exception:
+        pass
+
+
+def scroll_prize(page, top):
+    page.evaluate(
+        """(top) => {
+          const card = document.querySelector('.prize-card');
+          if (card) card.scrollTo({ top, behavior: 'smooth' });
+        }""",
+        top,
+    )
+    time.sleep(1.1)
+
+
+def choose_brand(page, index, name):
+    select = page.locator(".bonjeon-picks select").nth(index)
+    point_at(page, select)
+    try:
+        select.select_option(label=name)
+    except Exception:
+        pass
+    time.sleep(0.45)
+
+
+def find_ffmpeg():
+    found = shutil.which("ffmpeg")
+    if found:
+        return found
+    extras = [
+        Path(os.environ.get("LOCALAPPDATA", "")) / "Microsoft" / "WinGet" / "Links" / "ffmpeg.exe",
+        Path("C:/ffmpeg/bin/ffmpeg.exe"),
+        Path("C:/Program Files/ffmpeg/bin/ffmpeg.exe"),
+    ]
+    for path in extras:
+        if path.is_file():
+            return str(path)
+    return None
+
+
+def convert_mp4(ffmpeg):
+    if not ffmpeg or not WEBM_PATH.is_file():
+        print("ffmpeg가 없어 mp4 변환은 건너뜁니다.", flush=True)
+        return
+    cmd = [
+        ffmpeg,
+        "-y",
+        "-i",
+        str(WEBM_PATH),
+        "-c:v",
+        "libx264",
+        "-pix_fmt",
+        "yuv420p",
+        "-movflags",
+        "+faststart",
+        str(MP4_PATH),
+    ]
+    subprocess.run(cmd, check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if MP4_PATH.is_file():
+        print(f"영상 저장: {MP4_PATH}", flush=True)
+
+
+def run_demo(base_url, wait_enter=False, countdown_sec=0):
     base_url = base_url.rstrip("/")
-    print("질문 페이지 호출 한도를 미리 확인합니다.", flush=True)
-    q_available = question_page_available(base_url)
-    if not q_available:
-        print("  [quota] /q/cafes-best-general 은 녹화하지 않습니다.", flush=True)
+    VIDEO_DIR.mkdir(parents=True, exist_ok=True)
+
     with sync_playwright() as p:
         browser = p.chromium.launch(
             headless=False,
-            args=[
-                "--window-size=1320,820",
-                "--disable-infobars",
-            ],
+            args=["--disable-infobars", "--window-size=430,920", "--window-position=48,32"],
         )
         context = browser.new_context(
             viewport=VIEWPORT,
-            record_video_dir="videos",
+            device_scale_factor=1,
+            record_video_dir=str(VIDEO_DIR),
             record_video_size=VIEWPORT,
+            locale="ko-KR",
+        )
+        context.add_init_script(
+            """
+            localStorage.setItem('bonjeon-locale', 'ko');
+            localStorage.setItem('ai-claw.muted', '0');
+            """
         )
         page = context.new_page()
         video = page.video
 
-        print(f"페이지 로드 중: {base_url}", flush=True)
-        loaded = False
-        last_error = None
-        for wait_until in ("domcontentloaded", "load"):
+        try:
+            print(f"브라우저 창을 띄웁니다: {base_url}/", flush=True)
+            page.goto(f"{base_url}/", wait_until="domcontentloaded", timeout=45000)
+            page.wait_for_selector("canvas", timeout=30000)
+            hide_dev_badge(page)
+            show_cursor(page)
+            page.bring_to_front()
+            page.wait_for_timeout(800)
+
+            if wait_enter:
+                input("브라우저 창이 떠 있습니다. OBS 녹화를 켠 뒤 [Enter]를 눌러 시연을 시작하세요...")
+            elif countdown_sec:
+                print(f"브라우저 창이 떠 있습니다. OBS 녹화를 켜 주세요. {countdown_sec}초 뒤 시연을 시작합니다.", flush=True)
+                for sec in range(countdown_sec, 0, -1):
+                    print(f"녹화 준비... {sec}초 후 시연을 시작합니다.", flush=True)
+                    time.sleep(1)
+            else:
+                print("브라우저 창이 떠 있습니다. 시연을 시작합니다.", flush=True)
+
+            t0 = time.time()
+
+            log_step(t0, "1. 순위뽑기 진입 · 기기와 출처 정지")
+            page.evaluate("window.scrollTo({ top: 0, behavior: 'smooth' })")
+            move_cursor(page, 196, 250)
+            hold_until(t0, 6.0)
+
+            log_step(t0, "2. 방향키 이동 · 집게 내리기 · 미끄러짐 대기")
+            hold_arrow(page, 1, 1.35)
+            hold_arrow(page, 0, 0.55)
+            smooth_click(page, page.locator(".ctrl.drop"), pause=0.2)
+            outcome = wait_drop_settled(page, timeout=12)
+            time.sleep(1.6)
+            if outcome != "caught" and time.time() - t0 < 14.5:
+                smooth_click(page, page.locator(".ctrl.drop"), pause=0.2)
+                wait_drop_settled(page, timeout=8)
+                time.sleep(0.8)
+            if page.locator(".prize-card").count():
+                time.sleep(1.2)
+                close_btn = page.locator(".prize-card .modal-x").first
+                if close_btn.count():
+                    smooth_click(page, close_btn, pause=0.4)
+            hold_until(t0, 20.0)
+
+            log_step(t0, "3. 카테고리 변경 · 기계 톡 치기 · 캡슐 뽑기")
+            before = page.locator(".cat-display span").inner_text()
+            smooth_click(page, page.locator(".mini-key", has_text="랜덤"), pause=0.4)
             try:
-                page.goto(base_url, wait_until=wait_until, timeout=30000)
-                loaded = True
-                break
-            except Exception as e:
-                last_error = e
-                print(f"  [retry load {wait_until}] {e}", flush=True)
-        if not loaded:
-            raise last_error
-        page.wait_for_selector(".hero-block, .ops-block, h1", timeout=15000)
-        try:
-            leftover = page.evaluate(
-                "() => { try { const v = localStorage.getItem('bonjeon-locale'); localStorage.removeItem('bonjeon-locale'); return v; } catch (e) { return null; } }"
-            )
-            if leftover and leftover != "ko":
-                page.reload(wait_until="domcontentloaded", timeout=30000)
-                page.wait_for_selector(".hero-block, .ops-block, h1", timeout=15000)
-        except Exception:
-            pass
-        time.sleep(0.7)
-        inject_helpers(page)
+                page.wait_for_function(
+                    """(prev) => {
+                      const label = document.querySelector('.cat-display span');
+                      return Boolean(document.querySelector('canvas')) && label && label.textContent !== prev;
+                    }""",
+                    arg=before,
+                    timeout=20000,
+                )
+            except Exception:
+                page.wait_for_selector("canvas", timeout=15000)
+            hide_dev_badge(page)
+            show_cursor(page)
+            time.sleep(1.2)
+            smooth_click(page, page.locator(".ctrl.nudge"), pause=1.1)
+            caught = draw_until_prize(page, t0, min(time.time() + 12, t0 + 34))
+            if not caught:
+                raise RuntimeError("결과 카드가 열리지 않았습니다.")
+            hold_until(t0, 30.0)
 
-        if wait_enter:
-            input("화면 녹화를 시작한 뒤 [Enter]를 눌러 시연을 시작하세요...")
-        else:
-            show_countdown(page, countdown_sec)
-
-        t0 = time.time()
-
-        # Scene 1: 메인 진입 (한국어 기본 화면)
-        log_step(t0, "Scene 1: 메인 진입 · 한국어 기본 화면")
-        page.evaluate("window.scrollTo({ top: 0, behavior: 'smooth' })")
-        highlight(page, ".site-header", duration=0.8)
-        highlight(page, ".lang-btn", duration=0.8)
-        highlight(page, ".edition-line", duration=0.9)
-        highlight(page, ".hero-block", duration=1.8)
-        clear_highlight(page)
-        time.sleep(0.4)
-
-        # Scene 2: 예산 슬라이더 + 정렬 탭 + 나머지 N곳 펼치기/접기
-        log_step(t0, "Scene 2: 예산 슬라이더 · 정렬 탭 · 펼치기/접기")
-        smooth_scroll_to(page, "section.input-card", block="center")
-        highlight(page, ".budget-num", duration=0.6)
-        set_budget_slider(page, 10000, 5000, steps=5, step_delay=0.07)
-        highlight(page, ".budget-open", duration=1.1)
-        set_budget_slider(page, 5000, 10000, steps=5, step_delay=0.06)
-        time.sleep(0.4)
-        set_budget_slider(page, 10000, 20000, steps=6, step_delay=0.06)
-        highlight(page, ".budget-result-head", duration=1.0)
-
-        for label in ("본전 빠른 순", "초기 비용 낮은 순", "폐점률 낮은 순"):
-            sort_btn = page.locator(".budget-sort button.segment-item", has_text=label).first
-            if sort_btn.count() == 0:
-                sort_btn = page.get_by_role("button", name=label).first
-            safe_click(page, sort_btn, pause=0.7)
-            highlight(page, ".budget-brand-list", duration=0.55)
-
-        more_btn = page.locator("button.budget-more").first
-        if more_btn.count() > 0:
-            safe_click(page, more_btn, pause=1.1)
-            highlight(page, ".budget-brand-list", duration=1.1)
-            collapse_btn = page.locator("button.budget-more").first
-            safe_click(page, collapse_btn, pause=0.7)
-        clear_highlight(page)
-
-        # Scene 2b: 배달 병행·전문 → 본전 기간 변화 → 홀 중심 복귀
-        log_step(t0, "Scene 2b: 배달 병행·전문 전환 · 본전 기간 변화 · 홀 중심 복귀")
-        delivery_btn = page.get_by_role("button", name="배달 병행·전문").first
-        hall_btn = page.get_by_role("button", name="홀 중심").first
-        smooth_scroll_to(page, ".ops-block", block="center")
-        highlight(page, "section.verdict-card .metric-block", duration=1.0, index=0)
-        safe_click(page, delivery_btn, pause=0.8)
-        highlight(page, ".delivery-panel", duration=0.8)
-        share_70 = page.locator(".delivery-panel .segment-3").nth(0).locator("button.segment-item", has_text="70%").first
-        rate_20 = page.locator(".delivery-panel .segment-3").nth(1).locator("button.segment-item", has_text="20%").first
-        safe_click(page, share_70, pause=0.55)
-        highlight(page, ".delivery-panel .segment-3", duration=0.7, index=0)
-        safe_click(page, rate_20, pause=0.55)
-        highlight(page, ".delivery-panel .segment-3", duration=0.7, index=1)
-        smooth_scroll_to(page, ".segment-4", block="center")
-        margin_25 = page.locator(".segment-4 button.segment-item", has_text="25%").first
-        safe_click(page, margin_25, pause=0.55)
-        highlight(page, ".segment-4", duration=0.9)
-        smooth_scroll_to(page, "section.verdict-card .metric-block", block="center")
-        highlight(page, "section.verdict-card .metric-block", duration=1.8, index=0)
-        try:
-            summary = page.locator("details.guide-details > summary").first
-            safe_click(page, summary, pause=0.4)
-            highlight(page, "details.guide-details .inset-pad", duration=1.3)
-            safe_click(page, summary, pause=0.25)
-        except Exception:
-            pass
-        smooth_scroll_to(page, ".ops-block", block="center")
-        safe_click(page, hall_btn, pause=0.8)
-        highlight(page, "section.verdict-card .metric-block", duration=1.2, index=0)
-        clear_highlight(page)
-
-        # Scene 3: 맘스터치 vs 버거킹 비교 + 예산 초과 대안 안내
-        log_step(t0, "Scene 3: 후보 브랜드 2곳 비교 및 예산 초과 대안 안내")
-        vs_chip = page.locator("button.chip", has_text="맘스터치 vs 버거킹").first
-        safe_click(page, vs_chip, pause=1.0)
-
-        smooth_scroll_to(page, "section.verdict-card", block="start")
-        highlight(page, "h2.verdict-line", duration=1.3)
-        highlight(page, "section.verdict-card .metric-block", duration=1.3, index=0)
-        smooth_scroll_to(page, ".budget-gap", block="center")
-        highlight(page, "section.verdict-card .metric-block", duration=1.3, index=1)
-        highlight(page, ".budget-gap", duration=1.5, index=0)
-        highlight(page, "section.verdict-card .metric-block", duration=1.1, index=2)
-        clear_highlight(page)
-
-        # Scene 3b: 상권 조건 직접 입력 → 반영 확인 → 초기화
-        log_step(t0, "Scene 3b: 상권 조건 직접 입력 · 반영 · 초기화")
-        trade_toggle = page.locator("button.trade-toggle").first
-        smooth_scroll_to(page, "button.trade-toggle", block="center")
-        highlight(page, ".trade-note", duration=0.7)
-        safe_click(page, trade_toggle, pause=0.7)
-
-        extra_input = page.get_by_label("보증금 + 권리금 (추가 초기 비용)")
-        rent_input = page.get_by_label("월세 · 관리비 (월 고정비)")
-        labor_input = page.get_by_label("월 인건비 (월 고정비)")
-        safe_fill(page, extra_input, 2000, pause=0.45)
-        safe_fill(page, rent_input, 250, pause=0.4)
-        safe_fill(page, labor_input, 300, pause=0.5)
-
-        smooth_scroll_to(page, "section.verdict-card", block="start")
-        highlight(page, ".trade-applied", duration=1.3)
-        highlight(page, "section.verdict-card .metric-block", duration=1.4, index=0)
-        smooth_scroll_to(page, "section.verdict-card .metric-block", block="center")
-        highlight(page, "section.verdict-card .metric-block", duration=1.2, index=1)
-        if page.locator(".budget-gap").count() > 0:
-            highlight(page, ".budget-gap", duration=1.3, index=0)
-
-        try:
-            summary = page.locator("details.guide-details > summary").first
-            safe_click(page, summary, pause=0.45)
-            highlight(page, "details.guide-details .inset-pad", duration=1.6)
-            safe_click(page, summary, pause=0.3)
-        except Exception:
-            pass
-        clear_highlight(page)
-
-        reset_btn = page.locator("button.trade-reset").first
-        smooth_scroll_to(page, "button.trade-reset", block="center")
-        safe_click(page, reset_btn, pause=1.0)
-
-        # Scene 4: 계산 근거 펼침 + 본사 상담 질문지 5개 (복사·인쇄)
-        log_step(t0, "Scene 4: 계산 근거 및 본사 상담 질문지 5개")
-        try:
-            summary = page.locator("details.guide-details > summary").first
-            safe_click(page, summary, pause=1.2)
-            safe_click(page, summary, pause=0.3)
-        except Exception:
-            pass
-
-        smooth_scroll_to(page, "section.print-pack", block="start")
-        highlight(page, "section.print-pack .question-list", duration=1.2)
-        try:
+            log_step(t0, "4. 결과 카드 · AI 보기 · 출처")
+            wait_prize_details(page)
+            scroll_prize(page, 0)
+            time.sleep(1.0)
+            summary = page.locator(".prize-card .ai-names summary").first
+            if summary.count():
+                smooth_click(page, summary, pause=1.2)
+            scroll_prize(page, 180)
+            time.sleep(1.1)
+            scroll_prize(page, 420)
+            time.sleep(1.2)
             page.evaluate(
                 """() => {
-                  const item = document.querySelectorAll('section.print-pack .question-list li')[1];
-                  if (item) item.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                  const card = document.querySelector('.prize-card');
+                  const source = card && [...card.querySelectorAll('p')].find((el) => (el.textContent || '').includes('출처: GenRank.com'));
+                  if (source) source.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
                 }"""
             )
-            time.sleep(0.55)
-        except Exception:
-            pass
-        highlight(page, "section.print-pack .question-list li", duration=1.8, index=1)
-        highlight(page, "section.print-pack .stack-actions", duration=1.1)
+            time.sleep(2.2)
+            hold_until(t0, 44.0)
 
-        copy_btn = page.locator("section.print-pack button", has_text="질문지 복사").first
-        safe_click(page, copy_btn, pause=1.1)
-        clear_highlight(page)
+            log_step(t0, "5. 내 도감 확인")
+            close_btn = page.locator(".prize-card .modal-x").first
+            if close_btn.count():
+                smooth_click(page, close_btn, pause=0.45)
+            smooth_click(page, page.locator(".ctrl-sub", has_text="내 도감"), pause=0.4)
+            page.wait_for_selector(".guide-card", timeout=8000)
+            time.sleep(2.4)
+            dex_close = page.locator(".guide-card .modal-x").first
+            if dex_close.count():
+                smooth_click(page, dex_close, pause=0.4)
+            hold_until(t0, 50.0)
 
-        # Scene 4b: 헤더 지구본 → English 잠깐 전환 → 한국어 복귀
-        log_step(t0, "Scene 4b: 지구본으로 English 전환 후 한국어 복귀")
-        page.evaluate("window.scrollTo({ top: 0, behavior: 'smooth' })")
-        time.sleep(0.6)
-        lang_btn = page.locator("button.lang-btn").first
-        safe_click(page, lang_btn, pause=0.7)
-        highlight(page, ".lang-menu", duration=1.0)
-        english_opt = page.locator("button.lang-option", has_text="English").first
-        safe_click(page, english_opt, pause=1.0)
-        highlight(page, ".hero-block", duration=1.4)
-        highlight(page, ".budget-num", duration=0.9)
-        safe_click(page, lang_btn, pause=0.6)
-        highlight(page, ".lang-menu", duration=0.7)
-        korean_opt = page.locator("button.lang-option", has_text="한국어").first
-        safe_click(page, korean_opt, pause=1.0)
-        highlight(page, ".hero-block", duration=1.2)
-        clear_highlight(page)
+            log_step(t0, "6. 창업 본전 · 폐점과 양도양수 · 관심과 유지력")
+            page.evaluate("window.scrollTo({ top: 0, behavior: 'smooth' })")
+            time.sleep(0.5)
+            smooth_click(page, page.locator('.booth-switch a[href="/bonjeon"]'), pause=0.3)
+            page.wait_for_selector(".bonjeon-alert", timeout=30000)
+            hide_dev_badge(page)
+            show_cursor(page)
+            choose_brand(page, 0, "컴포즈커피")
+            choose_brand(page, 1, "메가커피")
+            smooth_scroll(page, ".bonjeon-alert", "start")
+            time.sleep(2.4)
+            smooth_scroll(page, ".bonjeon-compare", "start")
+            time.sleep(2.0)
+            arrows = page.locator(".bonjeon-compare .gr-out")
+            if arrows.count():
+                point_at(page, arrows.first)
+                time.sleep(1.1)
+            hold_until(t0, 66.0)
 
-        # Scene 5: 개별 URL 대표 페이지 이동
-        routes = [
-            (ROUTE_CATEGORY, "Scene 5-1: 업종 허브 (/category/places-cafes)", 3.8),
-            (ROUTE_BRAND, "Scene 5-2: 브랜드 상세 (/brand/메가커피)", 3.8),
-        ]
+            log_step(t0, "7. 마진 버튼 · 본전 개월 · 인용 출처")
+            smooth_scroll(page, ".bonjeon-controls", "center")
+            for label in ("10%", "15%", "20%"):
+                smooth_click(page, page.locator(".margin-btn", has_text=label).first, pause=1.15)
+            time.sleep(0.5)
+            smooth_scroll(page, ".bonjeon-sources", "start")
+            time.sleep(1.8)
+            hold_until(t0, 76.0)
 
-        for path, label, stay in routes:
-            log_step(t0, label)
-            try:
-                page.goto(f"{base_url}{path}", wait_until="domcontentloaded", timeout=15000)
-                time.sleep(0.7)
-                inject_helpers(page)
-                highlight(page, ".hero-block", duration=1.1)
-                page.evaluate("window.scrollTo({ top: 360, behavior: 'smooth' })")
-                time.sleep(max(0.9, stay - 2.0))
-                clear_highlight(page)
-            except Exception as e:
-                print(f"  [skip route {path}] {e}", flush=True)
+            log_step(t0, "8. 안내 · 문의 · 마무리 정지")
+            page.evaluate("window.scrollTo({ top: 0, behavior: 'smooth' })")
+            time.sleep(0.7)
+            smooth_click(page, page.locator(".guide-btn"), pause=0.4)
+            page.wait_for_selector(".guide-modal", timeout=8000)
+            time.sleep(2.2)
+            hold_until(t0, 80.0)
+            elapsed = time.time() - t0
+            if elapsed < 76:
+                time.sleep(76 - elapsed)
+            log_step(t0, f"시연 완료 ({time.time() - t0:.1f}s)")
+        finally:
+            context.close()
+            browser.close()
 
-        if q_available and question_page_available(base_url, page):
-            log_step(t0, "Scene 5-3: 질문별 대조 (/q/cafes-best-general)")
-            try:
-                page.goto(f"{base_url}{ROUTE_QUESTION}", wait_until="domcontentloaded", timeout=15000)
-                time.sleep(0.7)
-                inject_helpers(page)
-                if is_quota_blocked(page):
-                    print("  [quota] 호출 한도 화면이 확인되어 녹화를 건너뜁니다.", flush=True)
-                    page.goto(f"{base_url}{ROUTE_BRAND}", wait_until="domcontentloaded", timeout=15000)
-                else:
-                    highlight(page, ".hero-block", duration=1.1)
-                    page.evaluate("window.scrollTo({ top: 360, behavior: 'smooth' })")
-                    time.sleep(1.6)
-                    clear_highlight(page)
-            except Exception as e:
-                print(f"  [skip route {ROUTE_QUESTION}] {e}", flush=True)
+        raw_path = Path(video.path()) if video else None
+        if raw_path and raw_path.is_file():
+            if WEBM_PATH.exists() and WEBM_PATH != raw_path:
+                WEBM_PATH.unlink()
+            raw_path.replace(WEBM_PATH)
+            print(f"영상 저장: {WEBM_PATH}", flush=True)
         else:
-            log_step(t0, "Scene 5-3: 질문별 대조 건너뜀 (호출 한도)")
-            print("  [quota] 호출 한도 화면이 예상되어 /q 장면을 녹화하지 않습니다.", flush=True)
+            print("녹화 파일을 찾지 못했습니다.", flush=True)
 
-        log_step(t0, "시연 완료! 녹화를 종료하세요.")
-        time.sleep(1.0)
-        context.close()
-        if video:
-            print(f"영상 저장: {video.path()}", flush=True)
-        browser.close()
+    convert_mp4(find_ffmpeg())
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="창업 본전 Playwright 자동 시연 매크로")
-    parser.add_argument("--url", default=DEFAULT_BASE_URL, help="시연할 사이트 주소 (기본: https://bonjeon-pi.vercel.app)")
+    parser = argparse.ArgumentParser(description="랭크빌리지 순위뽑기·창업 본전 풀 데모 녹화")
+    parser.add_argument("--url", default=default_base_url(), help="시연할 사이트 주소 (로컬이 켜져 있으면 localhost:3000)")
     parser.add_argument("--enter", action="store_true", help="카운트다운 대신 Enter 키로 시작")
-    parser.add_argument("--countdown", type=int, default=0, help="시작 전 대기 초 (기본 0초)")
+    parser.add_argument("--countdown", type=int, default=0, help="창을 띄운 뒤 시연 시작 전 대기 초 (기본 0초)")
     args = parser.parse_args()
     try:
         run_demo(base_url=args.url, wait_enter=args.enter, countdown_sec=args.countdown)

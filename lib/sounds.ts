@@ -4,6 +4,8 @@ let motor: { osc: OscillatorNode; amp: GainNode } | null = null;
 let lastHitAt = 0;
 let hitQuietUntil = 0;
 
+type AudioContextCtor = typeof AudioContext;
+
 function nowMs() {
   return typeof performance === "undefined" ? Date.now() : performance.now();
 }
@@ -12,10 +14,29 @@ export function silenceHits(ms = 1200) {
   hitQuietUntil = Math.max(hitQuietUntil, nowMs() + ms);
 }
 
+function audioContextCtor(): AudioContextCtor | null {
+  if (typeof window === "undefined") return null;
+  return window.AudioContext || (window as Window & { webkitAudioContext?: AudioContextCtor }).webkitAudioContext || null;
+}
+
+function playSilentFrame(ac: AudioContext) {
+  const buffer = ac.createBuffer(1, 1, ac.sampleRate);
+  const source = ac.createBufferSource();
+  source.buffer = buffer;
+  source.connect(ac.destination);
+  source.start(0);
+}
+
+function resumeIfNeeded(ac: AudioContext) {
+  if (ac.state === "suspended" || ac.state === "interrupted") void ac.resume();
+}
+
 function audio(): AudioContext | null {
   if (typeof window === "undefined") return null;
-  if (!ctx) ctx = new AudioContext();
-  if (ctx.state === "suspended") void ctx.resume();
+  const Ctor = audioContextCtor();
+  if (!Ctor) return null;
+  if (!ctx) ctx = new Ctor();
+  resumeIfNeeded(ctx);
   return ctx;
 }
 
@@ -67,7 +88,26 @@ function noiseBurst(duration: number, gain: number, highpass = 400) {
 }
 
 export function unlockAudio() {
-  audio();
+  const ac = audio();
+  if (!ac) return;
+  resumeIfNeeded(ac);
+  playSilentFrame(ac);
+}
+
+export function playToggleClick() {
+  const ac = audio();
+  if (!ac) return;
+  resumeIfNeeded(ac);
+  const osc = ac.createOscillator();
+  const amp = ac.createGain();
+  osc.type = "square";
+  osc.frequency.value = 980;
+  amp.gain.setValueAtTime(0.035, ac.currentTime);
+  osc.connect(amp);
+  amp.connect(ac.destination);
+  osc.start(ac.currentTime);
+  amp.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.045);
+  osc.stop(ac.currentTime + 0.06);
 }
 
 export function setMotor(on: boolean) {

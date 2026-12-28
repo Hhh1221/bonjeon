@@ -24,10 +24,9 @@ import {
   wakeBodies,
   VIEW_H,
   VIEW_W,
-  syncViewHeight,
   type Body,
 } from "@/lib/physics";
-import { isMuted, playChute, playClose, playCoin, playHit, playSlip, playTap, playWin, setMotor, setMuted, silenceHits, unlockAudio } from "@/lib/sounds";
+import { isMuted, playChute, playClose, playCoin, playHit, playSlip, playTap, playToggleClick, playWin, setMotor, setMuted, silenceHits, unlockAudio } from "@/lib/sounds";
 import { useModalPresence } from "@/components/modalPresence";
 import { brandPath, GENRANK_LINK, genrankBrandUrl, machinePath, naverSearchUrl } from "@/lib/urls";
 
@@ -272,14 +271,15 @@ export function ClawMachine({
     const fitCanvas = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 3);
       const rect = canvas.getBoundingClientRect();
-      const width = Math.max(1, Math.round(rect.width * dpr));
-      const height = Math.max(1, Math.round(rect.height * dpr));
+      const cssW = Math.max(1, rect.width);
+      const cssH = cssW * (VIEW_H / VIEW_W);
+      const width = Math.max(1, Math.round(cssW * dpr));
+      const height = Math.max(1, Math.round(cssH * dpr));
       if (canvas.width !== width || canvas.height !== height) {
         canvas.width = width;
         canvas.height = height;
       }
       const scale = width / VIEW_W;
-      syncViewHeight(height / scale);
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
     };
     fitCanvas();
@@ -293,11 +293,14 @@ export function ClawMachine({
     const step = () => {
       if (cancelled || !fontsReady) return;
       frame += 1;
+      if (phase.current !== "idle") moveDir.current = 0;
       const moving = Boolean(moveDir.current && phase.current === "idle");
       setMotor(moving && !isMuted());
       if (moving) {
-        clawX.current = Math.max(36, Math.min(VIEW_W - 36, clawX.current + moveDir.current * 3.2));
+        const nextX = clawX.current + moveDir.current * 3.2;
+        clawX.current = Math.max(36, Math.min(VIEW_W - 36, nextX));
         wheel.current += moveDir.current * 0.35;
+        if (clawX.current <= 36 || clawX.current >= VIEW_W - 36) moveDir.current = 0;
       }
       const accel = clawX.current - prevClawX.current;
       prevClawX.current = clawX.current;
@@ -525,11 +528,26 @@ export function ClawMachine({
     const up = (event: KeyboardEvent) => {
       if (["ArrowLeft", "ArrowRight", "a", "A", "d", "D"].includes(event.key)) moveDir.current = 0;
     };
+    const stopMove = () => {
+      moveDir.current = 0;
+    };
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
+    window.addEventListener("pointerup", stopMove);
+    window.addEventListener("pointercancel", stopMove);
+    window.addEventListener("touchend", stopMove);
+    window.addEventListener("touchcancel", stopMove);
+    window.addEventListener("blur", stopMove);
+    document.addEventListener("visibilitychange", stopMove);
     return () => {
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
+      window.removeEventListener("pointerup", stopMove);
+      window.removeEventListener("pointercancel", stopMove);
+      window.removeEventListener("touchend", stopMove);
+      window.removeEventListener("touchcancel", stopMove);
+      window.removeEventListener("blur", stopMove);
+      document.removeEventListener("visibilitychange", stopMove);
     };
   });
 
@@ -553,8 +571,32 @@ export function ClawMachine({
     playCoin();
   }
 
+  function stopClawMove() {
+    moveDir.current = 0;
+  }
+
+  function startClawMove(dir: -1 | 1, event: React.PointerEvent<HTMLButtonElement>) {
+    event.preventDefault();
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      /* iOS can reject capture after the pointer is already gone */
+    }
+    arm();
+    if (phase.current !== "idle") {
+      moveDir.current = 0;
+      return;
+    }
+    moveDir.current = dir;
+  }
+
+  function blockNativePress(event: React.MouseEvent<HTMLButtonElement> | React.PointerEvent<HTMLButtonElement>) {
+    event.preventDefault();
+  }
+
   function dropClaw() {
     arm();
+    moveDir.current = 0;
     if (phase.current !== "idle" || caught) return;
     markMotion();
     phase.current = "drop";
@@ -588,6 +630,8 @@ export function ClawMachine({
   }
 
   function toggleMute() {
+    unlockAudio();
+    playToggleClick();
     const next = !isMuted();
     setMuted(next);
     setMutedState(next);
@@ -624,7 +668,13 @@ export function ClawMachine({
 
   return (
     <div className="arcade">
-      <div className="cabinet" ref={cabinetRef}>
+      <div
+        className="cabinet"
+        ref={cabinetRef}
+        onPointerDown={unlockAudio}
+        onTouchStart={unlockAudio}
+        onClick={unlockAudio}
+      >
         <div className="lightbox">
           <p className="machine-title">{t("boothMachine")}</p>
           <p className="edition-stamp">
@@ -662,7 +712,13 @@ export function ClawMachine({
         </div>
         {staleAt ? <p className="stale-line">{t("staleMachine")}</p> : null}
         <div className="glass">
-          <canvas ref={canvasRef} width={VIEW_W} height={VIEW_H} />
+          <canvas
+            ref={canvasRef}
+            className="machine-canvas"
+            width={VIEW_W}
+            height={VIEW_H}
+            style={{ aspectRatio: `${VIEW_W} / ${VIEW_H}` }}
+          />
           {machineBusy ? (
             <div className="glass-loading" role="status" aria-live="polite">
               <span>{t("switching")}</span>
@@ -676,40 +732,55 @@ export function ClawMachine({
         </div>
         <div className="controls">
           <button
-            className="ctrl"
+            className="ctrl ctrl-touch ctrl-move"
             type="button"
-            onPointerDown={() => {
-              arm();
-              moveDir.current = -1;
-            }}
-            onPointerUp={() => {
-              moveDir.current = 0;
-            }}
-            onPointerLeave={() => {
-              moveDir.current = 0;
-            }}
+            aria-label={t("moveLeft")}
+            onContextMenu={blockNativePress}
+            onPointerDown={(event) => startClawMove(-1, event)}
+            onPointerUp={stopClawMove}
+            onPointerCancel={stopClawMove}
+            onLostPointerCapture={stopClawMove}
+            onPointerLeave={stopClawMove}
+            onTouchEnd={stopClawMove}
+            onTouchCancel={stopClawMove}
           >
-            ◀
+            <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" focusable="false">
+              <path d="M11.4 3.4 5.8 9l5.6 5.6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
           </button>
           <button
-            className="ctrl"
+            className="ctrl ctrl-touch ctrl-move"
             type="button"
-            onPointerDown={() => {
-              arm();
-              moveDir.current = 1;
-            }}
-            onPointerUp={() => {
-              moveDir.current = 0;
-            }}
+            aria-label={t("moveRight")}
+            onContextMenu={blockNativePress}
+            onPointerDown={(event) => startClawMove(1, event)}
+            onPointerUp={stopClawMove}
+            onPointerCancel={stopClawMove}
+            onLostPointerCapture={stopClawMove}
+            onPointerLeave={stopClawMove}
+            onTouchEnd={stopClawMove}
+            onTouchCancel={stopClawMove}
           >
-            ▶
+            <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" focusable="false">
+              <path d="M6.6 3.4 12.2 9l-5.6 5.6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
           </button>
-          <button className="ctrl drop" type="button" onClick={dropClaw}>
+          <button
+            className="ctrl drop ctrl-touch"
+            type="button"
+            onContextMenu={blockNativePress}
+            onPointerDown={unlockAudio}
+            onTouchStart={unlockAudio}
+            onClick={dropClaw}
+          >
             {t("drop")}
           </button>
           <button
-            className="ctrl nudge"
+            className="ctrl nudge ctrl-touch"
             type="button"
+            onContextMenu={blockNativePress}
+            onPointerDown={unlockAudio}
+            onTouchStart={unlockAudio}
             onClick={() => {
               if (Date.now() < coolUntil.current) return;
               playTap();
@@ -727,7 +798,13 @@ export function ClawMachine({
           <button className="ctrl ctrl-sub" type="button" onClick={() => setDexOpen(true)}>
             {t("dex")} ({machineDex.length}/{dexGoal})
           </button>
-          <button className="ctrl ctrl-sub" type="button" onClick={toggleMute}>
+          <button
+            className="ctrl ctrl-sub"
+            type="button"
+            onPointerDown={unlockAudio}
+            onTouchStart={unlockAudio}
+            onClick={toggleMute}
+          >
             {muted ? t("soundOff") : t("soundOn")}
           </button>
         </div>

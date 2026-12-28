@@ -68,7 +68,7 @@ export function naverSearchUrl(name: string): string {
 }
 
 export function bonjeonUrl(): string {
-  return "https://bonjeon-pi.vercel.app/";
+  return "https://rank-village.vercel.app/";
 }
 
 export function kakaoOpenChatUrl(): string {

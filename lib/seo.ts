@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { siteUrl } from "./urls";
+
+const SITE_URL = "https://rank-village.vercel.app";
 
 export function pageMetadata(input: {
   title: string;
@@ -7,7 +8,7 @@ export function pageMetadata(input: {
   path: string;
   imagePath: string;
 }): Metadata {
-  const base = siteUrl();
+  const base = SITE_URL;
   const url = `${base}${input.path === "/" ? "" : input.path}`;
   const image = `${base}${input.imagePath}`;
   return {
@@ -20,7 +21,7 @@ export function pageMetadata(input: {
       url: url || base,
       locale: "ko_KR",
       type: "website",
-      siteName: "순위뽑기",
+      siteName: "랭크빌리지",
       images: [{ url: image, width: 1200, height: 630, alt: input.title }],
     },
     twitter: {

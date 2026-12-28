@@ -6,9 +6,9 @@ import { pageMetadata } from "@/lib/seo";
 export const revalidate = 3600;
 
 export const metadata: Metadata = pageMetadata({
-  title: "순위뽑기 — AI가 많이 부를수록 무거워서 미끄러집니다",
+  title: "랭크빌리지 · 순위뽑기",
   description:
-    "GenRank.com 카페 언급 기록으로 움직이는 레트로 인형뽑기. 인기 브랜드는 무거워 미끄러지고 작은 인형이 희귀템입니다. 출처: GenRank.com",
+    "GenRank.com 카페 언급 기록으로 움직이는 순위뽑기입니다. AI 언급이 많을수록 캡슐이 무거워지고, 작은 캡슐이 희귀템입니다. 출처: GenRank.com",
   path: "/",
   imagePath: "/opengraph-image",
 });
