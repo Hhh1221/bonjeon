@@ -2,14 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { RetryButton } from "@/components/RetryButton";
 import { formatEditionKo } from "@/lib/dates";
-import { getEntityOverview } from "@/lib/genrank";
+import { isCategoryKey } from "@/lib/categories";
+import { getEntityOverview, getGraph } from "@/lib/genrank";
+import { partnersFromGraph } from "@/lib/machine";
 import { pageMetadata } from "@/lib/seo";
 import { GenrankOut } from "@/components/GenrankOut";
 import { brandPath, GENRANK_LINK, genrankBrandUrl, genrankCategoryUrl, genrankQuestionUrl, naverSearchUrl } from "@/lib/urls";
 
 export const revalidate = 3600;
 
-type Props = { params: Promise<{ id: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ category?: string | string[] }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
@@ -23,8 +25,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   });
 }
 
-export default async function BrandPage({ params }: Props) {
+export default async function BrandPage({ params, searchParams }: Props) {
   const { id } = await params;
+  const query = await searchParams;
   const overview = await getEntityOverview(id);
   if (!overview.ok) {
     return (
@@ -37,6 +40,13 @@ export default async function BrandPage({ params }: Props) {
   }
   const entity = overview.data.entity;
   const week = overview.data.meta.week_start;
+  const requested = Array.isArray(query.category) ? query.category[0] : query.category;
+  const categoryKey =
+    requested && isCategoryKey(requested)
+      ? requested
+      : overview.data.categories.find((item) => isCategoryKey(item.key))?.key || "";
+  const graph = categoryKey ? await getGraph(categoryKey) : null;
+  const partners = graph?.ok ? partnersFromGraph(graph.data, entity.id, 4) : [];
   return (
     <main className="plain-page">
       <p>순위뽑기</p>
@@ -57,13 +67,13 @@ export default async function BrandPage({ params }: Props) {
         ))}
       </ul>
       <p>
-        동시 언급:{" "}
-        {overview.data.co_mentions.length
-          ? overview.data.co_mentions.slice(0, 4).map((item, index) => (
+        함께 언급된 곳:{" "}
+        {partners.length
+          ? partners.map((item, index) => (
               <span key={item.id}>
                 {index ? ", " : ""}
                 {item.name} {item.answers}
-                <GenrankOut href={genrankBrandUrl(item.slug || item.id)} label={`${item.name} GenRank.com 페이지`} />
+                <GenrankOut href={item.genrankUrl} label={`${item.name} GenRank.com 페이지`} />
               </span>
             ))
           : "기록 없음"}

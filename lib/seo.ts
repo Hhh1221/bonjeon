@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-
-const SITE_URL = "https://rank-village.vercel.app";
+import { SITE_URL } from "./urls";
 
 export function pageMetadata(input: {
   title: string;

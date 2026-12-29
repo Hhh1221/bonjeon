@@ -90,6 +90,7 @@ export function ClawMachine({
   genrankWeekUrl,
   staleAt,
   catalog,
+  initialDetails = null,
 }: {
   categoryKey: string;
   categoryTab: string;
@@ -101,6 +102,7 @@ export function ClawMachine({
   genrankWeekUrl: string;
   staleAt?: string;
   catalog: CatalogCategory[];
+  initialDetails?: CapsuleDetailPayload | null;
 }) {
   const router = useRouter();
   const { locale, t } = useLocale();
@@ -111,8 +113,9 @@ export function ClawMachine({
   const shownCategory = localizedCategoryName(locale, categoryKey, categoryName);
   const [isPending, startTransition] = useTransition();
   const [switching, setSwitching] = useState(false);
-  const [details, setDetails] = useState<CapsuleDetailPayload | null>(null);
-  const [detailState, setDetailState] = useState<"idle" | "loading" | "ready" | "error">("idle");
+  const [switchTimedOut, setSwitchTimedOut] = useState(false);
+  const [details, setDetails] = useState<CapsuleDetailPayload | null>(initialDetails);
+  const [detailState, setDetailState] = useState<"idle" | "loading" | "ready" | "error">(initialDetails ? "ready" : "idle");
   const detailRequest = useRef(0);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const bodiesRef = useRef<Body[]>(spawnBodies(dolls));
@@ -123,7 +126,10 @@ export function ClawMachine({
   const held = useRef<Body | null>(null);
   const dropped = useRef<Body | null>(null);
   const slipRolled = useRef(false);
+  const carryRolled = useRef(false);
   const missStreak = useRef(0);
+  const switchTimer = useRef(0);
+  const pendingKey = useRef("");
   const pityTimer = useRef(0);
   const moveDir = useRef(0);
   const bubble = useRef("");
@@ -173,19 +179,23 @@ export function ClawMachine({
     silenceHits(1200);
     setCaught(null);
     setSwitching(false);
-    setDetails(null);
-    setDetailState("idle");
-    detailsRef.current = null;
-    detailStateRef.current = "idle";
+    setSwitchTimedOut(false);
+    window.clearTimeout(switchTimer.current);
+    setDetails(initialDetails);
+    setDetailState(initialDetails ? "ready" : "idle");
     detailRequest.current += 1;
-  }, [dolls, categoryKey, weekStart]);
+  }, [dolls, categoryKey, weekStart, initialDetails]);
 
   useEffect(() => {
     for (const key of POPULAR_CATEGORY_KEYS) router.prefetch(machinePath(key));
   }, [router]);
 
-  const detailsRef = useRef<CapsuleDetailPayload | null>(null);
-  const detailStateRef = useRef<"idle" | "loading" | "ready" | "error">("idle");
+  useEffect(() => {
+    return () => window.clearTimeout(switchTimer.current);
+  }, []);
+
+  const detailsRef = useRef<CapsuleDetailPayload | null>(initialDetails);
+  const detailStateRef = useRef<"idle" | "loading" | "ready" | "error">(initialDetails ? "ready" : "idle");
   detailsRef.current = details;
   detailStateRef.current = detailState;
 
@@ -219,10 +229,26 @@ export function ClawMachine({
   function goMachine(key: string) {
     if (!key || key === categoryKey) return;
     setCatalogOpen(false);
+    pendingKey.current = key;
+    setSwitchTimedOut(false);
     setSwitching(true);
+    window.clearTimeout(switchTimer.current);
+    switchTimer.current = window.setTimeout(() => {
+      setSwitching(false);
+      setSwitchTimedOut(true);
+    }, 10000);
     startTransition(() => {
       router.push(machinePath(key));
     });
+  }
+
+  function retrySwitch() {
+    const key = pendingKey.current;
+    if (!key) {
+      window.location.reload();
+      return;
+    }
+    goMachine(key);
   }
 
   const shownDolls = useMemo(() => {
@@ -323,6 +349,7 @@ export function ClawMachine({
           phase.current = "lift";
           closeSnap.current = 8;
           slipRolled.current = false;
+          carryRolled.current = false;
           clawOpen.current = target ? 0.02 : 0.2;
           playClose();
           markMotion();
@@ -354,9 +381,9 @@ export function ClawMachine({
             slipRolled.current = true;
             const heavyDoll = held.current.doll.rank <= 3;
             const slipChance = heavyDoll
-              ? missStreak.current >= 3
-                ? 0
-                : Math.max(0, held.current.doll.slipChance - missStreak.current * 0.18)
+              ? missStreak.current >= 4
+                ? 0.08
+                : Math.max(0.12, held.current.doll.slipChance - missStreak.current * 0.22)
               : held.current.doll.slipChance;
             if (Math.random() < slipChance) {
               phase.current = "slip";
@@ -367,7 +394,7 @@ export function ClawMachine({
                 missStreak.current += 1;
                 setPityNote(tRef.current("pity"));
                 window.clearTimeout(pityTimer.current);
-                pityTimer.current = window.setTimeout(() => setPityNote(""), 2200);
+                pityTimer.current = window.setTimeout(() => setPityNote(""), 2800);
               }
               for (let i = 0; i < 8; i += 1) {
                 particles.current.push({
@@ -386,9 +413,6 @@ export function ClawMachine({
               held.current.fallingPrize = false;
               held.current = null;
               wakeBodies(bodiesRef.current);
-            } else if (heavyDoll) {
-              missStreak.current = 0;
-              setPityNote("");
             }
           }
         }
@@ -410,23 +434,48 @@ export function ClawMachine({
         }
       } else if (phase.current === "carry" && held.current) {
         clawOpen.current = 0.08;
-        clawX.current += (CHUTE_AIM - clawX.current) * 0.12;
-        const head = clawHeadCenter(clawX.current, clawY.current, swing.current);
-        held.current.x = head.x;
-        held.current.y = head.y + CLAW_HEAD_RADIUS + held.current.r * 0.78;
-        if (Math.abs(clawX.current - CHUTE_AIM) < 2) {
-          clawX.current = CHUTE_AIM;
-          phase.current = "release";
-          clawOpen.current = 1;
-          held.current.held = false;
-          held.current.vy = 1.2;
-          held.current.inChute = true;
-          held.current.fallingPrize = true;
-          held.current.asleep = false;
-          held.current.tilt = 0;
-          dropped.current = held.current;
-          held.current = null;
-          playChute();
+        if (!carryRolled.current && held.current.doll.rank <= 3) {
+          carryRolled.current = true;
+          const carryChance =
+            missStreak.current >= 4 ? 0 : Math.max(0.08, 0.62 - missStreak.current * 0.16);
+          if (Math.random() < carryChance) {
+            phase.current = "slip";
+            clawOpen.current = 0.55;
+            bubble.current = tRef.current("slipHeavy");
+            playSlip();
+            missStreak.current += 1;
+            setPityNote(tRef.current("pity"));
+            window.clearTimeout(pityTimer.current);
+            pityTimer.current = window.setTimeout(() => setPityNote(""), 2800);
+            held.current.held = false;
+            held.current.asleep = false;
+            held.current.vy = 1.6;
+            held.current.av = 0;
+            held.current.tilt = 0;
+            held.current.fallingPrize = false;
+            held.current = null;
+            wakeBodies(bodiesRef.current);
+          }
+        }
+        if (phase.current === "carry" && held.current) {
+          clawX.current += (CHUTE_AIM - clawX.current) * 0.12;
+          const head = clawHeadCenter(clawX.current, clawY.current, swing.current);
+          held.current.x = head.x;
+          held.current.y = head.y + CLAW_HEAD_RADIUS + held.current.r * 0.78;
+          if (Math.abs(clawX.current - CHUTE_AIM) < 2) {
+            clawX.current = CHUTE_AIM;
+            phase.current = "release";
+            clawOpen.current = 1;
+            held.current.held = false;
+            held.current.vy = 1.2;
+            held.current.inChute = true;
+            held.current.fallingPrize = true;
+            held.current.asleep = false;
+            held.current.tilt = 0;
+            dropped.current = held.current;
+            held.current = null;
+            playChute();
+          }
         }
       } else if (phase.current === "release") {
         clawOpen.current = 1;
@@ -437,6 +486,8 @@ export function ClawMachine({
           dropped.current = null;
           phase.current = "idle";
           playWin();
+          missStreak.current = 0;
+          setPityNote("");
           saveDex(doll);
           chaseUntil.current = Date.now() + 1800;
           setCaught(doll);
@@ -668,6 +719,7 @@ export function ClawMachine({
 
   return (
     <div className="arcade">
+      <p className="machine-hint">{t("machineHint")}</p>
       <div
         className="cabinet"
         ref={cabinetRef}
@@ -719,9 +771,29 @@ export function ClawMachine({
             height={VIEW_H}
             style={{ aspectRatio: `${VIEW_W} / ${VIEW_H}` }}
           />
-          {machineBusy ? (
-            <div className="glass-loading" role="status" aria-live="polite">
-              <span>{t("switching")}</span>
+          {machineBusy || switchTimedOut ? (
+            <div className={`glass-loading${switchTimedOut ? " is-timeout" : ""}`} role="status" aria-live="polite">
+              {switchTimedOut ? (
+                <div className="switch-timeout">
+                  <p>{t("switchTimeout")}</p>
+                  <button className="retry-btn" type="button" onClick={retrySwitch}>
+                    {t("retry")}
+                  </button>
+                  <button
+                    className="retry-btn"
+                    type="button"
+                    onClick={() => {
+                      window.clearTimeout(switchTimer.current);
+                      setSwitchTimedOut(false);
+                      setSwitching(false);
+                    }}
+                  >
+                    {t("switchBack")}
+                  </button>
+                </div>
+              ) : (
+                <span>{t("switching")}</span>
+              )}
             </div>
           ) : null}
           {pityNote ? (
@@ -953,7 +1025,7 @@ export function ClawMachine({
               <button type="button" onClick={() => copyBoast(prizeCard)}>
                 {copied ? t("copied") : t("copyBoast")}
               </button>
-              <Link href={brandPath(prizeCard.id)}>{t("brandDetail")}</Link>
+              <Link href={`${brandPath(prizeCard.id)}?category=${encodeURIComponent(categoryKey)}`}>{t("brandDetail")}</Link>
               <a href={naverSearchUrl(prizeCard.name)} target="_blank" rel="noopener noreferrer">
                 {t("naverSearch")}
               </a>
@@ -1033,8 +1105,7 @@ export function ClawMachine({
                     prefetch
                     onClick={() => {
                       if (item.key === categoryKey) return;
-                      setCatalogOpen(false);
-                      setSwitching(true);
+                      goMachine(item.key);
                     }}
                   >
                     {localizedCategoryName(locale, item.key, item.name)}

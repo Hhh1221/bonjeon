@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { LocaleProvider } from "@/components/LocaleProvider";
 import { RankHeader } from "@/components/RankHeader";
+import { SITE_URL } from "@/lib/urls";
 import "./globals.css";
-
-const SITE_URL = "https://rank-village.vercel.app";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

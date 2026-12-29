@@ -1,20 +1,9 @@
 const EDITION = "ko-kr";
 
-function stripSlash(value: string): string {
-  return value.replace(/\/$/, "");
-}
-
-function isLocalUrl(value: string): boolean {
-  return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(value);
-}
+export const SITE_URL = "https://rank-village.vercel.app";
 
 export function siteUrl(): string {
-  const explicit = stripSlash((process.env.NEXT_PUBLIC_SITE_URL || "").trim());
-  const vercelHost = (process.env.VERCEL_URL || "").trim().replace(/^https?:\/\//, "");
-  const vercel = vercelHost ? `https://${stripSlash(vercelHost)}` : "";
-  if (explicit && !isLocalUrl(explicit)) return explicit;
-  if (vercel) return vercel;
-  return explicit || "http://localhost:3000";
+  return SITE_URL;
 }
 
 export const GENRANK_LINK = { target: "_blank", rel: "noopener noreferrer" } as const;

@@ -1,7 +1,7 @@
 import { categoryGroup, findMachineCategory, isCategoryKey, isRegulatedCategory, type CatalogCategory } from "./categories";
 import { formatEditionKo, editionWeekLabel } from "./dates";
 import { getCategories, getCitations, getGraph, getMatrix, getRankings, latestCompletedWeekStart } from "./genrank";
-import type { LoadFail } from "./types";
+import type { CategoryGraphResponse, LoadFail } from "./types";
 import { genrankBrandUrl, genrankCategoryUrl, genrankWeekCategoryUrl } from "./urls";
 
 export type DollKind = "capsule";
@@ -58,6 +58,8 @@ export interface CapsuleDetail {
   sources: MachineCitation[];
   aiTotal: number | null;
   aiMentioned: string[];
+  stamp: DollStamp;
+  rarity: DollRarity;
   blindSpot: boolean;
   blindLine: string;
 }
@@ -188,11 +190,39 @@ function blindLine(doll: MachineDoll): string {
     : `${doll.aiTotal}개 AI가 모두 이 브랜드를 언급했습니다.`;
 }
 
-function stampFor(rank: number, total: number): { stamp: DollStamp; rarity: DollRarity } {
-  if (rank <= 3) return { stamp: "대표 인기", rarity: "인기" };
-  if (rank >= Math.max(total - 2, 8) || rank >= 16) return { stamp: "희귀템", rarity: "초희귀" };
-  if (rank >= 9) return { stamp: "희귀템", rarity: "희귀" };
-  return { stamp: "의외의 발견", rarity: "인기" };
+export function stampForMentions(mentioned: number | null, total: number | null, rank: number): { stamp: DollStamp; rarity: DollRarity } {
+  if (mentioned == null || total == null || total <= 0) {
+    if (rank <= 3) return { stamp: "대표 인기", rarity: "인기" };
+    return { stamp: "의외의 발견", rarity: "인기" };
+  }
+  if (mentioned <= 1) return { stamp: "희귀템", rarity: "초희귀" };
+  if (mentioned === 2) return { stamp: "희귀템", rarity: "희귀" };
+  if (mentioned <= 4) return { stamp: "의외의 발견", rarity: "인기" };
+  return { stamp: "대표 인기", rarity: "인기" };
+}
+
+export function partnersFromGraph(
+  graph: CategoryGraphResponse,
+  dollId: string,
+  limit = 2,
+): MachineDoll["partners"] {
+  const best = new Map<string, { id: string; name: string; answers: number; genrankUrl: string }>();
+  for (const edge of graph.edges) {
+    if (edge.a !== dollId && edge.b !== dollId) continue;
+    const otherId = edge.a === dollId ? edge.b : edge.a;
+    if (!otherId || otherId === dollId) continue;
+    const node = graph.nodes.find((item) => item.id === otherId);
+    if (!node) continue;
+    const prev = best.get(otherId);
+    if (prev && prev.answers >= edge.answers) continue;
+    best.set(otherId, {
+      id: node.id,
+      name: displayName(node.name),
+      answers: edge.answers,
+      genrankUrl: genrankBrandUrl(node.slug || node.id),
+    });
+  }
+  return [...best.values()].sort((a, b) => b.answers - a.answers || a.name.localeCompare(b.name, "ko")).slice(0, limit);
 }
 
 export async function loadMachine(categoryKey: string, week?: string): Promise<{ ok: true; data: MachinePayload } | LoadFail> {
@@ -231,6 +261,7 @@ export async function loadMachine(categoryKey: string, week?: string): Promise<{
   if (!latest.ok) return latest;
   const weekStart = latest.data;
 
+  const matrixPromise = getMatrix(category.key);
   const rankings =
     earlyRankingsResult.status === "fulfilled" && earlyRankingsResult.value
       ? earlyRankingsResult.value
@@ -239,11 +270,13 @@ export async function loadMachine(categoryKey: string, week?: string): Promise<{
   if (!rankings.data.rankings.length) {
     return { ok: false, status: 404, code: "EMPTY_RANKINGS", message: "이 카테고리의 이번 주 언급 기록이 비어 있습니다." };
   }
+  const matrixResult = await Promise.allSettled([matrixPromise]);
+  const matrix = matrixResult[0]?.status === "fulfilled" ? matrixResult[0].value : null;
 
   const rows = uniqueRankings(rankings.data.rankings).slice(0, MACHINE_COUNT);
-  const total = rows.length;
   const dolls: MachineDoll[] = rows.map((row, index) => {
-    const marks = stampFor(row.rank, Math.max(total, rankings.data.rankings.length));
+    const coverage = matrix?.ok ? coverageFor(matrix.data, row.id) : null;
+    const marks = stampForMentions(coverage ? coverage.mentioned.length : null, coverage?.total ?? null, row.rank);
     const heavy = row.rank <= 3;
     const rare = marks.rarity !== "인기";
     return {
@@ -258,16 +291,17 @@ export async function loadMachine(categoryKey: string, week?: string): Promise<{
       rarity: marks.rarity,
       mass: heavy ? 1.55 - row.rank * 0.06 : rare ? 0.52 : 0.92,
       size: Math.round((heavy ? 35 - row.rank : rare ? 31 : 33) * 0.9 * 0.78),
-      slipChance: heavy ? 0.4 : rare ? 0.12 : 0.22,
+      slipChance: heavy ? 0.88 : rare ? 0.1 : 0.18,
       partners: [],
       genrankUrl: genrankBrandUrl(row.slug || row.id, row.url),
-      aiTotal: null,
-      aiMentioned: [],
-      blindSpot: false,
+      aiTotal: coverage?.total ?? null,
+      aiMentioned: coverage?.mentioned ?? [],
+      blindSpot: Boolean(coverage && coverage.mentioned.length >= 1 && coverage.mentioned.length <= 2),
       sources: [],
       blindLine: "",
     };
   });
+  for (const doll of dolls) doll.blindLine = blindLine(doll);
 
   const weekLabel = editionWeekLabel(rankings.data.week_start || weekStart);
   return {
@@ -330,24 +364,14 @@ export async function loadCapsuleDetails(
   const dolls = machine.data.dolls
     .filter((doll) => !dollId || doll.id === dollId)
     .map((doll) => {
-      const partners = graph?.ok
-        ? graph.data.edges
-            .filter((edge) => edge.a === doll.id || edge.b === doll.id)
-            .map((edge) => {
-              const otherId = edge.a === doll.id ? edge.b : edge.a;
-              const node = graph.data.nodes.find((item) => item.id === otherId);
-              return node
-                ? { id: node.id, name: displayName(node.name), answers: edge.answers, genrankUrl: genrankBrandUrl(node.slug || node.id) }
-                : null;
-            })
-            .filter((item): item is { id: string; name: string; answers: number; genrankUrl: string } => Boolean(item))
-            .sort((a, b) => b.answers - a.answers)
-            .slice(0, 2)
-        : [];
+      const partners = graph?.ok ? partnersFromGraph(graph.data, doll.id, 2) : [];
       const coverage = matrix?.ok ? coverageFor(matrix.data, doll.id) : null;
+      const marks = stampForMentions(coverage ? coverage.mentioned.length : doll.aiMentioned.length || null, coverage?.total ?? doll.aiTotal, doll.rank);
       const next: MachineDoll = {
         ...doll,
         partners,
+        stamp: coverage ? marks.stamp : doll.stamp,
+        rarity: coverage ? marks.rarity : doll.rarity,
         aiTotal: coverage?.total ?? null,
         aiMentioned: coverage?.mentioned ?? [],
         blindSpot: Boolean(coverage && coverage.mentioned.length >= 1 && coverage.mentioned.length <= 2),
@@ -361,6 +385,8 @@ export async function loadCapsuleDetails(
         sources: next.sources,
         aiTotal: next.aiTotal,
         aiMentioned: next.aiMentioned,
+        stamp: next.stamp,
+        rarity: next.rarity,
         blindSpot: next.blindSpot,
         blindLine: next.blindLine,
       };

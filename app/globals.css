@@ -588,24 +588,124 @@ a.chip {
   background: #fce8b2;
 }
 
+.machine-hint {
+  width: min(640px, calc(100vw - 16px));
+  margin: 0 auto 6px;
+  color: #1f4d3e;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.375;
+  text-align: center;
+  word-break: keep-all;
+}
+
+.home-review {
+  width: min(720px, calc(100vw - 16px));
+  margin: 12px auto 28px;
+  display: grid;
+  gap: 12px;
+}
+
+.home-review-card {
+  padding: 16px;
+  border-radius: 16px;
+  background: #f7f2e7;
+  color: #1f4d3e;
+  box-shadow: inset 0 0 0 1px rgba(31, 77, 62, 0.16);
+}
+
+.home-review-card h2 {
+  margin: 0 0 8px;
+  color: #1f4d3e;
+  font-size: 20px;
+}
+
+.home-review-card p,
+.home-record-list p {
+  margin: 0 0 6px;
+  line-height: 1.45;
+  word-break: keep-all;
+}
+
+.home-record-list {
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
+
+.home-record-list li {
+  margin: 0 0 12px;
+}
+
+.home-review-card a {
+  color: #b84a39;
+}
+
+.home-review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.home-copy-btn {
+  border: 0;
+  border-radius: 12px;
+  padding: 8px 12px;
+  background: #1f4d3e;
+  color: #f7f2e7;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 .pity-toast {
   position: absolute;
-  left: 50%;
+  left: 8px;
+  right: 8px;
   bottom: 10px;
   z-index: 3;
-  width: max-content;
-  max-width: calc(100% - 16px);
+  width: auto;
+  max-width: none;
   margin: 0;
-  padding: 7px 12px;
-  border-radius: 999px;
+  padding: 8px 12px;
+  border-radius: 12px;
   background: #1f4d3e;
   color: #fffdf8;
   font-size: 12px;
   font-weight: 700;
-  line-height: 1.35;
+  line-height: 1.375;
   text-align: center;
-  transform: translateX(-50%);
+  white-space: normal;
+  word-break: keep-all;
+  transform: none;
   pointer-events: none;
+}
+
+.glass-loading.is-timeout {
+  pointer-events: auto;
+  padding: 16px;
+}
+
+.switch-timeout {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  max-width: 240px;
+  text-align: center;
+}
+
+.switch-timeout p {
+  margin: 0;
+  color: #2b2420;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.375;
+  word-break: keep-all;
+}
+
+.glass {
+  min-height: 180px;
 }
 
 .ctrl-sub {
@@ -1276,7 +1376,8 @@ a.chip {
   }
 
   .rank-name {
-    display: none;
+    display: block;
+    font-size: 12px;
   }
 
   .booth-switch a,
@@ -1858,6 +1959,65 @@ button:active,
 
 .pity-toast {
   animation: modal-in 180ms var(--ease) both;
+}
+
+@media (min-width: 901px) and (max-height: 720px) {
+  .rank-header,
+  .rank-header-inner {
+    min-height: 40px;
+  }
+
+  .arcade {
+    min-height: calc(100dvh - 40px);
+    padding: 4px;
+  }
+
+  .machine-hint {
+    margin-bottom: 4px;
+    font-size: 12px;
+  }
+
+  .cabinet {
+    width: min(332px, calc(100vw - 16px));
+    gap: 4px;
+    padding: 8px;
+  }
+
+  .lightbox {
+    padding: 6px 10px;
+  }
+
+  .machine-title {
+    font-size: 18px;
+  }
+
+  .paper-tabs {
+    padding: 5px;
+  }
+
+  .cat-display,
+  .mini-key {
+    min-height: 30px;
+  }
+
+  .glass canvas {
+    width: auto;
+    max-width: 100%;
+    max-height: 286px;
+    margin-inline: auto;
+  }
+
+  .controls {
+    gap: 5px;
+  }
+
+  .ctrl {
+    min-height: 34px;
+  }
+
+  .source-fold {
+    padding: 6px 10px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
