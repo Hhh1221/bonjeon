@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { GenrankOut } from "@/components/GenrankOut";
+import { VillageLogList } from "@/components/VillageLogList";
 import { useLocale } from "@/components/LocaleProvider";
 import { blindLineText, categoryName as localizedCategoryName, formatEdition, groupLabel, stampLabel } from "@/lib/i18n";
 import { CATEGORY_GROUPS, POPULAR_CATEGORY_KEYS, type CatalogCategory } from "@/lib/categories";
@@ -28,30 +29,12 @@ import {
 } from "@/lib/physics";
 import { isMuted, playChute, playClose, playCoin, playHit, playSlip, playTap, playToggleClick, playWin, setMotor, setMuted, silenceHits, unlockAudio } from "@/lib/sounds";
 import { useModalPresence } from "@/components/modalPresence";
-import { brandPath, GENRANK_LINK, genrankBrandUrl, machinePath, naverSearchUrl } from "@/lib/urls";
+import { readVillageLog, saveVillageLog, type VillageLogItem } from "@/lib/villageLog";
+import { brandPath, GENRANK_LINK, machinePath, naverSearchUrl } from "@/lib/urls";
 
-const DEX_KEY = "ai-claw.dex";
 const SOUND_KEY = "ai-claw.muted";
 const CHUTE_AIM = (CHUTE_X + CHUTE_RIGHT) / 2;
 
-interface DexItem {
-  id: string;
-  name: string;
-  category: string;
-  rank: number;
-  stamp: string;
-  weekStart: string;
-  genrankUrl?: string;
-}
-
-function readDex(): DexItem[] {
-  try {
-    const raw = window.localStorage.getItem(DEX_KEY);
-    return raw ? (JSON.parse(raw) as DexItem[]) : [];
-  } catch {
-    return [];
-  }
-}
 
 function PrizePlush({ doll }: { doll: MachineDoll }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -145,7 +128,7 @@ export function ClawMachine({
   const cabinetRef = useRef<HTMLDivElement | null>(null);
   const [caught, setCaught] = useState<MachineDoll | null>(null);
   const [dexOpen, setDexOpen] = useState(false);
-  const [dex, setDex] = useState<DexItem[]>([]);
+  const [dex, setDex] = useState<VillageLogItem[]>([]);
   const [muted, setMutedState] = useState(false);
   const [copied, setCopied] = useState(false);
   const [pityNote, setPityNote] = useState("");
@@ -155,16 +138,7 @@ export function ClawMachine({
   const prizeModal = useModalPresence(Boolean(caught));
   const dexModal = useModalPresence(dexOpen);
   const catalogModal = useModalPresence(catalogOpen);
-  const machineDex = useMemo(() => {
-    const ids = new Set(dolls.map((doll) => doll.id));
-    const seen = new Set<string>();
-    return dex.filter((item) => {
-      if (item.weekStart !== weekStart || !ids.has(item.id) || seen.has(item.id)) return false;
-      seen.add(item.id);
-      return true;
-    });
-  }, [dex, dolls, weekStart]);
-  const dexGoal = dolls.length;
+  const dexGoal = dex.length;
 
   useEffect(() => {
     bodiesRef.current = spawnBodies(dolls);
@@ -265,7 +239,7 @@ export function ClawMachine({
   const machineBusy = switching || isPending;
 
   useEffect(() => {
-    setDex(readDex());
+    setDex(readVillageLog());
     const storedMute = window.localStorage.getItem(SOUND_KEY) === "1";
     setMuted(storedMute);
     setMutedState(storedMute);
@@ -273,20 +247,19 @@ export function ClawMachine({
 
   const saveDex = useCallback(
     (doll: MachineDoll) => {
-      const next = readDex().filter((item) => !(item.id === doll.id && item.weekStart === weekStart));
-      next.unshift({
-        id: doll.id,
-        name: doll.name,
-        category: categoryName,
-        rank: doll.rank,
-        stamp: doll.stamp,
-        weekStart,
-        genrankUrl: doll.genrankUrl,
-      });
-      window.localStorage.setItem(DEX_KEY, JSON.stringify(next.slice(0, 80)));
-      setDex(next);
+      setDex(
+        saveVillageLog({
+          category: categoryKey,
+          brandId: doll.id,
+          brandName: doll.name,
+          savedRank: doll.rank,
+          savedEdition: weekStart,
+          source: "claw",
+          savedAt: new Date().toISOString(),
+        }),
+      );
     },
-    [categoryName, weekStart],
+    [categoryKey, weekStart],
   );
 
   useEffect(() => {
@@ -868,7 +841,7 @@ export function ClawMachine({
             />
           </button>
           <button className="ctrl ctrl-sub" type="button" onClick={() => setDexOpen(true)}>
-            {t("dex")} ({machineDex.length}/{dexGoal})
+            {t("dex")} ({dexGoal})
           </button>
           <button
             className="ctrl ctrl-sub"
@@ -1049,20 +1022,9 @@ export function ClawMachine({
               X
             </button>
             <h2>
-              {t("dex")} ({machineDex.length}/{dexGoal})
+              {t("dex")} ({dex.length})
             </h2>
-            <p>{t("dexRate", { rate: Math.round((machineDex.length / Math.max(dexGoal, 1)) * 100) })}</p>
-            <ul className="dex-list">
-              {machineDex.map((item) => {
-                const href = item.genrankUrl || genrankBrandUrl(item.id);
-                return (
-                  <li key={`${item.weekStart}-${item.id}`}>
-                    {item.name} · {item.category} · {t("rank", { rank: item.rank })}
-                    <GenrankOut href={href} label={t("ariaPage", { name: item.name })} /> · {stampLabel(locale, item.stamp)}
-                  </li>
-                );
-              })}
-            </ul>
+            <VillageLogList />
             <button className="text-close" type="button" onClick={() => setDexOpen(false)}>
               {t("close")}
             </button>

@@ -11,6 +11,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const week = latest.ok ? latest.data : null;
   const entries: MetadataRoute.Sitemap = [
     { url: base, changeFrequency: "weekly", priority: 1 },
+    { url: `${base}/vs`, changeFrequency: "weekly", priority: 0.9 },
     { url: `${base}/bonjeon`, changeFrequency: "weekly", priority: 0.8 },
     ...MACHINE_CATEGORIES.map((item) => ({
       url: `${base}${machinePath(item.key)}`,

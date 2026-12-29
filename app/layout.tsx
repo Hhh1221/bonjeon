@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { LocaleProvider } from "@/components/LocaleProvider";
-import { RankHeader } from "@/components/RankHeader";
+import { VillageShell } from "@/components/VillageShell";
 import { SITE_URL } from "@/lib/urls";
 import "./globals.css";
 
@@ -40,8 +40,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <LocaleProvider>
-          <RankHeader />
-          {children}
+          <VillageShell>{children}</VillageShell>
         </LocaleProvider>
       </body>
     </html>

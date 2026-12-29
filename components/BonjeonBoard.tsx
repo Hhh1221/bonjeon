@@ -14,6 +14,7 @@ import {
   formatWon,
 } from "@/lib/i18n";
 import { GENRANK_LINK, genrankBrandUrl, genrankCategoryUrl } from "@/lib/urls";
+import { readVillageLog } from "@/lib/villageLog";
 
 const WATCH_KEY = "bonjeon.watch";
 
@@ -63,9 +64,18 @@ export function BonjeonBoard({ data }: { data: BonjeonPayload }) {
   const [margin, setMargin] = useState(0.15);
   const [watch, setWatch] = useState<WatchState | null>(null);
   const [copiedQuestions, setCopiedQuestions] = useState(false);
+  const [logBrandIds, setLogBrandIds] = useState<string[]>([]);
 
   useEffect(() => {
     setWatch(readWatch());
+    const ids: string[] = [];
+    const seen = new Set<string>();
+    for (const item of readVillageLog()) {
+      if (seen.has(item.brandId)) continue;
+      seen.add(item.brandId);
+      ids.push(item.brandId);
+    }
+    setLogBrandIds(ids);
   }, []);
 
   const left = category?.brands.find((item) => item.id === leftId) || category?.brands[0];
@@ -163,6 +173,30 @@ export function BonjeonBoard({ data }: { data: BonjeonPayload }) {
           </button>
         ))}
       </div>
+
+      {logBrandIds.length ? (
+        <div className="log-chips">
+          <p>내 기록에서 본 브랜드</p>
+          <div>
+            {logBrandIds
+              .map((id) => data.categories.flatMap((pack) => pack.brands).find((brand) => brand.id === id))
+              .filter((brand): brand is BonjeonBrand => Boolean(brand))
+              .map((brand) => (
+                <button
+                  key={brand.id}
+                  className="chip"
+                  type="button"
+                  onClick={() => {
+                    setCategoryKey(brand.categoryKey);
+                    setLeftId(brand.id);
+                  }}
+                >
+                  {brand.name}
+                </button>
+              ))}
+          </div>
+        </div>
+      ) : null}
 
       <div className="bonjeon-picks">
         <label>

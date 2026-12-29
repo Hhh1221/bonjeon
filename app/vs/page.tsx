@@ -1,0 +1,48 @@
+import type { Metadata } from "next";
+import { RetryButton } from "@/components/RetryButton";
+import { VsBoard } from "@/components/VsBoard";
+import { loadCatalog } from "@/lib/machine";
+import { pageMetadata } from "@/lib/seo";
+import { loadVsRound } from "@/lib/vs";
+
+export const revalidate = 3600;
+
+export const metadata: Metadata = pageMetadata({
+  title: "순위 대결",
+  description: "같은 카테고리의 두 브랜드 중 GenRank.com 기록으로 더 많이 언급된 곳을 맞히는 부스입니다. 출처: GenRank.com",
+  path: "/vs",
+  imagePath: "/opengraph-image.png",
+  imageWidth: 1280,
+  imageHeight: 720,
+});
+
+export default async function VsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ category?: string; left?: string; right?: string; ask?: string; seed?: string }>;
+}) {
+  const query = await searchParams;
+  const [loaded, catalog] = await Promise.all([
+    loadVsRound({
+      category: query.category,
+      leftId: query.left,
+      rightId: query.right,
+      ask: query.ask,
+      seed: query.seed,
+    }),
+    loadCatalog(),
+  ]);
+
+  if (!loaded.ok) {
+    return (
+      <main className="plain-page">
+        <h1>순위 대결</h1>
+        <p>{loaded.message}</p>
+        <RetryButton />
+        <p>출처: GenRank.com</p>
+      </main>
+    );
+  }
+
+  return <VsBoard initial={loaded.data} catalog={catalog.length ? catalog : loaded.data.catalog} />;
+}
