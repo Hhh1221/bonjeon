@@ -1,56 +1,56 @@
-# ??겕鍮뚮━吏
+# 랭크빌리지
 
-## ????ъ슜?먯? ?щ뒗 ?쒓컙
+## 대상 사용자와 여는 순간
 
-媛留?怨꾩빟 ?꾨궇 諛ㅼ쓽 ?덈퉬 李쎌뾽?먭? ?쎈땲??
-媛留?怨꾩빟 ?꾨궇, AI媛 留롮씠 遺瑜?釉뚮옖?쒖쓽 ?ㅼ젣 蹂몄쟾 湲곌컙怨??먯젏쨌紐낆쓽蹂寃?湲곕줉??吏곸젒 戮묒븘 ?議고빀?덈떎.
+가맹 계약 전날 밤의 예비 창업자가 엽니다.
+가맹 계약 전날, AI가 많이 부른 브랜드의 실제 본전 기간과 폐점·명의변경 기록을 직접 뽑아 대조합니다.
 
-## ?붿옄???쒖뒪??& 紐⑤컮??390px) 援ъ꽦
+## 디자인 시스템 & 모바일(390px) 구성
 
-?щ┝ `#F7F2E7`, 肄붾엫 `#B84A39`, ?κ렇由?`#1F4D3E`瑜??곷땲?? ?쒕ぉ? `Gmarket Sans`, 蹂몃Ц? `SUITE`?낅땲?? 洹몃씪?곗씠?섍낵 ?대え吏???곗? ?딆뒿?덈떎. 紐⑤컮??`390px`?먯꽌???ㅻ뜑??`??겕鍮뚮━吏`, 湲곌퀎, 議곗옉 踰꾪듉?????먮쫫?쇰줈 ?댁뼱吏묐땲??
+크림 `#F7F2E7`, 코랄 `#B84A39`, 딥그린 `#1F4D3E`를 씁니다. 제목은 `Gmarket Sans`, 본문은 `SUITE`입니다. 그라데이션과 이모지는 쓰지 않습니다. 모바일 `390px`에서도 헤더의 `랭크빌리지`, 기계, 조작 버튼이 한 흐름으로 이어집니다.
 
-| ?쒖쐞戮묎린 390px | ?쒖쐞 ?寃?390px | 李쎌뾽 蹂몄쟾 390px | ?쒖뿰 |
+| 순위뽑기 390px | 순위 대결 390px | 창업 본전 390px | 시연 |
 | --- | --- | --- | --- |
-| ![?쒖쐞戮묎린 硫붿씤](docs/mobile-claw.png) | ![?쒖쐞 ?寃??뺣떟 怨듦컻](docs/mobile-vs.png) | ![李쎌뾽 蹂몄쟾 鍮꾧탳](docs/mobile-bonjeon.png) | ![?쒖쐞戮묎린 ?쒖뿰](docs/demo-claw.gif) |
+| ![순위뽑기 메인](docs/mobile-claw.png) | ![순위 대결 정답 공개](docs/mobile-vs.png) | ![창업 본전 비교](docs/mobile-bonjeon.png) | ![순위뽑기 시연](docs/demo-claw.gif) |
 
-怨듦컻 ?쒖뿰 ?곸긽: [https://youtube.com/shorts/NGyBzMsIX1o](https://youtube.com/shorts/NGyBzMsIX1o)
+공개 시연 영상: [https://youtube.com/shorts/NGyBzMsIX1o](https://youtube.com/shorts/NGyBzMsIX1o)
 
-GenRank.com 媛쒕컻 怨듬え??2027 異쒗뭹?묒엯?덈떎. ?붾㈃ ?꾩껜媛 ?덊듃濡??쒖쐞 戮묎린 湲곌퀎 ????닿퀬, 湲곌퀎 ???명삎? GenRank.com???대떦 二쇱뿉 遺瑜??ㅼ젣 釉뚮옖?쒖엯?덈떎. 異쒖쿂: GenRank.com
+GenRank.com 개발 공모전 2027 출품작입니다. 화면 전체가 레트로 순위 뽑기 기계 한 대이고, 기계 속 인형은 GenRank.com이 해당 주에 부른 실제 브랜드입니다. 출처: GenRank.com
 
-留롮씠 ?멸툒??釉뚮옖?쒕뒗 ?명삎???ш퀬 臾닿굅??吏묎쾶媛 ?щ━???꾩쨷 ??誘몃걚?ъ쭛?덈떎. ?쒖쐞媛 ??? 釉뚮옖?쒕뒗 ?묒? ?ш??쒖엯?덈떎. 媛숈? 釉뚮옖?쒖쓽 ?ㅻⅨ ?쒓린???섎굹濡??⑹튂怨? ?좊━李??꾨옒履쎌뿉 以묐젰?쇰줈 ?볦뒿?덈떎. 戮묓엺 ?명삎 移대뱶?먮뒗 `/matrix`??AI蹂??멸툒 ?섏? `/citations` 異쒖쿂瑜?洹몃?濡??곸뒿?덈떎. 1~2怨노쭔 遺瑜?釉뚮옖?쒕뒗 `AI ?ш컖吏? ?ш????쇰줈 ?쒖떆?⑸땲?? ??湲곕줉? ?ㅼ젣 ?덉쭏쨌?먮ℓ ?쒖쐞媛 ?꾨떃?덈떎.
+많이 언급된 브랜드는 인형이 크고 무거워 집게가 올리는 도중 잘 미끄러집니다. 순위가 낮은 브랜드는 작은 희귀템입니다. 같은 브랜드의 다른 표기는 하나로 합치고, 유리창 아래쪽에 중력으로 쌓습니다. 뽑힌 인형 카드에는 `/matrix`의 AI별 언급 수와 `/citations` 출처를 그대로 적습니다. 1~2곳만 부른 브랜드는 `AI 사각지대 희귀템`으로 표시합니다. 이 기록은 실제 품질·판매 순위가 아닙니다.
 
-## 議곗옉
+## 조작
 
-- `?` `?? ?먮뒗 ?ㅻ낫??諛⑺뼢?? A/D: 吏묎쾶 ?대룞. 踰꾪듉???꾨Ⅴ怨??덉쑝硫?怨꾩냽 ?吏곸엯?덈떎.
-- `吏묎쾶 ?대━湲? ?먮뒗 Space/Enter: 吏묎쾶瑜??대┰?덈떎.
-- `湲곌퀎 ??移섍린`: ?볦씤 ?명삎???붾벊?덈떎. 紐⑤컮?쇱뿉?쒕뒗 湲곌린瑜??붾뱾?대룄 ?⑸땲??
-- `??湲곕줉`: 戮묎굅???뺤씤??釉뚮옖?쒖? ????뱀떆 ?쒖쐞瑜?遊낅땲?? 湲곕줉? 釉뚮씪?곗??먮쭔 ??λ릺怨? 移댄뀒怨좊━瑜?諛붽퓭???좎??⑸땲??
-- `?뚮━ ON/OFF`: ?숈쟾, ?대룞, 誘몃걚?ъ쭚, ?깃났 ?④낵?뚯쓣 耳쒓퀬 ?뺣땲?? 泥?議곗옉 ???뚮━媛 耳쒖쭛?덈떎.
-- 移댄뀒怨좊━ 醫낆씠 ?? 移댄럹, ?몄떇, ?앸떦, ?쇳븨 ?? 以묎퀬嫄곕옒.
+- `◀` `▶` 또는 키보드 방향키, A/D: 집게 이동. 버튼을 누르고 있으면 계속 움직입니다.
+- `집게 내리기` 또는 Space/Enter: 집게를 내립니다.
+- `기계 톡 치기`: 쌓인 인형을 흔듭니다. 모바일에서는 기기를 흔들어도 됩니다.
+- `내 기록`: 뽑거나 확인한 브랜드와 저장 당시 순위를 봅니다. 기록은 브라우저에만 저장되고, 카테고리를 바꿔도 유지됩니다.
+- `소리 ON/OFF`: 동전, 이동, 미끄러짐, 성공 효과음을 켜고 끕니다. 첫 조작 때 소리가 켜집니다.
+- 카테고리 종이 탭: 카페, 외식, 식당, 쇼핑 앱, 중고거래.
 
-## 濡쒖뺄 ?ㅽ뻾
+## 로컬 실행
 
 ```bash
 npm install
 copy .env.example .env.local
 ```
 
-`.env.local`??`GENRANK_API_KEY`瑜??ｌ뒿?덈떎. 臾몄쓽瑜??붾젅洹몃옩?쇰줈 諛쏆쑝?ㅻ㈃ `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`瑜??ｌ뒿?덈떎. ?ㅻ뒗 ?쒕쾭?먯꽌留??쎄퀬 `NEXT_PUBLIC_`濡??몄텧?섏? ?딆뒿?덈떎. `.env.local`怨?`.cache`??Git???щ━吏 ?딆뒿?덈떎.
+`.env.local`에 `GENRANK_API_KEY`를 넣습니다. 문의를 텔레그램으로 받으려면 `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`를 넣습니다. 키는 서버에서만 읽고 `NEXT_PUBLIC_`로 노출하지 않습니다. `.env.local`과 `.cache`는 Git에 올리지 않습니다.
 
 ```bash
 npm run dev
 ```
 
-釉뚮씪?곗??먯꽌 `http://localhost:3000`???쎈땲??
+브라우저에서 `http://localhost:3000`을 엽니다.
 
-???寃?ъ? 鍮뚮뱶:
+타입 검사와 빌드:
 
 ```bash
 npx tsc --noEmit
 npm run build
 ```
 
-## ?ъ슜 GenRank API v2 寃쎈줈
+## 사용 GenRank API v2 경로
 
 - `GET /runs`
 - `GET /categories`
@@ -62,48 +62,51 @@ npm run build
 - `GET /entities/{id}/overview`
 - `GET /questions/{slug}/results`
 
-???먮Ц 二쇱냼??`https://www.genrank.com/ko-kr/c/{key}`, `/ko-kr/e/{slug}`, `/ko-kr/q/{slug}`, `/ko-kr/w/{week}/c/{key}` 洹쒖튃???곕쫭?덈떎.
+웹 원문 주소는 `https://www.genrank.com/ko-kr/c/{key}`, `/ko-kr/e/{slug}`, `/ko-kr/q/{slug}`, `/ko-kr/w/{week}/c/{key}` 규칙을 따릅니다.
 
-湲곌퀎 移댄뀒怨좊━ ??
+기계 카테고리 키:
 
-- 移댄럹: `places-cafes`
-- ?몄떇: `services-restaurant-brands`
-- ?앸떦: `places-dining`
-- ?쇳븨 ?? `software-ecommerce-shopping`
-- 以묎퀬嫄곕옒: `software-ecommerce-secondhand`
-- 怨좎뼇?? `animals-cats`
-- 媛뺤븘吏: `animals-dogs`
-- K-?쒕씪留? `content-tv-kdramas`
-- ?좊땲硫붿씠?? `content-tv-anime`
-- ?ы뻾 援??: `places-travel-countries`
-- ?ш탳 ?쒕룞: `activities-social`
-- ??釉뚮씪?곗?: `software-os-browsers`
+- 카페: `places-cafes`
+- 외식: `services-restaurant-brands`
+- 식당: `places-dining`
+- 쇼핑 앱: `software-ecommerce-shopping`
+- 중고거래: `software-ecommerce-secondhand`
+- 고양이: `animals-cats`
+- 강아지: `animals-dogs`
+- K-드라마: `content-tv-kdramas`
+- 애니메이션: `content-tv-anime`
+- 여행 국가: `places-travel-countries`
+- 사교 활동: `activities-social`
+- 웹 브라우저: `software-os-browsers`
 
-?곷떒 `?쒕뜡`怨?`?꾩껜`濡??쒖쐞 釉뚮옖?쒓? ?덈뒗 ?ㅻⅨ 移댄뀒怨좊━ 湲곌퀎???????덉뒿?덈떎. 蹂묒쓽?먃룸쾿瑜졖룰툑??移댄뀒怨좊━???ｌ? ?딆뒿?덈떎.
+상단 `랜덤`과 `전체`로 순위 브랜드가 있는 다른 카테고리 기계도 열 수 있습니다. 병의원·법률·금융 카테고리는 넣지 않습니다.
 
-## 罹먯떆
+## 캐시
 
-?쒕쾭 罹먯떆??`.cache/genrank`??癒쇱? ?곌퀬, ?????놁쑝硫?`/tmp/genrank-cache`, 洹몃옒?????섎㈃ 硫붾え由ъ뿉 ?〓땲?? `/runs`?먯꽌 ??`completed` 二쇨? ?뺤씤?섎㈃ ?댁쟾 二?罹먯떆瑜??좎꽑??媛믪쑝濡?蹂댁? ?딆뒿?덈떎. ?묐떟??`X-GenRank-Stale`媛 ?덉쑝硫??댁쟾 湲곕줉??蹂댁뿬 以?ㅻ뒗 ?덈궡瑜?遺숈엯?덈떎.
+서버 캐시는 `.cache/genrank`에 먼저 쓰고, 쓸 수 없으면 `/tmp/genrank-cache`, 그래도 안 되면 메모리에 둡니다. `/runs`에서 새 `completed` 주가 확인되면 이전 주 캐시를 신선한 값으로 보지 않습니다. 응답에 `X-GenRank-Stale`가 있으면 이전 기록을 보여 준다는 안내를 붙입니다.
 
-寃?됀룰났??二쇱냼??`https://rank-village.vercel.app`?쇰줈 怨좎젙?⑸땲??
+검색·공유 주소는 `https://rank-village.vercel.app`으로 고정합니다.
 
-## 遺??
-1. `?쒖쐞戮묎린` (`/`) ??AI媛 留롮씠 遺瑜?1?꾨뒗 臾듭쭅?댁꽌 吏묎쾶?먯꽌 ?먭씀 誘몃걚?ъ쭛?덈떎.
-2. `?쒖쐞 ?寃? (`/vs`) ????以?AI 6怨녹씠 ??留롮씠 遺瑜대뒗 怨? ???섎굹留??뚮윭蹂댁꽭??
-3. `李쎌뾽 蹂몄쟾` (`/bonjeon`) ??臾??レ? 媛寃뚮낫???⑥뿉寃??섍릿 媛寃뚭? 紐?諛곕굹 留롮?吏 ?댁뼱蹂댁꽭??
+## 부스
 
-戮묎굅???뺤씤??釉뚮옖?쒕뒗 釉뚮씪?곗???`??湲곕줉`(`rankvillage:log:v1`)???⑥뒿?덈떎. 移댄뀒怨좊━瑜?諛붽퓭??湲곕줉? ?좎??⑸땲??
+1. `순위뽑기` (`/`) — AI가 많이 부른 1위는 묵직해서 집게에서 자꾸 미끄러집니다.
+2. `순위 대결` (`/vs`) — 둘 중 AI 6곳이 더 많이 부르는 곳, 딱 하나만 눌러보세요.
+3. `창업 본전` (`/bonjeon`) — 문 닫은 가게보다 남에게 넘긴 가게가 몇 배나 많은지 열어보세요.
 
-## ?붾㈃ 二쇱냼
+뽑거나 확인한 브랜드는 브라우저의 `내 기록`(`rankvillage:log:v1`)에 남습니다. 카테고리를 바꿔도 기록은 유지됩니다.
 
-- `/` 湲곕낯 移댄럹 湲곌퀎
-- `/vs` ?쒖쐞 ?寃?遺??- `/bonjeon` 李쎌뾽 蹂몄쟾 遺??- `/category/[key]`
+## 화면 주소
+
+- `/` 기본 카페 기계
+- `/vs` 순위 대결 부스
+- `/bonjeon` 창업 본전 부스
+- `/category/[key]`
 - `/machine/[category]`
 - `/machine/[category]/[week]`
 - `/brand/[id]`
 - `/q/[slug]`
-- `/api/feedback` 臾몄쓽 ?꾩넚
+- `/api/feedback` 문의 전송
 
-## AI ?꾧뎄 ?ъ슜 踰붿쐞
+## AI 도구 사용 범위
 
-?붾㈃ 援ъ꽦, Canvas ?명삎 ?쒕줈?? 臾쇰━ 洹쒖튃, 臾멸뎄 珥덉븞 ?묒꽦??AI 肄붾뵫 ?꾧뎄瑜??ъ슜?덉뒿?덈떎. 釉뚮옖?쒕챸, ?쒖쐞, ?숈떆 ?멸툒, ?몄슜 異쒖쿂??GenRank.com API v2 ?묐떟留??ъ슜?섎ŉ 紐⑹뾽 ?쒖쐞瑜??ｌ? ?딆븯?듬땲??
+화면 구성, Canvas 인형 드로잉, 물리 규칙, 문구 초안 작성에 AI 코딩 도구를 사용했습니다. 브랜드명, 순위, 동시 언급, 인용 출처는 GenRank.com API v2 응답만 사용하며 목업 순위를 넣지 않았습니다.
