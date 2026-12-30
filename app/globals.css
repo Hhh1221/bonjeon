@@ -124,6 +124,35 @@ textarea {
   font-variant-numeric: tabular-nums;
 }
 
+/* 길게 누르기·연타로 글자가 선택되지 않게 한다. ◀ ▶ 버튼은 아래 .ctrl-move에서 touch-action: none을 쓴다. */
+button,
+[role="button"],
+.cabinet {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+
+.cabinet canvas,
+.cabinet img,
+.cabinet svg,
+.prize-plush {
+  -webkit-user-drag: none;
+}
+
+/* 기계 안에서도 순위·출처 목록은 복사할 수 있게 둔다. */
+.cabinet .source-fold {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
+.cabinet .source-fold summary {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 body {
   min-height: 100dvh;
 }
@@ -361,7 +390,7 @@ a.chip {
 .intro-overlay {
   position: fixed;
   inset: 0;
-  z-index: 90;
+  z-index: 110;
   overflow: hidden;
   outline: none;
   opacity: 0;
@@ -479,6 +508,11 @@ a.chip {
 .vs-summary p {
   margin: 0 0 8px;
   line-height: 1.45;
+}
+
+.vs-bonjeon {
+  margin-top: 12px;
+  text-decoration: none;
 }
 
 .vs-picks {
@@ -1439,15 +1473,12 @@ a.chip {
 .overlay {
   position: fixed;
   inset: 0;
-  z-index: 50;
-  display: grid;
-  place-items: center;
-  padding: 16px;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px));
   background: rgba(43, 36, 32, 0.35);
-}
-
-.guide-overlay {
-  z-index: 30;
 }
 
 .guide-modal {
@@ -2246,6 +2277,65 @@ button:active,
   border-radius: 16px;
   box-shadow: 0 16px 40px rgba(31, 27, 24, 0.14);
   animation: modal-in 220ms var(--ease) both;
+}
+
+/* 닫기 버튼(머리)과 출처(발)는 고정하고 가운데만 스크롤한다. */
+.overlay > .modal-panel {
+  display: flex;
+  flex-direction: column;
+  max-height: min(85dvh, 100%);
+  padding: 0;
+  overflow: hidden;
+}
+
+.modal-head {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 12px 8px 24px;
+}
+
+.modal-head h2 {
+  min-width: 0;
+  margin: 0;
+}
+
+.modal-head .modal-x {
+  position: static;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.modal-body,
+.log-modal .log-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.modal-body {
+  padding: 0 24px 16px;
+}
+
+.modal-panel > .modal-foot {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 10px 24px 14px;
+  border-top: 1px solid #efe8da;
+}
+
+.log-modal .log-panel {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.log-modal .log-sticky {
+  flex-shrink: 0;
 }
 
 .overlay.is-leaving {

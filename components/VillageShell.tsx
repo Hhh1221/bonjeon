@@ -168,31 +168,35 @@ export function VillageShell({ children }: { children: React.ReactNode }) {
 
       {guideModal.mounted ? (
         <div className={`overlay guide-overlay${guideModal.leaving ? " is-leaving" : ""}`} onClick={() => setGuideOpen(false)}>
-          <article className="guide-card guide-modal" onClick={(event) => event.stopPropagation()}>
-            <button className="modal-x" type="button" aria-label={t("close")} onClick={() => setGuideOpen(false)}>
-              X
-            </button>
-            <h2>{t("guideTitle")}</h2>
-            <div className="guide-note">
-              {lines.map((line) => (
-                <p key={line}>{line}</p>
-              ))}
-            </div>
-            <label className="feedback-label">
-              {t("feedbackLabel")}
-              <textarea maxLength={300} value={feedback} onChange={(event) => setFeedback(event.target.value)} />
-            </label>
-            <button className="primary-btn send" type="button" onClick={sendFeedback}>
-              {t("feedbackSend")}
-            </button>
-            {feedbackNote ? <p className="feedback-note">{feedbackNote}</p> : null}
-            <div className="guide-actions">
-              <a className="soft-btn" href={kakaoOpenChatUrl()} target="_blank" rel="noopener noreferrer">
-                {t("kakaoChat")}
-              </a>
-              <button className="soft-btn intro-replay" type="button" onClick={replayIntro}>
-                {t("introReplay")}
+          <article className="guide-card guide-modal modal-panel" onClick={(event) => event.stopPropagation()}>
+            <div className="modal-head">
+              <h2>{t("guideTitle")}</h2>
+              <button className="modal-x" type="button" aria-label={t("close")} onClick={() => setGuideOpen(false)}>
+                X
               </button>
+            </div>
+            <div className="modal-body">
+              <div className="guide-note">
+                {lines.map((line) => (
+                  <p key={line}>{line}</p>
+                ))}
+              </div>
+              <label className="feedback-label">
+                {t("feedbackLabel")}
+                <textarea maxLength={300} value={feedback} onChange={(event) => setFeedback(event.target.value)} />
+              </label>
+              <button className="primary-btn send" type="button" onClick={sendFeedback}>
+                {t("feedbackSend")}
+              </button>
+              {feedbackNote ? <p className="feedback-note">{feedbackNote}</p> : null}
+              <div className="guide-actions">
+                <a className="soft-btn" href={kakaoOpenChatUrl()} target="_blank" rel="noopener noreferrer">
+                  {t("kakaoChat")}
+                </a>
+                <button className="soft-btn intro-replay" type="button" onClick={replayIntro}>
+                  {t("introReplay")}
+                </button>
+              </div>
             </div>
           </article>
         </div>
@@ -200,7 +204,7 @@ export function VillageShell({ children }: { children: React.ReactNode }) {
 
       {logModal.mounted ? (
         <div className={`overlay${logModal.leaving ? " is-leaving" : ""}`} onClick={() => setLogOpen(false)}>
-          <article className="guide-card log-modal" onClick={(event) => event.stopPropagation()}>
+          <article className="guide-card log-modal modal-panel" onClick={(event) => event.stopPropagation()}>
             <VillageLogList onClose={() => setLogOpen(false)} />
           </article>
         </div>

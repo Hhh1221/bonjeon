@@ -44,8 +44,13 @@ export function findPaybackReversal(brands: BonjeonBrand[], margin = HOME_MARGIN
   return best;
 }
 
+function subjectParticle(name: string) {
+  const code = name.charCodeAt(name.length - 1);
+  return code >= 0xac00 && code <= 0xd7a3 && (code - 0xac00) % 28 !== 0 ? "이" : "가";
+}
+
 export function paybackReversalSentence(brands: BonjeonBrand[], margin = HOME_MARGIN): string | null {
   const found = findPaybackReversal(brands, margin);
   if (!found) return null;
-  return `AI ${found.higherAi.rank}위 ${found.higherAi.name}보다 ${found.fasterPayback.rank}위 ${found.fasterPayback.name}가 본전이 약 ${found.monthGap}개월 빠릅니다.`;
+  return `AI ${found.higherAi.rank}위 ${found.higherAi.name}보다 ${found.fasterPayback.rank}위 ${found.fasterPayback.name}${subjectParticle(found.fasterPayback.name)} 본전이 약 ${found.monthGap}개월 빠릅니다.`;
 }

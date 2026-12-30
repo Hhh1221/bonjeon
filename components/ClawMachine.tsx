@@ -61,7 +61,7 @@ function PrizePlush({ doll }: { doll: MachineDoll }) {
       window.cancelAnimationFrame(raf);
     };
   }, [doll]);
-  return <canvas ref={ref} className="prize-plush" width={160} height={128} aria-hidden="true" />;
+  return <canvas ref={ref} className="prize-plush" width={160} height={128} draggable={false} aria-hidden="true" />;
 }
 
 export function ClawMachine({
@@ -633,6 +633,12 @@ export function ClawMachine({
     event.preventDefault();
   }
 
+  /** 조작부에서 시작한 드래그가 아래 순위표 선택으로 번지지 않게 한다. 출처 목록은 복사할 수 있게 둔다. */
+  function blockMachineDrag(event: React.MouseEvent<HTMLDivElement> | React.DragEvent<HTMLDivElement>) {
+    if (event.target instanceof Element && event.target.closest(".source-fold")) return;
+    event.preventDefault();
+  }
+
   function dropClaw() {
     arm();
     moveDir.current = 0;
@@ -738,6 +744,8 @@ export function ClawMachine({
         onPointerDown={unlockAudio}
         onTouchStart={unlockAudio}
         onClick={unlockAudio}
+        onMouseDown={blockMachineDrag}
+        onDragStart={blockMachineDrag}
       >
         <div className="lightbox">
           <p className="machine-title">{t("boothMachine")}</p>
@@ -788,6 +796,7 @@ export function ClawMachine({
           <canvas
             ref={canvasRef}
             className="machine-canvas"
+            draggable={false}
             width={VIEW_W}
             height={VIEW_H}
             style={{ aspectRatio: `${VIEW_W} / ${VIEW_H}` }}
@@ -940,131 +949,141 @@ export function ClawMachine({
         </details>
       </div>
 
-      {prizeModal.mounted && prizeCard ? (
-        <div className={`overlay${prizeModal.leaving ? " is-leaving" : ""}`} onClick={closeModals}>
-          <article className="prize-card" onClick={(event) => event.stopPropagation()}>
-            <button className="modal-x" type="button" aria-label={t("close")} onClick={closeModals}>
-              X
-            </button>
-            <PrizePlush doll={prizeCard} />
-            <div className="badge-row">
-              <span className="badge">{stampLabel(locale, prizeCard.stamp)}</span>
-              {prizeCard.blindSpot ? <span className="badge gold">{t("blindSpot")}</span> : null}
-            </div>
-            <h2>
-              <a href={prizeCard.genrankUrl} {...GENRANK_LINK}>
-                {prizeCard.name}
-              </a>
-              <GenrankOut href={prizeCard.genrankUrl} label={t("ariaPage", { name: prizeCard.name })} />
-            </h2>
-            <p className="record-line">
-              <a href={genrankCategoryUrl} {...GENRANK_LINK}>
-                {shownCategory}
-              </a>
-              <GenrankOut href={genrankCategoryUrl} label={t("ariaCategory", { name: shownCategory })} /> ·{" "}
-              <a href={prizeCard.genrankUrl} {...GENRANK_LINK}>
-                {t("rank", { rank: prizeCard.rank })}
-              </a>
-              <GenrankOut href={prizeCard.genrankUrl} label={`${prizeCard.name} ${t("rank", { rank: prizeCard.rank })}`} /> · {formatEditionDot(weekStart)}
-            </p>
-            <div className="ai-row">
-              <p className="stat">
-                {detailPending && prizeCard.aiTotal == null
-                  ? t("aiLoading")
-                  : prizeCard.aiTotal == null
-                    ? t("aiFail")
-                    : t("aiMention", { total: prizeCard.aiTotal, hit: prizeCard.aiMentioned.length })}
-                {prizeCard.aiTotal != null ? <GenrankOut href={prizeCard.genrankUrl} label={t("ariaMention", { name: prizeCard.name })} /> : null}
-              </p>
-              {prizeCard.aiTotal ? (
-                <span className="ai-dots" title={prizeCard.aiMentioned.join(" · ") || t("aiNone")}>
-                  {Array.from({ length: prizeCard.aiTotal }, (_, index) => (
-                    <i
-                      key={index}
-                      className={index < prizeCard.aiMentioned.length ? "on" : ""}
-                      style={{ animationDelay: `${index * 40}ms` }}
-                    />
-                  ))}
-                </span>
-              ) : null}
-            </div>
-            {prizeCard.aiMentioned.length ? (
-              <details className="ai-names">
-                <summary>{t("aiShow")}</summary>
-                <p>{prizeCard.aiMentioned.join(" · ")}</p>
-              </details>
-            ) : null}
-            <p className="blind-line">{detailPending && prizeCard.aiTotal == null ? t("aiLoading") : blindLineText(locale, prizeCard)}</p>
-            <div className="fact-panel">
-              <p className="fact-label">{t("partners")}</p>
-              <div className="chip-row">
-                {prizeCard.partners.length ? (
-                  prizeCard.partners.map((item) => (
-                    <a className="chip" key={item.id} href={item.genrankUrl} {...GENRANK_LINK} aria-label={t("ariaPage", { name: item.name })}>
-                      {item.name} {item.answers} ↗
+      {prizeModal.mounted && prizeCard
+        ? createPortal(
+            <div className={`overlay${prizeModal.leaving ? " is-leaving" : ""}`} onClick={closeModals}>
+              <article className="prize-card modal-panel" role="dialog" aria-modal="true" aria-label={prizeCard.name} onClick={(event) => event.stopPropagation()}>
+                <div className="modal-head">
+                  <button className="modal-x" type="button" aria-label={t("close")} onClick={closeModals}>
+                    X
+                  </button>
+                </div>
+                <div className="modal-body">
+                  <PrizePlush doll={prizeCard} />
+                  <div className="badge-row">
+                    <span className="badge">{stampLabel(locale, prizeCard.stamp)}</span>
+                    {prizeCard.blindSpot ? <span className="badge gold">{t("blindSpot")}</span> : null}
+                  </div>
+                  <h2>
+                    <a href={prizeCard.genrankUrl} {...GENRANK_LINK}>
+                      {prizeCard.name}
                     </a>
-                  ))
-                ) : (
-                  <span className="chip muted">{detailPending ? t("partnersLoading") : t("partnersEmpty")}</span>
-                )}
-              </div>
-              {prizeCard.sources.length ? (
-                <>
-                  <p className="fact-label">{t("sources")}</p>
-                  <p className="cite-line">
-                    {prizeCard.sources
-                      .slice(0, 3)
-                      .map((item) => item.domain)
-                      .filter(Boolean)
-                      .join(", ")}
+                    <GenrankOut href={prizeCard.genrankUrl} label={t("ariaPage", { name: prizeCard.name })} />
+                  </h2>
+                  <p className="record-line">
+                    <a href={genrankCategoryUrl} {...GENRANK_LINK}>
+                      {shownCategory}
+                    </a>
+                    <GenrankOut href={genrankCategoryUrl} label={t("ariaCategory", { name: shownCategory })} /> ·{" "}
+                    <a href={prizeCard.genrankUrl} {...GENRANK_LINK}>
+                      {t("rank", { rank: prizeCard.rank })}
+                    </a>
+                    <GenrankOut href={prizeCard.genrankUrl} label={`${prizeCard.name} ${t("rank", { rank: prizeCard.rank })}`} /> · {formatEditionDot(weekStart)}
                   </p>
-                </>
-              ) : null}
-            </div>
-            <p className="saved-note">{t("savedDex")}</p>
-            <button
-              className="primary-btn"
-              type="button"
-              onClick={() => {
-                setCaught(null);
-                setCopied(false);
-              }}
-            >
-              {t("playAgain")}
-            </button>
-            {bonjeonIdSet.has(prizeCard.id) ? (
-              <p className="prize-bonjeon">
-                <Link href="/bonjeon">{t("bonjeonLink")}</Link>
-              </p>
-            ) : null}
-            <div className="text-links">
-              <button type="button" onClick={() => copyBoast(prizeCard)}>
-                {copied ? t("copied") : t("copyBoast")}
-              </button>
-              <Link href={`${brandPath(prizeCard.id)}?category=${encodeURIComponent(categoryKey)}`}>{t("brandDetail")}</Link>
-              <a href={naverSearchUrl(prizeCard.name)} target="_blank" rel="noopener noreferrer">
-                {t("naverSearch")}
-              </a>
-            </div>
-            <p className="fine">
-              <a href={prizeCard.genrankUrl} {...GENRANK_LINK}>
-                {t("genrankOriginal")}
-              </a>
-              {" · "}
-              {t("prizeNote")}
-            </p>
-            <p className="fine">{t("sourceLine")}</p>
-          </article>
-        </div>
-      ) : null}
+                  <div className="ai-row">
+                    <p className="stat">
+                      {detailPending && prizeCard.aiTotal == null
+                        ? t("aiLoading")
+                        : prizeCard.aiTotal == null
+                          ? t("aiFail")
+                          : t("aiMention", { total: prizeCard.aiTotal, hit: prizeCard.aiMentioned.length })}
+                      {prizeCard.aiTotal != null ? <GenrankOut href={prizeCard.genrankUrl} label={t("ariaMention", { name: prizeCard.name })} /> : null}
+                    </p>
+                    {prizeCard.aiTotal ? (
+                      <span className="ai-dots" title={prizeCard.aiMentioned.join(" · ") || t("aiNone")}>
+                        {Array.from({ length: prizeCard.aiTotal }, (_, index) => (
+                          <i
+                            key={index}
+                            className={index < prizeCard.aiMentioned.length ? "on" : ""}
+                            style={{ animationDelay: `${index * 40}ms` }}
+                          />
+                        ))}
+                      </span>
+                    ) : null}
+                  </div>
+                  {prizeCard.aiMentioned.length ? (
+                    <details className="ai-names">
+                      <summary>{t("aiShow")}</summary>
+                      <p>{prizeCard.aiMentioned.join(" · ")}</p>
+                    </details>
+                  ) : null}
+                  <p className="blind-line">{detailPending && prizeCard.aiTotal == null ? t("aiLoading") : blindLineText(locale, prizeCard)}</p>
+                  <div className="fact-panel">
+                    <p className="fact-label">{t("partners")}</p>
+                    <div className="chip-row">
+                      {prizeCard.partners.length ? (
+                        prizeCard.partners.map((item) => (
+                          <a className="chip" key={item.id} href={item.genrankUrl} {...GENRANK_LINK} aria-label={t("ariaPage", { name: item.name })}>
+                            {item.name} {item.answers} ↗
+                          </a>
+                        ))
+                      ) : (
+                        <span className="chip muted">{detailPending ? t("partnersLoading") : t("partnersEmpty")}</span>
+                      )}
+                    </div>
+                    {prizeCard.sources.length ? (
+                      <>
+                        <p className="fact-label">{t("sources")}</p>
+                        <p className="cite-line">
+                          {prizeCard.sources
+                            .slice(0, 3)
+                            .map((item) => item.domain)
+                            .filter(Boolean)
+                            .join(", ")}
+                        </p>
+                      </>
+                    ) : null}
+                  </div>
+                  <p className="saved-note">{t("savedDex")}</p>
+                  <button
+                    className="primary-btn"
+                    type="button"
+                    onClick={() => {
+                      setCaught(null);
+                      setCopied(false);
+                    }}
+                  >
+                    {t("playAgain")}
+                  </button>
+                  {bonjeonIdSet.has(prizeCard.id) ? (
+                    <p className="prize-bonjeon">
+                      <Link href="/bonjeon">{t("bonjeonLink")}</Link>
+                    </p>
+                  ) : null}
+                  <div className="text-links">
+                    <button type="button" onClick={() => copyBoast(prizeCard)}>
+                      {copied ? t("copied") : t("copyBoast")}
+                    </button>
+                    <Link href={`${brandPath(prizeCard.id)}?category=${encodeURIComponent(categoryKey)}`}>{t("brandDetail")}</Link>
+                    <a href={naverSearchUrl(prizeCard.name)} target="_blank" rel="noopener noreferrer">
+                      {t("naverSearch")}
+                    </a>
+                  </div>
+                  <p className="fine">
+                    <a href={prizeCard.genrankUrl} {...GENRANK_LINK}>
+                      {t("genrankOriginal")}
+                    </a>
+                    {" · "}
+                    {t("prizeNote")}
+                  </p>
+                </div>
+                <p className="fine modal-foot">{t("sourceLine")}</p>
+              </article>
+            </div>,
+            document.body,
+          )
+        : null}
 
-      {dexModal.mounted ? (
-        <div className={`overlay${dexModal.leaving ? " is-leaving" : ""}`} onClick={closeModals}>
-          <article className="guide-card log-modal" onClick={(event) => event.stopPropagation()}>
-            <VillageLogList onClose={closeModals} />
-          </article>
-        </div>
-      ) : null}
+      {dexModal.mounted
+        ? createPortal(
+            <div className={`overlay${dexModal.leaving ? " is-leaving" : ""}`} onClick={closeModals}>
+              <article className="guide-card log-modal modal-panel" onClick={(event) => event.stopPropagation()}>
+                <VillageLogList onClose={closeModals} />
+              </article>
+            </div>,
+            document.body,
+          )
+        : null}
 
       {catalogModal.mounted && typeof document !== "undefined"
         ? createPortal(

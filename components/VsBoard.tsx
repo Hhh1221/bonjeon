@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { GenrankOut } from "@/components/GenrankOut";
 import type { BonjeonBrand } from "@/lib/bonjeonCalc";
@@ -63,6 +63,7 @@ export function VsBoard({
   const [streak, setStreak] = useState(0);
   const [questionNo, setQuestionNo] = useState(1);
   const [notes, setNotes] = useState<RoundNote[]>([]);
+  const loadingRef = useRef(false);
   const categories = catalog.length ? catalog : initial.catalog;
 
   useEffect(() => {
@@ -88,7 +89,7 @@ export function VsBoard({
   }
 
   function choose(brand: VsBrandCard) {
-    if (picked) return;
+    if (picked || loadingRef.current) return;
     setPicked(brand.id);
     remember(round.left);
     remember(round.right);
@@ -106,30 +107,36 @@ export function VsBoard({
     ]);
   }
 
+  /** 새 문제를 받은 뒤에만 번호와 답을 바꾼다. 실패하면 지금 문제와 기록을 그대로 둔다. */
   async function loadRound(category: string, seed: string, resetRound = false) {
+    if (loadingRef.current) return;
+    loadingRef.current = true;
     setNote("");
-    setPicked(null);
-    setCopied(false);
-    if (resetRound) {
-      setQuestionNo(1);
-      setNotes([]);
+    try {
+      const response = await fetch(`/api/vs-round?category=${encodeURIComponent(category)}&seed=${encodeURIComponent(seed)}`);
+      const data = (await response.json()) as VsRound & { ok?: boolean; message?: string };
+      if (!response.ok || data.ok === false) {
+        setNote(data.message || "다음 문제를 열지 못했습니다. 다시 시도해 주세요.");
+        return;
+      }
+      setRound({ ...data, catalog: categories });
+      setPicked(null);
+      setCopied(false);
+      if (resetRound) {
+        setQuestionNo(1);
+        setNotes([]);
+      } else {
+        setQuestionNo((value) => value + 1);
+      }
+    } catch {
+      setNote("다음 문제를 열지 못했습니다. 다시 시도해 주세요.");
+    } finally {
+      loadingRef.current = false;
     }
-    const response = await fetch(`/api/vs-round?category=${encodeURIComponent(category)}&seed=${encodeURIComponent(seed)}`);
-    const data = (await response.json()) as VsRound & { ok?: boolean; message?: string };
-    if (!response.ok || data.ok === false) {
-      setNote(data.message || "다음 문제를 열지 못했습니다. 다시 시도해 주세요.");
-      return;
-    }
-    setRound({ ...data, catalog: categories });
   }
 
   async function goNext() {
-    if (questionNo >= ROUND_SIZE) {
-      await loadRound(round.categoryKey, `${Date.now()}`, true);
-      return;
-    }
-    setQuestionNo((value) => value + 1);
-    await loadRound(round.categoryKey, `${Date.now()}`);
+    await loadRound(round.categoryKey, `${Date.now()}`, questionNo >= ROUND_SIZE);
   }
 
   async function copyShare() {
@@ -149,12 +156,13 @@ export function VsBoard({
   const summaryCitations = [...new Set(notes.flatMap((item) => item.citations))].slice(0, 4);
   const seenIds = new Set(notes.flatMap((item) => item.brandIds));
   const seenBrands = bonjeonBrands.filter((brand) => seenIds.has(brand.id));
-  const reversal = paybackReversalSentence(seenBrands.length >= 2 ? seenBrands : bonjeonBrands.filter((brand) => brand.categoryKey === round.categoryKey));
+  const reversal =
+    paybackReversalSentence(seenBrands) || paybackReversalSentence(bonjeonBrands.filter((brand) => brand.categoryKey === round.categoryKey));
 
   return (
     <main className="vs-page">
       <div className="vs-badges">
-        <span className="vs-badge">{questionNo}/3</span>
+        <span className="vs-badge">{questionNo}/{ROUND_SIZE}</span>
         <span className="vs-badge">연속 정답 {streak}</span>
         <span className="vs-badge">
           {round.categoryName}
@@ -213,9 +221,9 @@ export function VsBoard({
               <p>3문제 중 {score}문제를 맞혔습니다.</p>
               {summaryCitations.length ? <p>확인한 인용 출처: {summaryCitations.join(", ")}</p> : null}
               {reversal ? <p>{reversal}</p> : null}
-              <p>
-                <Link href="/bonjeon">창업 본전으로 이동 →</Link>
-              </p>
+              <Link className="primary-btn vs-bonjeon" href="/bonjeon">
+                창업 본전으로 이동 →
+              </Link>
             </section>
           ) : null}
           <div className="vs-actions">

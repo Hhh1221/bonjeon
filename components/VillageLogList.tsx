@@ -163,56 +163,58 @@ export function VillageLogList({ onClose }: { onClose?: () => void }) {
         </div>
       </div>
 
-      {!items.length ? <p className="log-empty">아직 저장된 브랜드가 없습니다.</p> : null}
-      {items.length && !rows.length ? <p className="log-empty">이 조건에 맞는 브랜드가 없습니다.</p> : null}
+      <div className="log-scroll">
+        {!items.length ? <p className="log-empty">아직 저장된 브랜드가 없습니다.</p> : null}
+        {items.length && !rows.length ? <p className="log-empty">이 조건에 맞는 브랜드가 없습니다.</p> : null}
 
-      {shown.length ? (
-        <ul className="log-rows">
-          {shown.map((item) => {
-            const current = live[`${item.category}:${item.brandId}`];
-            const rank = current?.rank ?? item.savedRank;
-            const delta = current ? rankDeltaLabel(current.previousRank, current.rank) : "";
-            return (
-              <li key={`${item.category}:${item.brandId}`}>
-                <span className="log-name">
-                  {item.brandName}
-                  <GenrankOut href={genrankBrandUrl(item.brandId)} label={`${item.brandName} GenRank.com 페이지`} />
-                </span>
-                <span className="log-rank">{rank}위</span>
-                <span className="log-delta">{delta}</span>
-                {bonjeonIds.has(item.brandId) ? (
-                  <Link className="log-bonjeon" href="/bonjeon">
-                    본전 →
-                  </Link>
-                ) : (
-                  <span />
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      ) : null}
+        {shown.length ? (
+          <ul className="log-rows">
+            {shown.map((item) => {
+              const current = live[`${item.category}:${item.brandId}`];
+              const rank = current?.rank ?? item.savedRank;
+              const delta = current ? rankDeltaLabel(current.previousRank, current.rank) : "";
+              return (
+                <li key={`${item.category}:${item.brandId}`}>
+                  <span className="log-name">
+                    {item.brandName}
+                    <GenrankOut href={genrankBrandUrl(item.brandId)} label={`${item.brandName} GenRank.com 페이지`} />
+                  </span>
+                  <span className="log-rank">{rank}위</span>
+                  <span className="log-delta">{delta}</span>
+                  {bonjeonIds.has(item.brandId) ? (
+                    <Link className="log-bonjeon" href="/bonjeon">
+                      본전 →
+                    </Link>
+                  ) : (
+                    <span />
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        ) : null}
 
-      {rows.length > visible ? (
-        <button className="log-more" type="button" onClick={() => setVisible((count) => count + 10)}>
-          더 보기
-        </button>
-      ) : null}
+        {rows.length > visible ? (
+          <button className="log-more" type="button" onClick={() => setVisible((count) => count + 10)}>
+            더 보기
+          </button>
+        ) : null}
 
-      {items.length ? (
-        <button
-          className="log-clear"
-          type="button"
-          onClick={() => {
-            clearVillageLog();
-            setItems([]);
-            setLive({});
-            setVisible(10);
-          }}
-        >
-          기록 비우기
-        </button>
-      ) : null}
+        {items.length ? (
+          <button
+            className="log-clear"
+            type="button"
+            onClick={() => {
+              clearVillageLog();
+              setItems([]);
+              setLive({});
+              setVisible(10);
+            }}
+          >
+            기록 비우기
+          </button>
+        ) : null}
+      </div>
     </div>
   );
 }
