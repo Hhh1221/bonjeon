@@ -1,4 +1,4 @@
-export type ExitLabel = "주의: 이탈 많음" | "보통" | "안정";
+export type ExitLabel = "주의: 폐점·명의변경 많음" | "보통" | "안정";
 
 export interface BonjeonCitation {
   domain: string;

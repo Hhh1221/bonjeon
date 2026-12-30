@@ -34,7 +34,7 @@ interface FtcBrand {
 const ftc = ftcFile as { meta: { year: number }; brands: FtcBrand[] };
 
 function exitLabel(rate: number): ExitLabel {
-  if (rate >= 0.173) return "주의: 이탈 많음";
+  if (rate >= 0.173) return "주의: 폐점·명의변경 많음";
   if (rate >= 0.12) return "보통";
   return "안정";
 }
@@ -69,6 +69,10 @@ function matchRank(brand: FtcBrand, rankings: RankingRow[]): RankingRow | null {
     rankings.find((row) => brandKey(row.name) === brandKey(brand.genrankName)) ||
     null
   );
+}
+
+export function ftcGenrankIds(): string[] {
+  return [...new Set(ftc.brands.map((brand) => brand.genrankId).filter(Boolean))];
 }
 
 export async function loadBonjeon(): Promise<BonjeonPayload | { ok: false; message: string }> {

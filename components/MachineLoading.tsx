@@ -15,7 +15,7 @@ export function MachineLoading() {
   }, []);
 
   return (
-    <main className="arcade">
+    <main className="arcade booth-wait">
       <div className="cabinet">
         <div className="lightbox">
           <p className="machine-title">{t("boothMachine")}</p>

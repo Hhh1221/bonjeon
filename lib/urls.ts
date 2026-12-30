@@ -43,6 +43,10 @@ export function brandPath(id: string): string {
   return `/brand/${encodeURIComponent(id)}`;
 }
 
+export function categoryPath(key: string): string {
+  return `/category/${encodeURIComponent(key)}`;
+}
+
 export function questionPath(slug: string): string {
   return `/q/${encodeURIComponent(slug)}`;
 }

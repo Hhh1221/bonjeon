@@ -1,21 +1,35 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { useLocale } from "@/components/LocaleProvider";
+import { shouldAutoPlayIntro, VillageIntroOverlay } from "@/components/VillageIntroOverlay";
 import { VillageLogList } from "@/components/VillageLogList";
 import { useModalPresence } from "@/components/modalPresence";
 import { BOOTHS, boothForPath } from "@/lib/booths";
 import { feedbackText } from "@/lib/i18n";
 import { genrankHomeUrl, kakaoOpenChatUrl } from "@/lib/urls";
 
+type PaneMove = "none" | "within" | "forward" | "back";
+
+function paneMove(from: string, to: string): PaneMove {
+  if (from === to) return "within";
+  const order = BOOTHS.map((item) => item.id as string);
+  return order.indexOf(to) > order.indexOf(from) ? "forward" : "back";
+}
+
 export function VillageShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const booth = boothForPath(path);
   const { locale, t } = useLocale();
+  const [trail, setTrail] = useState<{ path: string; boothId: string; move: PaneMove }>({ path, boothId: booth.id, move: "none" });
+  if (trail.path !== path) setTrail({ path, boothId: booth.id, move: paneMove(trail.boothId, booth.id) });
+  const [introOn, setIntroOn] = useState(false);
+  const closeIntro = useCallback(() => setIntroOn(false), []);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [desktopOpen, setDesktopOpen] = useState(true);
   const [guideOpen, setGuideOpen] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
   const guideModal = useModalPresence(guideOpen);
@@ -32,6 +46,10 @@ export function VillageShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     setMenuOpen(false);
   }, [path]);
+
+  useEffect(() => {
+    if (shouldAutoPlayIntro()) setIntroOn(true);
+  }, []);
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("guide") === "1") setGuideOpen(true);
@@ -59,13 +77,35 @@ export function VillageShell({ children }: { children: React.ReactNode }) {
     setFeedbackNote(feedbackText(locale, data.message || "") || t("feedbackUnknown"));
   }
 
+  function replayIntro() {
+    setGuideOpen(false);
+    setMenuOpen(false);
+    setIntroOn(true);
+  }
+
+  function toggleMenu() {
+    if (window.matchMedia("(min-width: 1024px)").matches) {
+      setDesktopOpen((value) => !value);
+      return;
+    }
+    setMenuOpen((value) => !value);
+  }
+
   const sidebar = (
     <aside className={`village-sidebar${menuOpen ? " is-open" : ""}`} aria-label={t("boothAria")}>
       <div className="village-sidebar-top">
         <Link className="village-brand" href="/">
           {t("siteName")}
         </Link>
-        <button className="village-close" type="button" aria-label={t("close")} onClick={() => setMenuOpen(false)}>
+        <button
+          className="village-close"
+          type="button"
+          aria-label={t("close")}
+          onClick={() => {
+            setMenuOpen(false);
+            setDesktopOpen(false);
+          }}
+        >
           X
         </button>
       </div>
@@ -93,20 +133,32 @@ export function VillageShell({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <div className="village-shell">
+    <div className={`village-shell${desktopOpen ? "" : " is-collapsed"}`}>
       <header className="village-top">
-        <button className="village-menu" type="button" aria-label={t("menuOpen")} onClick={() => setMenuOpen(true)}>
+        <button className="village-menu" type="button" aria-label={t("menuOpen")} aria-expanded={menuOpen || desktopOpen} onClick={toggleMenu}>
           ≡
         </button>
         <Link className="village-brand" href="/">
           {t("siteName")}
         </Link>
         <span className="village-current">{booth.name}</span>
+        <div className="village-top-actions">
+          <LanguageSwitcher />
+          <button className="village-top-guide" type="button" onClick={() => setGuideOpen(true)}>
+            <span className="guide-full">{t("guideOpen")}</span>
+            <span className="guide-short">{t("guideShort")}</span>
+          </button>
+          <a className="village-top-source" href={genrankHomeUrl()} target="_blank" rel="noopener noreferrer">
+            {t("sourceLine")}
+          </a>
+        </div>
       </header>
       {menuOpen ? <button className="village-backdrop" type="button" aria-label={t("close")} onClick={() => setMenuOpen(false)} /> : null}
       {sidebar}
       <div className="village-main">
-        {children}
+        <div key={path} className="village-pane" data-move={trail.move}>
+          {children}
+        </div>
         <p className="village-source">
           <a href={genrankHomeUrl()} target="_blank" rel="noopener noreferrer">
             {t("sourceLine")}
@@ -138,6 +190,9 @@ export function VillageShell({ children }: { children: React.ReactNode }) {
               <a className="soft-btn" href={kakaoOpenChatUrl()} target="_blank" rel="noopener noreferrer">
                 {t("kakaoChat")}
               </a>
+              <button className="soft-btn intro-replay" type="button" onClick={replayIntro}>
+                {t("introReplay")}
+              </button>
             </div>
           </article>
         </div>
@@ -145,18 +200,13 @@ export function VillageShell({ children }: { children: React.ReactNode }) {
 
       {logModal.mounted ? (
         <div className={`overlay${logModal.leaving ? " is-leaving" : ""}`} onClick={() => setLogOpen(false)}>
-          <article className="guide-card" onClick={(event) => event.stopPropagation()}>
-            <button className="modal-x" type="button" aria-label={t("close")} onClick={() => setLogOpen(false)}>
-              X
-            </button>
-            <h2>{t("logTitle")}</h2>
-            <VillageLogList />
-            <button className="text-close" type="button" onClick={() => setLogOpen(false)}>
-              {t("close")}
-            </button>
+          <article className="guide-card log-modal" onClick={(event) => event.stopPropagation()}>
+            <VillageLogList onClose={() => setLogOpen(false)} />
           </article>
         </div>
       ) : null}
+
+      {introOn ? <VillageIntroOverlay onDone={closeIntro} /> : null}
     </div>
   );
 }

@@ -2,7 +2,7 @@ import { ClawMachine } from "@/components/ClawMachine";
 import { HomeReviewSections } from "@/components/HomeReviewSections";
 import { RetryButton } from "@/components/RetryButton";
 import { UiText } from "@/components/UiText";
-import { loadBonjeon } from "@/lib/bonjeon";
+import { ftcGenrankIds, loadBonjeon } from "@/lib/bonjeon";
 import { brandKey, loadCapsuleDetails, loadCatalog, loadMachine } from "@/lib/machine";
 import { machinePath } from "@/lib/urls";
 import Link from "next/link";
@@ -66,9 +66,10 @@ export async function MachineScreen({ categoryKey, week }: { categoryKey: string
           blindLine: doll.blindLine,
         })),
       };
-  const cafe = "categories" in bonjeon ? bonjeon.categories.find((item) => item.key === "places-cafes") : null;
-  const left = cafe?.brands.find((brand) => brandKey(brand.name) === "컴포즈커피") || null;
-  const right = cafe?.brands.find((brand) => brandKey(brand.name) === "메가커피") || null;
+  const pack = "categories" in bonjeon ? bonjeon.categories.find((item) => item.key === categoryKey) || null : null;
+  const brands = pack?.brands || [];
+  const left = brands.find((brand) => brandKey(brand.name) === "컴포즈커피") || brands[0] || null;
+  const right = brands.find((brand) => brandKey(brand.name) === "메가커피") || brands.find((brand) => brand.id !== left?.id) || null;
 
   return (
     <main>
@@ -77,6 +78,7 @@ export async function MachineScreen({ categoryKey, week }: { categoryKey: string
         citations={details.citations.length ? details.citations : loaded.data.citations}
         catalog={catalog}
         initialDetails={details}
+        bonjeonIds={ftcGenrankIds()}
       />
       <HomeReviewSections
         categoryName={loaded.data.categoryName}
@@ -84,6 +86,7 @@ export async function MachineScreen({ categoryKey, week }: { categoryKey: string
         categoryUrl={loaded.data.genrankCategoryUrl}
         dolls={loaded.data.dolls}
         details={details.dolls}
+        brands={brands}
         left={left}
         right={right}
       />

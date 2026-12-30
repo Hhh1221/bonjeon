@@ -1,7 +1,10 @@
 import { isCategoryKey, MACHINE_CATEGORIES } from "@/lib/categories";
 
 export const VILLAGE_LOG_KEY = "rankvillage:log:v1";
+export const VILLAGE_LOG_EVENT = "rankvillage:log";
 const LEGACY_DEX_KEY = "ai-claw.dex";
+const MAX_LOG_ITEMS = 200;
+const MAX_RAW_CHARS = 400_000;
 
 export type VillageLogSource = "claw" | "vs" | "bonjeon";
 
@@ -22,6 +25,8 @@ interface LegacyDexItem {
   rank?: number;
   weekStart?: string;
 }
+
+let notifying = false;
 
 function canUseStorage() {
   return typeof window !== "undefined" && typeof window.localStorage !== "undefined";
@@ -56,49 +61,76 @@ function normalizeItems(items: VillageLogItem[], aliases?: Record<string, string
     if (index == null) {
       seen.set(key, merged.length);
       merged.push(next);
-      continue;
+    } else if (merged[index].savedAt < next.savedAt) {
+      merged[index] = next;
     }
-    if (merged[index].savedAt < next.savedAt) merged[index] = next;
+    if (merged.length >= MAX_LOG_ITEMS * 2) break;
   }
-  return merged;
+  return merged.sort((a, b) => (a.savedAt < b.savedAt ? 1 : -1)).slice(0, MAX_LOG_ITEMS);
+}
+
+function readStoredRaw(): string | null {
+  if (!canUseStorage()) return null;
+  try {
+    return window.localStorage.getItem(VILLAGE_LOG_KEY);
+  } catch {
+    return null;
+  }
 }
 
 function readRaw(): VillageLogItem[] {
-  if (!canUseStorage()) return [];
+  const raw = readStoredRaw();
+  if (!raw || raw.length > MAX_RAW_CHARS) return [];
   try {
-    const raw = window.localStorage.getItem(VILLAGE_LOG_KEY);
-    if (!raw) return [];
     const parsed = JSON.parse(raw) as unknown;
-    return Array.isArray(parsed) ? parsed.filter(isLogItem) : [];
+    return Array.isArray(parsed) ? parsed.filter(isLogItem).slice(0, MAX_LOG_ITEMS * 2) : [];
   } catch {
     return [];
   }
 }
 
-function writeRaw(items: VillageLogItem[]) {
-  if (!canUseStorage()) return;
+function notifyLog() {
+  if (!canUseStorage() || notifying) return;
+  notifying = true;
   try {
-    window.localStorage.setItem(VILLAGE_LOG_KEY, JSON.stringify(items));
+    window.dispatchEvent(new Event(VILLAGE_LOG_EVENT));
+  } finally {
+    notifying = false;
+  }
+}
+
+function writeRaw(items: VillageLogItem[], notify = true) {
+  if (!canUseStorage()) return false;
+  const next = items.slice(0, MAX_LOG_ITEMS);
+  const serialized = JSON.stringify(next);
+  try {
+    if (window.localStorage.getItem(VILLAGE_LOG_KEY) === serialized) return false;
+    window.localStorage.setItem(VILLAGE_LOG_KEY, serialized);
+    if (notify) notifyLog();
+    return true;
   } catch (error) {
-    if (!(error instanceof DOMException && error.name === "QuotaExceededError")) {
-      try {
-        window.localStorage.setItem(VILLAGE_LOG_KEY, JSON.stringify(items.slice(0, 40)));
-      } catch {
-        /* quota or private mode */
-      }
+    if (!(error instanceof DOMException && error.name === "QuotaExceededError")) return false;
+    try {
+      const trimmed = JSON.stringify(next.slice(0, 40));
+      if (window.localStorage.getItem(VILLAGE_LOG_KEY) === trimmed) return false;
+      window.localStorage.setItem(VILLAGE_LOG_KEY, trimmed);
+      if (notify) notifyLog();
+      return true;
+    } catch {
+      return false;
     }
   }
 }
 
-function migrateLegacy(existing: VillageLogItem[]): VillageLogItem[] {
-  if (!canUseStorage()) return existing;
+function migrateLegacy(existing: VillageLogItem[]): { items: VillageLogItem[]; migrated: boolean } {
+  if (!canUseStorage()) return { items: existing, migrated: false };
   try {
     const raw = window.localStorage.getItem(LEGACY_DEX_KEY);
-    if (!raw) return existing;
+    if (!raw || raw.length > MAX_RAW_CHARS) return { items: existing, migrated: false };
     const parsed = JSON.parse(raw) as LegacyDexItem[];
-    if (!Array.isArray(parsed)) return existing;
+    if (!Array.isArray(parsed)) return { items: existing, migrated: false };
     const merged = [...existing];
-    for (const item of parsed) {
+    for (const item of parsed.slice(0, MAX_LOG_ITEMS)) {
       if (!item.id || !item.name || !item.weekStart || !Number.isFinite(item.rank)) continue;
       merged.push({
         category: canonicalCategory(item.category || "places-cafes"),
@@ -110,31 +142,65 @@ function migrateLegacy(existing: VillageLogItem[]): VillageLogItem[] {
         savedAt: `${item.weekStart}T00:00:00.000Z`,
       });
     }
-    return merged;
+    return { items: merged, migrated: true };
   } catch {
-    return existing;
+    return { items: existing, migrated: false };
   }
 }
 
+function dropLegacy() {
+  if (!canUseStorage()) return;
+  try {
+    window.localStorage.removeItem(LEGACY_DEX_KEY);
+  } catch {
+    /* private mode */
+  }
+}
+
+function materialize(aliases?: Record<string, string>) {
+  const migrated = migrateLegacy(readRaw());
+  const next = normalizeItems(migrated.items, aliases);
+  const stored = readStoredRaw();
+  if (migrated.migrated || (stored !== null && stored !== JSON.stringify(next)) || (stored === null && next.length > 0)) {
+    writeRaw(next, false);
+    if (migrated.migrated) dropLegacy();
+  }
+  return next;
+}
+
 export function rewriteVillageLogCategories(aliases: Record<string, string>): VillageLogItem[] {
-  const next = normalizeItems(migrateLegacy(readRaw()), aliases).sort((a, b) => (a.savedAt < b.savedAt ? 1 : -1));
-  writeRaw(next);
+  const before = readStoredRaw();
+  const next = materialize(aliases);
+  if (readStoredRaw() !== before) notifyLog();
   return next;
 }
 
 export function readVillageLog(): VillageLogItem[] {
-  const next = normalizeItems(migrateLegacy(readRaw())).sort((a, b) => (a.savedAt < b.savedAt ? 1 : -1));
-  writeRaw(next);
-  return next;
+  try {
+    return materialize();
+  } catch {
+    return [];
+  }
 }
 
 export function saveVillageLog(entry: VillageLogItem): VillageLogItem[] {
   const current = readVillageLog();
   const nextEntry = { ...entry, category: canonicalCategory(entry.category) };
   const key = logKey(nextEntry);
-  const next = [nextEntry, ...current.filter((item) => logKey(item) !== key)];
-  writeRaw(next);
+  const next = [nextEntry, ...current.filter((item) => logKey(item) !== key)].slice(0, MAX_LOG_ITEMS);
+  writeRaw(next, true);
   return next;
+}
+
+export function clearVillageLog() {
+  if (!canUseStorage()) return;
+  try {
+    window.localStorage.removeItem(VILLAGE_LOG_KEY);
+    window.localStorage.removeItem(LEGACY_DEX_KEY);
+  } catch {
+    /* private mode */
+  }
+  notifyLog();
 }
 
 export function rankDeltaLabel(from: number | null | undefined, to: number | null | undefined): string {

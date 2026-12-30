@@ -143,7 +143,7 @@ export async function loadVsRound(input: {
     const graphCitations = graphResult.ok
       ? graphResult.data.sources.links.filter((link) => link.entity_id === row.id).map((link) => link.domain).filter(Boolean)
       : [];
-    const uniqueCitations = [...new Set((graphCitations.length ? graphCitations : citationDomains).slice(0, 3))];
+    const uniqueCitations = [...new Set(graphCitations)].slice(0, 3);
     cards.push({
       id: row.id,
       name: row.name.replace(/\s*\([^)]*\)\s*/g, " ").replace(/\s+/g, " ").trim() || row.name,

@@ -3,6 +3,7 @@ import { CopyQuestionsButton } from "@/components/CopyQuestionsButton";
 import { GenrankOut } from "@/components/GenrankOut";
 import type { BonjeonBrand } from "@/lib/bonjeonCalc";
 import { paybackMonths } from "@/lib/bonjeonCalc";
+import { paybackReversalSentence } from "@/lib/discovery";
 import { formatManwon, formatMonths, formatWon, t } from "@/lib/i18n";
 import type { CapsuleDetail, MachineDoll } from "@/lib/machine";
 import { GENRANK_LINK } from "@/lib/urls";
@@ -67,7 +68,7 @@ function consultQuestions(left: BonjeonBrand, right: BonjeonBrand) {
 
 function brandLine(brand: BonjeonBrand) {
   const months = paybackMonths(brand.startupThousand, brand.avgSalesThousand, HOME_MARGIN);
-  return `${brand.name} (AI ${brand.rank}위: 폐점 ${brand.closed} + 양도양수 ${brand.nameChanged} = ${brand.exitCount}곳, 실질 이탈률 ${(brand.exitRate * 100).toFixed(1)}%, 본전 ${formatMonths("ko", months)})`;
+  return `${brand.name} (AI ${brand.rank}위: 폐점 ${brand.closed} + 양도양수 ${brand.nameChanged} = ${brand.exitCount}곳, 폐점·명의변경 비율 ${(brand.exitRate * 100).toFixed(1)}%, 본전 ${formatMonths("ko", months)})`;
 }
 
 export function HomeReviewSections({
@@ -76,6 +77,7 @@ export function HomeReviewSections({
   categoryUrl,
   dolls,
   details,
+  brands,
   left,
   right,
 }: {
@@ -84,14 +86,18 @@ export function HomeReviewSections({
   categoryUrl: string;
   dolls: MachineDoll[];
   details: CapsuleDetail[];
+  brands: BonjeonBrand[];
   left: BonjeonBrand | null;
   right: BonjeonBrand | null;
 }) {
   const records = pickRecords(dolls, details);
+  const loadedIds = new Set(dolls.map((doll) => doll.id));
+  const discovery = paybackReversalSentence(brands.filter((brand) => loadedIds.has(brand.id)));
   const questions = left && right ? consultQuestions(left, right) : [];
 
   return (
     <div className="home-review">
+      {discovery ? <p className="home-discovery">{discovery}</p> : null}
       <section className="home-review-card" aria-labelledby="home-records-title">
         <h2 id="home-records-title">이번 주 기계 속 실제 기록</h2>
         <p>
@@ -123,23 +129,23 @@ export function HomeReviewSections({
                         ))
                       : "이번 그래프에 단짝 기록이 없습니다"}
                   </p>
-                  <p>
-                    인용 출처:{" "}
-                    {sources.length
-                      ? sources.slice(0, 2).map((item, index) => (
-                          <span key={`${item.domain}-${item.url || "none"}`}>
-                            {index ? ", " : ""}
-                            {item.url ? (
-                              <a href={item.url} target="_blank" rel="noopener noreferrer">
-                                {item.domain}
-                              </a>
-                            ) : (
-                              item.domain
-                            )}
-                          </span>
-                        ))
-                      : "이번 주 인용 출처가 없습니다"}
-                  </p>
+                  {sources.length ? (
+                    <p>
+                      AI가 참고한 출처:{" "}
+                      {sources.slice(0, 2).map((item, index) => (
+                        <span key={`${item.domain}-${item.url || "none"}`}>
+                          {index ? ", " : ""}
+                          {item.url ? (
+                            <a href={item.url} target="_blank" rel="noopener noreferrer">
+                              {item.domain}
+                            </a>
+                          ) : (
+                            item.domain
+                          )}
+                        </span>
+                      ))}
+                    </p>
+                  ) : null}
                 </li>
               );
             })}

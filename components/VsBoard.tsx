@@ -1,12 +1,24 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { GenrankOut } from "@/components/GenrankOut";
+import type { BonjeonBrand } from "@/lib/bonjeonCalc";
 import type { CatalogCategory } from "@/lib/categories";
+import { paybackReversalSentence } from "@/lib/discovery";
 import { saveVillageLog } from "@/lib/villageLog";
 import type { VsBrandCard, VsRound } from "@/lib/vs";
 import { GENRANK_LINK } from "@/lib/urls";
 import { rankDeltaLabel } from "@/lib/villageLog";
+
+const STREAK_KEY = "rankvillage:vs-streak";
+const ROUND_SIZE = 3;
+
+interface RoundNote {
+  correct: boolean;
+  citations: string[];
+  brandIds: string[];
+}
 
 function mentionText(brand: VsBrandCard) {
   if (brand.mentionTotal == null || brand.mentionHit == null) return "언급 기록 없음";
@@ -23,12 +35,40 @@ function sharePath(round: VsRound) {
   return `/vs?${params.toString()}`;
 }
 
-export function VsBoard({ initial, catalog }: { initial: VsRound; catalog: CatalogCategory[] }) {
+function reasonLine(round: VsRound) {
+  const winner = round.winnerId === round.left.id ? round.left : round.winnerId === round.right.id ? round.right : null;
+  if (!winner) return "이번 기록에서는 두 브랜드를 가르기 어렵습니다.";
+  if (round.ask === "mentions") return `${winner.name} · ${mentionText(winner)}`;
+  if (round.ask === "rise") return `${winner.name} · 지난주 대비 ${rankDeltaLabel(winner.previousRank, winner.rank)}`;
+  return `${winner.name} · 이번 주 ${winner.rank}위`;
+}
+
+function citedDomains(brands: VsBrandCard[]) {
+  return [...new Set(brands.flatMap((brand) => brand.citations).filter(Boolean))].slice(0, 4);
+}
+
+export function VsBoard({
+  initial,
+  catalog,
+  bonjeonBrands,
+}: {
+  initial: VsRound;
+  catalog: CatalogCategory[];
+  bonjeonBrands: BonjeonBrand[];
+}) {
   const [round, setRound] = useState(initial);
   const [picked, setPicked] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [note, setNote] = useState("");
+  const [streak, setStreak] = useState(0);
+  const [questionNo, setQuestionNo] = useState(1);
+  const [notes, setNotes] = useState<RoundNote[]>([]);
   const categories = catalog.length ? catalog : initial.catalog;
+
+  useEffect(() => {
+    const stored = Number(window.sessionStorage.getItem(STREAK_KEY) || "0");
+    if (Number.isFinite(stored) && stored > 0) setStreak(stored);
+  }, []);
 
   const shareUrl = useMemo(() => {
     if (typeof window === "undefined") return sharePath(round);
@@ -52,12 +92,28 @@ export function VsBoard({ initial, catalog }: { initial: VsRound; catalog: Catal
     setPicked(brand.id);
     remember(round.left);
     remember(round.right);
+    const correct = Boolean(round.winnerId && brand.id === round.winnerId);
+    const next = correct ? streak + 1 : 0;
+    setStreak(next);
+    window.sessionStorage.setItem(STREAK_KEY, String(next));
+    setNotes((prev) => [
+      ...prev,
+      {
+        correct,
+        citations: citedDomains([round.left, round.right]),
+        brandIds: [round.left.id, round.right.id],
+      },
+    ]);
   }
 
-  async function loadRound(category: string, seed: string) {
+  async function loadRound(category: string, seed: string, resetRound = false) {
     setNote("");
     setPicked(null);
     setCopied(false);
+    if (resetRound) {
+      setQuestionNo(1);
+      setNotes([]);
+    }
     const response = await fetch(`/api/vs-round?category=${encodeURIComponent(category)}&seed=${encodeURIComponent(seed)}`);
     const data = (await response.json()) as VsRound & { ok?: boolean; message?: string };
     if (!response.ok || data.ok === false) {
@@ -65,6 +121,15 @@ export function VsBoard({ initial, catalog }: { initial: VsRound; catalog: Catal
       return;
     }
     setRound({ ...data, catalog: categories });
+  }
+
+  async function goNext() {
+    if (questionNo >= ROUND_SIZE) {
+      await loadRound(round.categoryKey, `${Date.now()}`, true);
+      return;
+    }
+    setQuestionNo((value) => value + 1);
+    await loadRound(round.categoryKey, `${Date.now()}`);
   }
 
   async function copyShare() {
@@ -79,37 +144,54 @@ export function VsBoard({ initial, catalog }: { initial: VsRound; catalog: Catal
 
   const answered = Boolean(picked);
   const correct = picked != null && round.winnerId != null && picked === round.winnerId;
+  const finished = answered && questionNo >= ROUND_SIZE && notes.length >= ROUND_SIZE;
+  const score = notes.filter((item) => item.correct).length;
+  const summaryCitations = [...new Set(notes.flatMap((item) => item.citations))].slice(0, 4);
+  const seenIds = new Set(notes.flatMap((item) => item.brandIds));
+  const seenBrands = bonjeonBrands.filter((brand) => seenIds.has(brand.id));
+  const reversal = paybackReversalSentence(seenBrands.length >= 2 ? seenBrands : bonjeonBrands.filter((brand) => brand.categoryKey === round.categoryKey));
 
   return (
     <main className="vs-page">
+      <div className="vs-badges">
+        <span className="vs-badge">{questionNo}/3</span>
+        <span className="vs-badge">연속 정답 {streak}</span>
+        <span className="vs-badge">
+          {round.categoryName}
+          <GenrankOut href={round.categoryUrl} label={`${round.categoryName} GenRank.com 카테고리`} />
+        </span>
+      </div>
       <p className="vs-kicker">
-        {round.categoryName}
-        <GenrankOut href={round.categoryUrl} label={`${round.categoryName} GenRank.com 카테고리`} /> · {round.editionLabel} 에디션 · 출처: GenRank.com
+        {round.editionLabel} 에디션 · 출처: GenRank.com
       </p>
       <h1>{round.question}</h1>
       <div className="vs-picks">
-        {[round.left, round.right].map((brand) => (
-          <button
-            key={brand.id}
-            className={`vs-card${picked === brand.id ? " is-picked" : ""}${answered && round.winnerId === brand.id ? " is-answer" : ""}`}
-            type="button"
-            onClick={() => choose(brand)}
-          >
-            <strong>{brand.name}</strong>
-            {answered ? (
-              <span>
-                {brand.rank}위 · {mentionText(brand)} · 지난주 대비 {rankDeltaLabel(brand.previousRank, brand.rank)}
-              </span>
-            ) : (
-              <span>이 브랜드 고르기</span>
-            )}
-          </button>
+        {[round.left, round.right].map((brand, index) => (
+          <div key={brand.id} className="vs-pick-wrap">
+            {index === 1 ? <span className="vs-mark">VS</span> : null}
+            <button
+              className={`vs-card${picked === brand.id ? " is-picked" : ""}${answered && round.winnerId === brand.id ? " is-answer" : ""}${answered && picked === brand.id ? (correct ? " is-correct" : " is-wrong") : ""}`}
+              type="button"
+              onClick={() => choose(brand)}
+            >
+              <strong>{brand.name}</strong>
+              {answered ? (
+                <span>
+                  {brand.rank}위 · {mentionText(brand)} · 지난주 대비 {rankDeltaLabel(brand.previousRank, brand.rank)}
+                </span>
+              ) : (
+                <span>이 브랜드 고르기</span>
+              )}
+            </button>
+          </div>
         ))}
       </div>
 
       {answered ? (
         <section className="vs-reveal">
-          <p>{correct ? "맞았습니다." : round.winnerId ? "아쉽습니다. 실제 기록은 아래와 같습니다." : "이번 기록에서는 두 브랜드를 가르기 어렵습니다."}</p>
+          <p className={`vs-result${correct ? " is-correct" : " is-wrong"}`}>
+            {correct ? "정답" : round.winnerId ? "오답" : "기록 확인"} · {reasonLine(round)}
+          </p>
           {[round.left, round.right].map((brand) => (
             <article key={`reveal-${brand.id}`}>
               <h2>
@@ -122,15 +204,26 @@ export function VsBoard({ initial, catalog }: { initial: VsRound; catalog: Catal
                 이번 주 {brand.rank}위 · {mentionText(brand)} · 지난주 {brand.previousRank == null ? "기록 없음" : `${brand.previousRank}위`} · 지난주 대비{" "}
                 {rankDeltaLabel(brand.previousRank, brand.rank)}
               </p>
-              <p>인용 출처: {brand.citations.length ? brand.citations.join(", ") : round.citations.join(", ") || "이번 주 인용 출처가 없습니다"}</p>
+              {brand.citations.length ? <p>AI가 참고한 출처: {brand.citations.join(", ")}</p> : null}
             </article>
           ))}
+          {finished ? (
+            <section className="vs-summary">
+              <h2>3문제 결과</h2>
+              <p>3문제 중 {score}문제를 맞혔습니다.</p>
+              {summaryCitations.length ? <p>확인한 인용 출처: {summaryCitations.join(", ")}</p> : null}
+              {reversal ? <p>{reversal}</p> : null}
+              <p>
+                <Link href="/bonjeon">창업 본전으로 이동 →</Link>
+              </p>
+            </section>
+          ) : null}
           <div className="vs-actions">
+            <button className="vs-next" type="button" onClick={() => void goNext()}>
+              {finished ? "다시 3문제" : "다음 대결"}
+            </button>
             <button className="home-copy-btn" type="button" onClick={() => void copyShare()}>
               {copied ? "링크를 복사했습니다" : "이 두 곳 중 어디가 더 높을까? 확인해보기"}
-            </button>
-            <button className="home-copy-btn" type="button" onClick={() => void loadRound(round.categoryKey, `${Date.now()}`)}>
-              다음 문제
             </button>
           </div>
         </section>
@@ -142,7 +235,7 @@ export function VsBoard({ initial, catalog }: { initial: VsRound; catalog: Catal
           <select
             value={round.categoryKey}
             onChange={(event) => {
-              void loadRound(event.target.value, `${event.target.value}:${Date.now()}`);
+              void loadRound(event.target.value, `${event.target.value}:${Date.now()}`, true);
             }}
           >
             {categories.map((item) => (
@@ -157,7 +250,7 @@ export function VsBoard({ initial, catalog }: { initial: VsRound; catalog: Catal
           type="button"
           onClick={() => {
             const next = categories[Math.floor(Math.random() * categories.length)];
-            if (next) void loadRound(next.key, `${next.key}:${Date.now()}`);
+            if (next) void loadRound(next.key, `${next.key}:${Date.now()}`, true);
           }}
         >
           랜덤 카테고리
@@ -165,7 +258,7 @@ export function VsBoard({ initial, catalog }: { initial: VsRound; catalog: Catal
       </div>
       {note ? <p>{note}</p> : null}
       <p className="fine">
-        인용 출처: {round.citations.length ? round.citations.join(", ") : "이번 주 인용 기록이 없습니다."} ·{" "}
+        {round.citations.length ? `인용 출처: ${round.citations.join(", ")} · ` : ""}
         <a href={round.categoryUrl} {...GENRANK_LINK}>
           GenRank.com 원문
         </a>

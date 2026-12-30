@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { GenrankOut } from "@/components/GenrankOut";
@@ -29,7 +30,7 @@ import {
 } from "@/lib/physics";
 import { isMuted, playChute, playClose, playCoin, playHit, playSlip, playTap, playToggleClick, playWin, setMotor, setMuted, silenceHits, unlockAudio } from "@/lib/sounds";
 import { useModalPresence } from "@/components/modalPresence";
-import { readVillageLog, saveVillageLog, type VillageLogItem } from "@/lib/villageLog";
+import { readVillageLog, saveVillageLog, VILLAGE_LOG_EVENT, type VillageLogItem } from "@/lib/villageLog";
 import { brandPath, GENRANK_LINK, machinePath, naverSearchUrl } from "@/lib/urls";
 
 const SOUND_KEY = "ai-claw.muted";
@@ -74,6 +75,7 @@ export function ClawMachine({
   staleAt,
   catalog,
   initialDetails = null,
+  bonjeonIds = [],
 }: {
   categoryKey: string;
   categoryTab: string;
@@ -86,7 +88,9 @@ export function ClawMachine({
   staleAt?: string;
   catalog: CatalogCategory[];
   initialDetails?: CapsuleDetailPayload | null;
+  bonjeonIds?: string[];
 }) {
+  const bonjeonIdSet = new Set(bonjeonIds);
   const router = useRouter();
   const { locale, t } = useLocale();
   const localeRef = useRef(locale);
@@ -133,6 +137,8 @@ export function ClawMachine({
   const [copied, setCopied] = useState(false);
   const [pityNote, setPityNote] = useState("");
   const [catalogOpen, setCatalogOpen] = useState(false);
+  const catalogBtnRef = useRef<HTMLButtonElement>(null);
+  const [catalogPos, setCatalogPos] = useState({ top: 0, left: 16, width: 280, maxHeight: 320 });
   const [catalogGroup, setCatalogGroup] = useState<(typeof CATEGORY_GROUPS)[number]>("먹거리·장소");
   const [prizeDoll, setPrizeDoll] = useState<MachineDoll | null>(null);
   const prizeModal = useModalPresence(Boolean(caught));
@@ -239,10 +245,19 @@ export function ClawMachine({
   const machineBusy = switching || isPending;
 
   useEffect(() => {
-    setDex(readVillageLog());
+    const refresh = () => {
+      try {
+        setDex(readVillageLog());
+      } catch {
+        setDex([]);
+      }
+    };
+    refresh();
+    window.addEventListener(VILLAGE_LOG_EVENT, refresh);
     const storedMute = window.localStorage.getItem(SOUND_KEY) === "1";
     setMuted(storedMute);
     setMutedState(storedMute);
+    return () => window.removeEventListener(VILLAGE_LOG_EVENT, refresh);
   }, []);
 
   const saveDex = useCallback(
@@ -678,6 +693,30 @@ export function ClawMachine({
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  useLayoutEffect(() => {
+    if (!catalogOpen) return;
+    const placeCatalog = () => {
+      const button = catalogBtnRef.current;
+      if (!button) return;
+      const rect = button.getBoundingClientRect();
+      const margin = 16;
+      const width = Math.min(Math.max(rect.width, 260), window.innerWidth - margin * 2);
+      let left = rect.left;
+      if (left + width > window.innerWidth - margin) left = window.innerWidth - margin - width;
+      if (left < margin) left = margin;
+      const top = rect.bottom + 6;
+      const maxHeight = Math.max(160, Math.min(window.innerHeight * 0.6, window.innerHeight - top - 8));
+      setCatalogPos({ top, left, width, maxHeight });
+    };
+    placeCatalog();
+    window.addEventListener("resize", placeCatalog);
+    window.addEventListener("scroll", placeCatalog, true);
+    return () => {
+      window.removeEventListener("resize", placeCatalog);
+      window.removeEventListener("scroll", placeCatalog, true);
+    };
+  }, [catalogOpen]);
+
   useEffect(() => {
     if (caught) void loadDetails();
   }, [caught, loadDetails]);
@@ -707,11 +746,20 @@ export function ClawMachine({
           </p>
         </div>
         <div className="paper-tabs">
-          <button className="cat-display" type="button" onClick={() => setCatalogOpen(true)}>
-            <i className="brass-dot" aria-hidden="true" />
-            <span>{shownCategory}</span>
-            <b aria-hidden="true">▾</b>
-          </button>
+          <div className="cat-picker">
+            <button
+              ref={catalogBtnRef}
+              className="cat-display"
+              type="button"
+              aria-expanded={catalogOpen}
+              aria-haspopup="listbox"
+              onClick={() => setCatalogOpen((open) => !open)}
+            >
+              <i className="brass-dot" aria-hidden="true" />
+              <span>{shownCategory}</span>
+              <b aria-hidden="true">▾</b>
+            </button>
+          </div>
           <button
             className="mini-key"
             type="button"
@@ -960,28 +1008,18 @@ export function ClawMachine({
                   <span className="chip muted">{detailPending ? t("partnersLoading") : t("partnersEmpty")}</span>
                 )}
               </div>
-              <p className="fact-label">{t("sources")}</p>
               {prizeCard.sources.length ? (
-                <ul className="source-list">
-                  {prizeCard.sources.slice(0, 2).map((item) => (
-                    <li key={`${item.domain}-${item.url || item.title || "none"}`}>
-                      {item.url ? (
-                        <a href={item.url} target="_blank" rel="noopener noreferrer">
-                          {item.domain}
-                          {item.title ? ` · ${item.title}` : ""}
-                        </a>
-                      ) : (
-                        <span>
-                          {item.domain}
-                          {item.title ? ` · ${item.title}` : ""}
-                        </span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p>{detailPending ? t("citationsLoading") : t("sourcesEmpty")}</p>
-              )}
+                <>
+                  <p className="fact-label">{t("sources")}</p>
+                  <p className="cite-line">
+                    {prizeCard.sources
+                      .slice(0, 3)
+                      .map((item) => item.domain)
+                      .filter(Boolean)
+                      .join(", ")}
+                  </p>
+                </>
+              ) : null}
             </div>
             <p className="saved-note">{t("savedDex")}</p>
             <button
@@ -994,6 +1032,11 @@ export function ClawMachine({
             >
               {t("playAgain")}
             </button>
+            {bonjeonIdSet.has(prizeCard.id) ? (
+              <p className="prize-bonjeon">
+                <Link href="/bonjeon">{t("bonjeonLink")}</Link>
+              </p>
+            ) : null}
             <div className="text-links">
               <button type="button" onClick={() => copyBoast(prizeCard)}>
                 {copied ? t("copied") : t("copyBoast")}
@@ -1017,66 +1060,70 @@ export function ClawMachine({
 
       {dexModal.mounted ? (
         <div className={`overlay${dexModal.leaving ? " is-leaving" : ""}`} onClick={closeModals}>
-          <article className="guide-card" onClick={(event) => event.stopPropagation()}>
-            <button className="modal-x" type="button" aria-label={t("close")} onClick={closeModals}>
-              X
-            </button>
-            <h2>
-              {t("dex")} ({dex.length})
-            </h2>
-            <VillageLogList />
-            <button className="text-close" type="button" onClick={() => setDexOpen(false)}>
-              {t("close")}
-            </button>
+          <article className="guide-card log-modal" onClick={(event) => event.stopPropagation()}>
+            <VillageLogList onClose={closeModals} />
           </article>
         </div>
       ) : null}
 
-      {catalogModal.mounted ? (
-        <div className={`overlay sheet-overlay${catalogModal.leaving ? " is-leaving" : ""}`} onClick={closeModals}>
-          <article className="guide-card catalog-sheet" onClick={(event) => event.stopPropagation()}>
-            <div className="catalog-sticky">
-              <button className="modal-x" type="button" aria-label={t("close")} onClick={closeModals}>
-                X
-              </button>
-              <div className="catalog-heading">
-                <h2>{t("catalogTitle", { count: catalog.length })}</h2>
-                <p className="catalog-note">{t("catalogNote")}</p>
-              </div>
-              <div className="group-tabs">
-                {CATEGORY_GROUPS.map((group) => (
-                  <button
-                    key={group}
-                    className={`group-tab${catalogGroup === group ? " on" : ""}`}
-                    type="button"
-                    onClick={() => setCatalogGroup(group)}
-                  >
-                    {groupLabel(locale, group)}
+      {catalogModal.mounted && typeof document !== "undefined"
+        ? createPortal(
+            <>
+              <button className="catalog-dismiss" type="button" aria-label={t("close")} onClick={closeModals} />
+              <article
+                className={`catalog-menu${catalogModal.leaving ? " is-leaving" : ""}`}
+                style={{
+                  top: catalogPos.top,
+                  left: catalogPos.left,
+                  width: catalogPos.width,
+                  maxHeight: catalogPos.maxHeight,
+                }}
+              >
+                <div className="catalog-sticky">
+                  <button className="modal-x" type="button" aria-label={t("close")} onClick={closeModals}>
+                    X
                   </button>
-                ))}
-              </div>
-            </div>
-            <div className="catalog-chips">
-              {catalog
-                .filter((item) => item.group === catalogGroup)
-                .map((item) => (
-                  <Link
-                    key={item.key}
-                    className={`chip-link${item.key === categoryKey ? " on" : ""}`}
-                    href={machinePath(item.key)}
-                    prefetch
-                    onClick={() => {
-                      if (item.key === categoryKey) return;
-                      goMachine(item.key);
-                    }}
-                  >
-                    {localizedCategoryName(locale, item.key, item.name)}
-                  </Link>
-                ))}
-            </div>
-          </article>
-        </div>
-      ) : null}
+                  <div className="catalog-heading">
+                    <h2>{t("catalogTitle", { count: catalog.length })}</h2>
+                    <p className="catalog-note">{t("catalogNote")}</p>
+                  </div>
+                  <div className="group-tabs">
+                    {CATEGORY_GROUPS.map((group) => (
+                      <button
+                        key={group}
+                        className={`group-tab${catalogGroup === group ? " on" : ""}`}
+                        type="button"
+                        onClick={() => setCatalogGroup(group)}
+                      >
+                        {groupLabel(locale, group)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="catalog-chips">
+                  {catalog
+                    .filter((item) => item.group === catalogGroup)
+                    .map((item) => (
+                      <Link
+                        key={item.key}
+                        className={`chip-link${item.key === categoryKey ? " on" : ""}`}
+                        href={machinePath(item.key)}
+                        prefetch
+                        onClick={(event) => {
+                          event.preventDefault();
+                          setCatalogOpen(false);
+                          if (item.key !== categoryKey) goMachine(item.key);
+                        }}
+                      >
+                        {localizedCategoryName(locale, item.key, item.name)}
+                      </Link>
+                    ))}
+                </div>
+              </article>
+            </>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }

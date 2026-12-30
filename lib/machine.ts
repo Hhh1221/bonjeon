@@ -152,7 +152,6 @@ function sourcesFor(
   brandName: string,
   links: Array<{ domain: string; entity_id: string; answers: number }>,
   citationByDomain: Map<string, { domain: string; urls: Array<{ url: string; title: string | null }> }>,
-  fallback: MachineCitation[],
 ): MachineCitation[] {
   const linked = links
     .filter((link) => link.entity_id === id)
@@ -160,11 +159,7 @@ function sourcesFor(
     .map((link) => citationFor(link.domain, brandName, citationByDomain));
   const withUrl = linked.filter((item) => item.url);
   const picked = [...withUrl, ...linked.filter((item) => !item.url)];
-  for (const item of fallback) {
-    if (picked.length >= 2) break;
-    if (!picked.some((row) => row.domain === item.domain)) picked.push(item);
-  }
-  return picked.slice(0, 2);
+  return picked.slice(0, 3);
 }
 
 function blindLine(doll: MachineDoll): string {
@@ -375,7 +370,7 @@ export async function loadCapsuleDetails(
         aiTotal: coverage?.total ?? null,
         aiMentioned: coverage?.mentioned ?? [],
         blindSpot: Boolean(coverage && coverage.mentioned.length >= 1 && coverage.mentioned.length <= 2),
-        sources: sourcesFor(doll.id, doll.name, graph?.ok ? graph.data.sources.links : [], citationByDomain, citationRows),
+        sources: sourcesFor(doll.id, doll.name, graph?.ok ? graph.data.sources.links : [], citationByDomain),
         blindLine: "",
       };
       next.blindLine = blindLine(next);
