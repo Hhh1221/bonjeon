@@ -18,10 +18,21 @@ import type {
 
 const BASE = "https://www.genrank.com/api/v2";
 const FETCH_TIMEOUT_MS = 12000;
+/** 기계 전환용 호출은 화면의 10초 제한보다 먼저 끝나야 한다. 저장된 기록이 있으면 더 빨리 그쪽으로 넘어간다. */
+const URGENT_TIMEOUT_MS = 8000;
+const URGENT_TIMEOUT_WITH_CACHE_MS = 3000;
+
+interface GetOptions {
+  revalidateSeconds: number;
+  allowStaleOnError?: boolean;
+  /** true면 분당 호출 줄을 기다리지 않는다. 기계 화면에 꼭 필요한 호출에만 쓴다. */
+  urgent?: boolean;
+}
 
 let minuteStamps: number[] = [];
 const inflight = new Map<string, Promise<LoadResult<unknown>>>();
 let slotChain = Promise.resolve();
+let keyMinuteLimit = 0;
 
 function pruneMinute(): void {
   const now = Date.now();
@@ -29,7 +40,9 @@ function pruneMinute(): void {
 }
 
 function localMinuteBudget(): number {
-  return isSundayKst() ? 6 : 8;
+  const base = isSundayKst() ? 6 : 8;
+  // 서버가 알려 준 키 한도의 60%까지만 뒤쪽 호출에 쓰고 나머지는 기계 전환 몫으로 남긴다.
+  return Math.max(base, Math.floor(keyMinuteLimit * 0.6));
 }
 
 async function waitForLocalSlot(): Promise<void> {
@@ -39,7 +52,11 @@ async function waitForLocalSlot(): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, Math.min(Math.max(wait, 250), 15_000)));
 }
 
-async function reserveLocalSlot(): Promise<void> {
+async function reserveLocalSlot(urgent: boolean): Promise<void> {
+  if (urgent) {
+    minuteStamps.push(Date.now());
+    return;
+  }
   const run = slotChain.then(async () => {
     await waitForLocalSlot();
     minuteStamps.push(Date.now());
@@ -66,7 +83,7 @@ function fail(status: number, code: string, retryAfterSeconds?: number): LoadRes
 async function genrankGet<T>(
   pathname: string,
   query: Record<string, string | number | undefined>,
-  options: { revalidateSeconds: number; allowStaleOnError?: boolean },
+  options: GetOptions,
 ): Promise<LoadResult<T>> {
   const key = apiKey();
   if (!key) {
@@ -81,15 +98,18 @@ async function genrankGet<T>(
     params.set(name, String(value));
   }
   const cacheKey = `${pathname}?${params.toString()}`;
-  const pending = inflight.get(cacheKey) as Promise<LoadResult<T>> | undefined;
+  // 급한 호출은 줄 서 있는 같은 호출에 묶이지 않고, 뒤쪽 호출은 급한 호출의 결과를 같이 쓴다.
+  const urgentKey = `urgent:${cacheKey}`;
+  const pending = (inflight.get(urgentKey) || (options.urgent ? undefined : inflight.get(cacheKey))) as Promise<LoadResult<T>> | undefined;
   if (pending) return pending;
 
+  const inflightKey = options.urgent ? urgentKey : cacheKey;
   const request = loadCachedOrFetch<T>(cacheKey, pathname, params, options);
-  inflight.set(cacheKey, request as Promise<LoadResult<unknown>>);
+  inflight.set(inflightKey, request as Promise<LoadResult<unknown>>);
   try {
     return await request;
   } finally {
-    if (inflight.get(cacheKey) === request) inflight.delete(cacheKey);
+    if (inflight.get(inflightKey) === request) inflight.delete(inflightKey);
   }
 }
 
@@ -97,7 +117,7 @@ async function loadCachedOrFetch<T>(
   cacheKey: string,
   pathname: string,
   params: URLSearchParams,
-  options: { revalidateSeconds: number; allowStaleOnError?: boolean },
+  options: GetOptions,
 ): Promise<LoadResult<T>> {
   const cached = await readCache<T>(cacheKey);
   const latestWeek = getLatestCompletedWeek();
@@ -122,7 +142,7 @@ async function fetchFresh<T>(
   pathname: string,
   params: URLSearchParams,
   cached: Awaited<ReturnType<typeof readCache<T>>>,
-  options: { revalidateSeconds: number; allowStaleOnError?: boolean },
+  options: GetOptions,
 ): Promise<LoadResult<T>> {
   const key = apiKey();
   if (!key) {
@@ -130,10 +150,11 @@ async function fetchFresh<T>(
     return fail(401, "MISSING_KEY");
   }
 
-  await reserveLocalSlot();
+  await reserveLocalSlot(Boolean(options.urgent));
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  const timeoutMs = !options.urgent ? FETCH_TIMEOUT_MS : cached ? URGENT_TIMEOUT_WITH_CACHE_MS : URGENT_TIMEOUT_MS;
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const headers: Record<string, string> = {
       Authorization: `Bearer ${key}`,
@@ -148,6 +169,8 @@ async function fetchFresh<T>(
       next: { revalidate: options.revalidateSeconds },
     });
 
+    const minuteLimit = Number(response.headers.get("X-RateLimit-Limit") || "0");
+    if (Number.isFinite(minuteLimit) && minuteLimit > 0) keyMinuteLimit = minuteLimit;
     const staleHeader = response.headers.get("X-GenRank-Stale");
     const etag = response.headers.get("ETag");
     const retryAfter = Number(response.headers.get("Retry-After") || "0") || undefined;
@@ -211,8 +234,8 @@ function dataTtl(): number {
   return isSundayKst() ? 60 * 60 * 6 : 60 * 60;
 }
 
-export async function getRuns(): Promise<LoadResult<RunsResponse>> {
-  const result = await genrankGet<RunsResponse>("/runs", { weeks: 6, scope: "national" }, { revalidateSeconds: runsTtl() });
+export async function getRuns(urgent = false): Promise<LoadResult<RunsResponse>> {
+  const result = await genrankGet<RunsResponse>("/runs", { weeks: 6, scope: "national" }, { revalidateSeconds: runsTtl(), urgent });
   if (result.ok) {
     const completed = result.data.runs
       .filter((run) => run.status === "completed")
@@ -222,8 +245,8 @@ export async function getRuns(): Promise<LoadResult<RunsResponse>> {
   return result;
 }
 
-export async function latestCompletedWeekStart(): Promise<LoadResult<string>> {
-  const runs = await getRuns();
+export async function latestCompletedWeekStart(urgent = false): Promise<LoadResult<string>> {
+  const runs = await getRuns(urgent);
   if (!runs.ok) return runs;
   const completed = runs.data.runs
     .filter((run) => run.status === "completed")
@@ -236,17 +259,17 @@ export async function latestCompletedWeekStart(): Promise<LoadResult<string>> {
   return { ok: true, data: completed.week_start, staleAt: runs.staleAt };
 }
 
-export async function getCategories(): Promise<LoadResult<CategoriesResponse>> {
-  await getRuns();
-  return genrankGet<CategoriesResponse>("/categories", { limit: 1000 }, { revalidateSeconds: dataTtl() });
+export async function getCategories(urgent = false): Promise<LoadResult<CategoriesResponse>> {
+  await getRuns(urgent);
+  return genrankGet<CategoriesResponse>("/categories", { limit: 1000 }, { revalidateSeconds: dataTtl(), urgent });
 }
 
-export async function getRankings(category: string, week?: string, limit = 24): Promise<LoadResult<CategoryRankingsResponse>> {
-  await getRuns();
+export async function getRankings(category: string, week?: string, limit = 24, urgent = false): Promise<LoadResult<CategoryRankingsResponse>> {
+  await getRuns(urgent);
   return genrankGet<CategoryRankingsResponse>(
     `/categories/${encodeURIComponent(category)}/rankings`,
     { week, limit },
-    { revalidateSeconds: dataTtl() },
+    { revalidateSeconds: dataTtl(), urgent },
   );
 }
 
@@ -259,12 +282,12 @@ export async function getGraph(category: string): Promise<LoadResult<CategoryGra
   );
 }
 
-export async function getMatrix(category: string): Promise<LoadResult<CategoryMatrixResponse>> {
-  await getRuns();
+export async function getMatrix(category: string, urgent = false): Promise<LoadResult<CategoryMatrixResponse>> {
+  await getRuns(urgent);
   return genrankGet<CategoryMatrixResponse>(
     `/categories/${encodeURIComponent(category)}/matrix`,
     { limit: 50 },
-    { revalidateSeconds: dataTtl() },
+    { revalidateSeconds: dataTtl(), urgent },
   );
 }
 

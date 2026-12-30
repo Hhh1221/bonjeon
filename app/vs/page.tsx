@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { RetryButton } from "@/components/RetryButton";
 import { VsBoard } from "@/components/VsBoard";
-import { loadBonjeon } from "@/lib/bonjeon";
-import { loadCatalog } from "@/lib/machine";
+import { BONJEON_CATEGORIES, loadBonjeonBrands } from "@/lib/bonjeon";
+import { loadCatalog, within } from "@/lib/machine";
 import { pageMetadata } from "@/lib/seo";
 import { loadVsRound } from "@/lib/vs";
 
@@ -23,7 +23,7 @@ export default async function VsPage({
   searchParams: Promise<{ category?: string; left?: string; right?: string; ask?: string; seed?: string }>;
 }) {
   const query = await searchParams;
-  const [loaded, catalog, bonjeon] = await Promise.all([
+  const [loaded, catalog] = await Promise.all([
     loadVsRound({
       category: query.category,
       leftId: query.left,
@@ -32,7 +32,6 @@ export default async function VsPage({
       seed: query.seed,
     }),
     loadCatalog(),
-    loadBonjeon(),
   ]);
 
   if (!loaded.ok) {
@@ -46,6 +45,13 @@ export default async function VsPage({
     );
   }
 
-  const bonjeonBrands = "categories" in bonjeon ? bonjeon.categories.flatMap((item) => item.brands) : [];
+  const bonjeonBrands =
+    (await within(
+      loadBonjeonBrands(
+        BONJEON_CATEGORIES.map((item) => item.key),
+        loaded.data.weekStart,
+      ),
+      2000,
+    )) || [];
   return <VsBoard initial={loaded.data} catalog={catalog.length ? catalog : loaded.data.catalog} bonjeonBrands={bonjeonBrands} />;
 }

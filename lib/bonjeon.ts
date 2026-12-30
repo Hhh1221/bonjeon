@@ -75,6 +75,61 @@ export function ftcGenrankIds(): string[] {
   return [...new Set(ftc.brands.map((brand) => brand.genrankId).filter(Boolean))];
 }
 
+type HistoryMap = Map<string, { rank: number; week: string }>;
+
+function buildBrands(categoryKey: string, liveRows: RankingRow[], historyMap: HistoryMap = new Map(), liveOnly = false): BonjeonBrand[] {
+  const seen = new Set<string>();
+  const brands: BonjeonBrand[] = [];
+  for (const brand of ftc.brands) {
+    if (brand.categoryKey !== categoryKey || seen.has(brand.genrankId)) continue;
+    seen.add(brand.genrankId);
+    const live = matchRank(brand, liveRows);
+    if (liveOnly && !live) continue;
+    const closed = (brand.stores.contractEnded || 0) + (brand.stores.contractCancelled || 0);
+    const nameChanged = brand.stores.nameChanged || 0;
+    const exitCount = closed + nameChanged;
+    const franchiseCount = brand.stores.franchiseCount || 0;
+    const exitRate = franchiseCount > 0 ? exitCount / franchiseCount : 0;
+    const past = historyMap.get(brand.genrankId) || (live ? historyMap.get(live.id) : undefined);
+    brands.push({
+      id: brand.genrankId,
+      name: brand.genrankName,
+      categoryKey,
+      rank: live?.rank ?? brand.genrankRank,
+      genrankUrl: genrankBrandUrl(live?.slug || brand.genrankSlug || live?.id || brand.genrankId, live?.url),
+      previousRank: live?.previous_rank ?? null,
+      historyRank: past?.rank ?? null,
+      historyWeek: past?.week ?? null,
+      ftcBrandName: brand.ftcBrandName,
+      franchiseCount,
+      closed,
+      nameChanged,
+      exitCount,
+      exitRate,
+      exitLabel: exitLabel(exitRate),
+      avgSalesThousand: brand.stores.avgSalesThousand,
+      startupThousand: brand.startup.totalThousand,
+      year: brand.year,
+    });
+  }
+  return brands.sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name, "ko"));
+}
+
+/**
+ * 순위와 공정위 파일만으로 만드는 가벼운 본전 목록. 인용·과거 순위는 부르지 않는다.
+ * 기계 화면과 같은 순위 응답을 쓰므로 기계에서는 추가 호출이 없다.
+ */
+export async function loadBonjeonBrands(categoryKeys: readonly string[], weekStart: string): Promise<BonjeonBrand[]> {
+  const keys = categoryKeys.filter((key) => BONJEON_CATEGORIES.some((item) => item.key === key));
+  const groups = await Promise.all(
+    keys.map(async (key) => {
+      const rankings = await getRankings(key, weekStart).catch(() => null);
+      return rankings?.ok ? buildBrands(key, rankings.data.rankings, undefined, true) : [];
+    }),
+  );
+  return groups.flat();
+}
+
 export async function loadBonjeon(): Promise<BonjeonPayload | { ok: false; message: string }> {
   const latest = await latestCompletedWeekStart();
   if (!latest.ok) return { ok: false, message: latest.message };
@@ -92,40 +147,7 @@ export async function loadBonjeon(): Promise<BonjeonPayload | { ok: false; messa
       const history = historyResult.status === "fulfilled" ? historyResult.value : { ok: false as const };
       const liveRows = rankings.ok ? rankings.data.rankings : [];
       const historyMap = history.ok ? historyLookup(history.data.points || [], weekStart) : new Map<string, { rank: number; week: string }>();
-      const seen = new Set<string>();
-      const brands: BonjeonBrand[] = [];
-      for (const brand of ftc.brands) {
-        if (brand.categoryKey !== category.key || seen.has(brand.genrankId)) continue;
-        seen.add(brand.genrankId);
-        const live = matchRank(brand, liveRows);
-        const closed = (brand.stores.contractEnded || 0) + (brand.stores.contractCancelled || 0);
-        const nameChanged = brand.stores.nameChanged || 0;
-        const exitCount = closed + nameChanged;
-        const franchiseCount = brand.stores.franchiseCount || 0;
-        const exitRate = franchiseCount > 0 ? exitCount / franchiseCount : 0;
-        const past = historyMap.get(brand.genrankId) || (live ? historyMap.get(live.id) : undefined);
-        brands.push({
-          id: brand.genrankId,
-          name: brand.genrankName,
-          categoryKey: category.key,
-          rank: live?.rank ?? brand.genrankRank,
-          genrankUrl: genrankBrandUrl(live?.slug || brand.genrankSlug || live?.id || brand.genrankId, live?.url),
-          previousRank: live?.previous_rank ?? null,
-          historyRank: past?.rank ?? null,
-          historyWeek: past?.week ?? null,
-          ftcBrandName: brand.ftcBrandName,
-          franchiseCount,
-          closed,
-          nameChanged,
-          exitCount,
-          exitRate,
-          exitLabel: exitLabel(exitRate),
-          avgSalesThousand: brand.stores.avgSalesThousand,
-          startupThousand: brand.startup.totalThousand,
-          year: brand.year,
-        });
-      }
-      brands.sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name, "ko"));
+      const brands = buildBrands(category.key, liveRows, historyMap);
       return {
         key: category.key,
         tab: category.tab,

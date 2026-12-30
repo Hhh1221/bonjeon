@@ -152,6 +152,12 @@ export function VillageShell({ children }: { children: React.ReactNode }) {
             {t("sourceLine")}
           </a>
         </div>
+        <div className="village-subbar">
+          <span className="village-subbar-name">{booth.name}</span>
+          <a href={genrankHomeUrl()} target="_blank" rel="noopener noreferrer">
+            {t("sourceLine")}
+          </a>
+        </div>
       </header>
       {menuOpen ? <button className="village-backdrop" type="button" aria-label={t("close")} onClick={() => setMenuOpen(false)} /> : null}
       {sidebar}

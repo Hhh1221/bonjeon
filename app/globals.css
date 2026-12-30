@@ -221,6 +221,7 @@ a.chip {
 }
 
 .village-shell {
+  --top-h: 48px;
   min-height: 100dvh;
   overflow-x: clip;
 }
@@ -259,19 +260,20 @@ a.chip {
   cursor: pointer;
 }
 
-.guide-short {
+.guide-short,
+.village-subbar {
   display: none;
 }
 
 .village-sidebar {
   position: fixed;
-  top: 48px;
+  top: var(--top-h);
   left: 0;
   z-index: 30;
   display: flex;
   flex-direction: column;
   width: 210px;
-  height: calc(100dvh - 48px);
+  height: calc(100dvh - var(--top-h));
   padding: 16px 12px;
   background: #f7f2e7;
   color: #1f4d3e;
@@ -749,13 +751,28 @@ a.chip {
   }
 }
 
-@media (max-width: 390px) {
-  .village-top {
-    gap: 6px;
-    padding: 0 8px;
+/* 모바일 상단 바는 2단: 메뉴·언어·문의 / 부스 이름·출처 */
+@media (max-width: 767px) {
+  .village-shell {
+    --top-h: 78px;
   }
 
-  .village-current,
+  .village-top {
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 0 8px;
+    height: var(--top-h);
+  }
+
+  .village-top > .village-menu,
+  .village-top > .village-brand,
+  .village-top > .village-top-actions {
+    display: flex;
+    align-items: center;
+    height: 48px;
+  }
+
+  .village-top > .village-current,
   .village-top-source,
   .guide-full {
     display: none;
@@ -764,6 +781,35 @@ a.chip {
   .guide-short {
     display: inline;
   }
+
+  .village-subbar {
+    display: flex;
+    flex: 0 0 calc(100% + 20px);
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    height: 30px;
+    margin: 0 -10px;
+    padding: 0 14px;
+    background: #f7f2e7;
+    color: #1f4d3e;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .village-subbar-name {
+    font-family: "Gmarket Sans", var(--font-display);
+    font-size: 13px;
+  }
+
+  .village-subbar a {
+    color: #1f4d3e;
+    text-decoration: none;
+  }
+}
+
+@media (max-width: 390px) {
 
   .village-top-actions {
     gap: 4px;

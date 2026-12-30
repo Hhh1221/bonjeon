@@ -37,6 +37,15 @@ const SOUND_KEY = "ai-claw.muted";
 const CHUTE_AIM = (CHUTE_X + CHUTE_RIGHT) / 2;
 
 
+const KEY_OWNERS = 'input, textarea, select, [contenteditable="true"], button, a, summary';
+const OPEN_LAYERS = ".overlay, .catalog-menu, .intro-overlay.is-on";
+
+/** 입력칸·버튼·링크에서 누른 키와 모달·인트로가 열린 동안의 키는 집게 조작으로 쓰지 않는다. */
+function keyBelongsElsewhere(event: KeyboardEvent) {
+  if (event.target instanceof Element && event.target.closest(KEY_OWNERS)) return true;
+  return document.querySelector(OPEN_LAYERS) !== null;
+}
+
 function PrizePlush({ doll }: { doll: MachineDoll }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -165,10 +174,6 @@ export function ClawMachine({
     setDetailState(initialDetails ? "ready" : "idle");
     detailRequest.current += 1;
   }, [dolls, categoryKey, weekStart, initialDetails]);
-
-  useEffect(() => {
-    for (const key of POPULAR_CATEGORY_KEYS) router.prefetch(machinePath(key));
-  }, [router]);
 
   useEffect(() => {
     return () => window.clearTimeout(switchTimer.current);
@@ -557,6 +562,7 @@ export function ClawMachine({
 
   useEffect(() => {
     const down = (event: KeyboardEvent) => {
+      if (keyBelongsElsewhere(event)) return;
       if (event.key === "ArrowLeft" || event.key === "a" || event.key === "A") moveDir.current = -1;
       if (event.key === "ArrowRight" || event.key === "d" || event.key === "D") moveDir.current = 1;
       if (event.key === " " || event.key === "Enter") {
@@ -1127,7 +1133,7 @@ export function ClawMachine({
                         key={item.key}
                         className={`chip-link${item.key === categoryKey ? " on" : ""}`}
                         href={machinePath(item.key)}
-                        prefetch
+                        prefetch={false}
                         onClick={(event) => {
                           event.preventDefault();
                           setCatalogOpen(false);

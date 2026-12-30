@@ -16,5 +16,5 @@ export const metadata: Metadata = pageMetadata({
 });
 
 export default function HomePage() {
-  return <MachineScreen categoryKey={DEFAULT_CATEGORY} />;
+  return <MachineScreen categoryKey={DEFAULT_CATEGORY} prerendered />;
 }

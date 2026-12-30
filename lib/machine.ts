@@ -71,9 +71,24 @@ export interface CapsuleDetailPayload {
 }
 
 const MACHINE_COUNT = 16;
+/** 순위가 온 뒤 AI별 언급표를 더 기다리는 최대 시간. 넘으면 순위만으로 기계를 먼저 연다. */
+const MATRIX_GRACE_MS = 1500;
 
-export async function loadCatalog(): Promise<CatalogCategory[]> {
-  const categories = await getCategories();
+/** 제한 시간 안에 못 끝내거나 실패하면 null. 부가 데이터가 화면을 붙잡지 않게 쓴다. */
+export async function within<T>(work: Promise<T>, ms: number): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), ms);
+  });
+  try {
+    return await Promise.race([work.catch(() => null), limit]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function loadCatalog(urgent = false): Promise<CatalogCategory[]> {
+  const categories = await getCategories(urgent);
   if (!categories.ok) return [];
   return categories.data.categories
     .filter((item) => item.brands > 0 && !isRegulatedCategory(item))
@@ -225,11 +240,11 @@ export async function loadMachine(categoryKey: string, week?: string): Promise<{
     return { ok: false, status: 404, code: "NOT_FOUND", message: "이 기계에 없는 카테고리입니다." };
   }
   const featured = findMachineCategory(categoryKey);
-  const listedPromise = getCategories();
+  const listedPromise = getCategories(true);
   const weekPromise = week
     ? Promise.resolve({ ok: true as const, data: week, staleAt: undefined as string | undefined })
-    : latestCompletedWeekStart();
-  const rankingsPromise = week ? getRankings(categoryKey, week) : null;
+    : latestCompletedWeekStart(true);
+  const rankingsPromise = week ? getRankings(categoryKey, week, undefined, true) : null;
   const [listedResult, latestResult, earlyRankingsResult] = await Promise.allSettled([
     listedPromise,
     weekPromise,
@@ -256,17 +271,17 @@ export async function loadMachine(categoryKey: string, week?: string): Promise<{
   if (!latest.ok) return latest;
   const weekStart = latest.data;
 
-  const matrixPromise = getMatrix(category.key);
+  const matrixPromise = getMatrix(category.key, true);
+  matrixPromise.catch(() => undefined);
   const rankings =
     earlyRankingsResult.status === "fulfilled" && earlyRankingsResult.value
       ? earlyRankingsResult.value
-      : await getRankings(category.key, weekStart);
+      : await getRankings(category.key, weekStart, undefined, true);
   if (!rankings.ok) return rankings;
   if (!rankings.data.rankings.length) {
     return { ok: false, status: 404, code: "EMPTY_RANKINGS", message: "이 카테고리의 이번 주 언급 기록이 비어 있습니다." };
   }
-  const matrixResult = await Promise.allSettled([matrixPromise]);
-  const matrix = matrixResult[0]?.status === "fulfilled" ? matrixResult[0].value : null;
+  const matrix = await within(matrixPromise, MATRIX_GRACE_MS);
 
   const rows = uniqueRankings(rankings.data.rankings).slice(0, MACHINE_COUNT);
   const dolls: MachineDoll[] = rows.map((row, index) => {
