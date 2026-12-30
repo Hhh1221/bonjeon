@@ -22,7 +22,38 @@ interface LiveRank {
 
 type LogFilter = "all" | "moved" | "bonjeon";
 
-const RANK_SYNC_LIMIT = 24;
+const RANK_SYNC_LIMIT = 12;
+const SYNC_DELAY_MS = 600;
+const RANK_KEEP_MS = 10 * 60 * 1000;
+
+// 창을 여러 번 열어도 같은 카테고리는 한 번만 묻는다. 실패도 기억해 두고 되풀이하지 않는다.
+const rankMemo = new Map<string, { at: number; rows: LiveRank[] }>();
+let bonjeonIdsMemo: string[] | null = null;
+let aliasesAsked = false;
+
+function memoRanks(category: string) {
+  const found = rankMemo.get(category);
+  return found && Date.now() - found.at < RANK_KEEP_MS ? found.rows : null;
+}
+
+function liveMap(categories: string[]) {
+  const map: Record<string, LiveRank> = {};
+  for (const category of categories) {
+    for (const row of memoRanks(category) || []) {
+      if (row?.id && Number.isFinite(row.rank)) map[`${category}:${row.id}`] = row;
+    }
+  }
+  return map;
+}
+
+async function getJson<T>(url: string, signal: AbortSignal): Promise<T | null> {
+  try {
+    const response = await fetch(url, { signal });
+    return response.ok ? ((await response.json()) as T) : null;
+  } catch {
+    return null;
+  }
+}
 
 function sameLog(left: VillageLogItem[], right: VillageLogItem[]) {
   if (left.length !== right.length) return false;
@@ -63,63 +94,43 @@ export function VillageLogList({ onClose }: { onClose?: () => void }) {
     };
     window.addEventListener(VILLAGE_LOG_EVENT, refresh);
 
+    /** 저장된 기록은 이미 화면에 있다. 여기서는 현재 순위만 뒤에서 하나씩 덧붙인다. */
     async function syncOnce() {
       let next = readLogSafe();
-      if (!cancelled) setItems((prev) => (sameLog(prev, next) ? prev : next));
+      if (!next.length) return;
 
-      try {
-        const response = await fetch("/api/village-categories", { signal: controller.signal });
-        if (response.ok) {
-          const data = (await response.json()) as { ok?: boolean; categories?: Array<{ key: string; name: string }> };
-          if (data.ok && data.categories?.length) {
-            const aliases: Record<string, string> = {};
-            for (const item of data.categories) aliases[item.name] = item.key;
-            next = rewriteVillageLogCategories(aliases);
-          }
-        }
-      } catch {
-        /* keep local labels if the category list is unavailable */
-      }
-      if (cancelled) return;
-      setItems((prev) => (sameLog(prev, next) ? prev : next));
-
-      const categories = [...new Set(next.map((item) => item.category).filter((key) => isCategoryKey(key)))].slice(0, RANK_SYNC_LIMIT);
-
-      const bonjeonTask = fetch("/api/village-bonjeon", { signal: controller.signal })
-        .then(async (response) => {
-          if (!response.ok) return [] as string[];
-          const data = (await response.json()) as { ok?: boolean; ids?: string[] };
-          return data.ok ? data.ids || [] : [];
-        })
-        .catch(() => [] as string[]);
-
-      const rankTasks = categories.map(async (category) => {
-        try {
-          const response = await fetch(`/api/village-ranks?category=${encodeURIComponent(category)}`, { signal: controller.signal });
-          if (!response.ok) return [category, [] as LiveRank[]] as const;
-          const data = (await response.json()) as { ok?: boolean; rankings?: LiveRank[] };
-          return [category, data.ok ? data.rankings || [] : []] as const;
-        } catch {
-          return [category, [] as LiveRank[]] as const;
-        }
-      });
-
-      const [ids, rankGroups] = await Promise.all([bonjeonTask, Promise.all(rankTasks)]);
-      if (cancelled) return;
-      setBonjeonIds(new Set(ids));
-      const map: Record<string, LiveRank> = {};
-      for (const [category, rankings] of rankGroups) {
-        for (const row of rankings) {
-          if (!row?.id || !Number.isFinite(row.rank)) continue;
-          map[`${category}:${row.id}`] = row;
+      if (!aliasesAsked && next.some((item) => !isCategoryKey(item.category))) {
+        const data = await getJson<{ categories?: Array<{ key: string; name: string }> }>("/api/village-categories", controller.signal);
+        if (cancelled) return;
+        aliasesAsked = true;
+        if (Array.isArray(data?.categories) && data.categories.length) {
+          next = rewriteVillageLogCategories(Object.fromEntries(data.categories.map((item) => [item.name, item.key])));
+          setItems((prev) => (sameLog(prev, next) ? prev : next));
         }
       }
-      setLive(map);
+
+      if (!bonjeonIdsMemo) {
+        const data = await getJson<{ ids?: string[] }>("/api/village-bonjeon", controller.signal);
+        if (cancelled) return;
+        if (Array.isArray(data?.ids)) bonjeonIdsMemo = data.ids;
+      }
+      if (bonjeonIdsMemo) setBonjeonIds(new Set(bonjeonIdsMemo));
+
+      const categories = [...new Set(next.map((item) => item.category).filter(isCategoryKey))].slice(0, RANK_SYNC_LIMIT);
+      setLive(liveMap(categories));
+      for (const category of categories) {
+        if (memoRanks(category)) continue;
+        const data = await getJson<{ rankings?: LiveRank[] }>(`/api/village-ranks?category=${encodeURIComponent(category)}`, controller.signal);
+        if (cancelled) return;
+        rankMemo.set(category, { at: Date.now(), rows: Array.isArray(data?.rankings) ? data.rankings : [] });
+        setLive(liveMap(categories));
+      }
     }
 
-    void syncOnce();
+    const timer = window.setTimeout(() => void syncOnce().catch(() => undefined), SYNC_DELAY_MS);
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
       controller.abort();
       window.removeEventListener(VILLAGE_LOG_EVENT, refresh);
     };

@@ -343,24 +343,23 @@ a.chip {
   min-width: 0;
 }
 
-/* backwards만 쓴다: 끝난 뒤 transform이 남으면 안쪽 fixed 모달이 상단 바 아래로 깔린다. */
+/* 새 화면이 들어올 때 keyframe을 한 번만 재생한다. 채움(fill)도 지연도 쓰지 않아 끝나면 원래 상태(보임)로 돌아가고,
+   첫 장면도 완전히 투명하지 않아 애니메이션이 멈추거나 늦어도 본문은 보인다. */
 @media (prefers-reduced-motion: no-preference) {
   .village-pane[data-move="within"] > * {
-    animation: village-in 220ms var(--ease) backwards;
+    animation: village-in 220ms var(--ease);
   }
 
   .village-pane[data-move="forward"] > * {
-    animation: booth-forward 320ms var(--ease) backwards;
+    animation: booth-forward 320ms var(--ease);
   }
 
   .village-pane[data-move="back"] > * {
-    animation: booth-back 320ms var(--ease) backwards;
+    animation: booth-back 320ms var(--ease);
   }
 
-  /* 짧은 대기에서는 대기 화면이 번쩍이지 않게 늦게 드러낸다. */
-  .village-pane[data-move="forward"] > .booth-wait,
-  .village-pane[data-move="back"] > .booth-wait {
-    animation: booth-wait-in 240ms ease 600ms backwards;
+  .village-pane[data-move] > .booth-wait {
+    animation: none;
   }
 }
 
@@ -371,21 +370,22 @@ a.chip {
 
 @keyframes booth-forward {
   from {
-    opacity: 0;
+    opacity: 0.35;
     transform: translateX(28px);
   }
 }
 
 @keyframes booth-back {
   from {
-    opacity: 0;
+    opacity: 0.35;
     transform: translateX(-28px);
   }
 }
 
-@keyframes booth-wait-in {
+@keyframes village-in {
   from {
-    opacity: 0;
+    opacity: 0.35;
+    transform: translateY(8px);
   }
 }
 
@@ -443,17 +443,6 @@ a.chip {
   font: inherit;
   font-weight: 700;
   cursor: pointer;
-}
-
-@keyframes village-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
 }
 
 .village-source {

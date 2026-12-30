@@ -27,7 +27,8 @@ export async function GET(request: Request) {
   if (!latest.ok) {
     return NextResponse.json({ ok: false, message: latest.message }, { status: latest.status, headers: { "Cache-Control": "no-store" } });
   }
-  const rankings = await getRankings(category, latest.data, 50);
+  // 기계·순위 대결과 같은 24위 응답을 써서, 이미 본 카테고리는 새 호출 없이 답한다.
+  const rankings = await getRankings(category, latest.data);
   if (!rankings.ok) {
     return NextResponse.json(
       { ok: false, message: rankings.message, retryAfterSeconds: rankings.retryAfterSeconds },

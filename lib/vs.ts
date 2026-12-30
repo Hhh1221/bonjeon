@@ -1,7 +1,7 @@
 import { isCategoryKey, isRegulatedCategory, type CatalogCategory } from "./categories";
 import { formatEditionKo } from "./dates";
 import { getCategories, getCitations, getGraph, getMatrix, getRankings, latestCompletedWeekStart } from "./genrank";
-import { brandKey, loadCatalog } from "./machine";
+import { brandKey, loadCatalog, within } from "./machine";
 import type { LoadFail } from "./types";
 import { genrankBrandUrl, genrankCategoryUrl } from "./urls";
 
@@ -32,6 +32,9 @@ export interface VsRound {
   citations: string[];
   catalog: CatalogCategory[];
 }
+
+/** 순위가 온 뒤 언급표·인용 기록을 더 기다리는 최대 시간. 넘으면 없는 채로 문제를 연다. */
+const EXTRA_GRACE_MS = 1500;
 
 const QUESTIONS: Record<VsAsk, string> = {
   mentions: "6개 AI가 더 많이 언급한 브랜드는?",
@@ -95,8 +98,7 @@ export async function loadVsRound(input: {
   ask?: string;
   seed?: string;
 }): Promise<{ ok: true; data: VsRound } | LoadFail> {
-  const catalog = await loadCatalog();
-  const latest = await latestCompletedWeekStart();
+  const [catalog, latest] = await Promise.all([loadCatalog(true), latestCompletedWeekStart(true)]);
   if (!latest.ok) return latest;
 
   const requested = input.category && isCategoryKey(input.category) ? input.category : "";
@@ -113,26 +115,30 @@ export async function loadVsRound(input: {
           : pool[0]?.key || "places-cafes";
 
   if (requested) {
-    const listed = await getCategories();
+    const listed = await getCategories(true);
     const remote = listed.ok ? listed.data.categories.find((item) => item.key === requested) : null;
     if (remote && (isRegulatedCategory(remote) || remote.brands <= 0)) {
       return { ok: false, status: 404, code: "NOT_FOUND", message: "이 대결에 없는 카테고리입니다." };
     }
   }
 
-  const [rankings, matrixResult, citationsResult, graphResult] = await Promise.all([
-    getRankings(categoryKey, latest.data, 24),
-    getMatrix(categoryKey),
-    getCitations(categoryKey, latest.data),
-    getGraph(categoryKey),
-  ]);
+  const matrixWork = getMatrix(categoryKey, true);
+  const citationsWork = getCitations(categoryKey, latest.data);
+  const graphWork = getGraph(categoryKey);
+  for (const work of [matrixWork, citationsWork, graphWork]) work.catch(() => undefined);
+  const rankings = await getRankings(categoryKey, latest.data, 24, true);
   if (!rankings.ok) return rankings;
   if (rankings.data.rankings.length < 2) {
     return { ok: false, status: 404, code: "EMPTY_RANKINGS", message: "이 카테고리는 이번 주 측정 기록이 비어 있습니다. 다른 카테고리를 골라 주세요." };
   }
 
-  const matrix = matrixResult.ok ? matrixResult.data : null;
-  const citationDomains = citationsResult.ok ? citationsResult.data.domains.map((item) => item.domain).filter(Boolean) : [];
+  const [matrixResult, citationsResult, graphResult] = await Promise.all([
+    within(matrixWork, EXTRA_GRACE_MS),
+    within(citationsWork, EXTRA_GRACE_MS),
+    within(graphWork, EXTRA_GRACE_MS),
+  ]);
+  const matrix = matrixResult?.ok ? matrixResult.data : null;
+  const citationDomains = citationsResult?.ok ? citationsResult.data.domains.map((item) => item.domain).filter(Boolean) : [];
   const seen = new Set<string>();
   const cards: VsBrandCard[] = [];
   for (const row of rankings.data.rankings) {
@@ -140,7 +146,7 @@ export async function loadVsRound(input: {
     if (!key || seen.has(key)) continue;
     seen.add(key);
     const mentions = mentionCount(matrix, row.id);
-    const graphCitations = graphResult.ok
+    const graphCitations = graphResult?.ok
       ? graphResult.data.sources.links.filter((link) => link.entity_id === row.id).map((link) => link.domain).filter(Boolean)
       : [];
     const uniqueCitations = [...new Set(graphCitations)].slice(0, 3);

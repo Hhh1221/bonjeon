@@ -48,7 +48,8 @@ function logKey(item: Pick<VillageLogItem, "category" | "brandId">) {
 function isLogItem(value: unknown): value is VillageLogItem {
   if (!value || typeof value !== "object") return false;
   const item = value as VillageLogItem;
-  return Boolean(item.category && item.brandId && item.brandName && Number.isFinite(item.savedRank) && item.savedEdition && item.source && item.savedAt);
+  const texts = [item.category, item.brandId, item.brandName, item.savedEdition, item.source, item.savedAt];
+  return texts.every((text) => typeof text === "string" && text !== "") && Number.isFinite(item.savedRank);
 }
 
 function normalizeItems(items: VillageLogItem[], aliases?: Record<string, string>) {
@@ -131,9 +132,10 @@ function migrateLegacy(existing: VillageLogItem[]): { items: VillageLogItem[]; m
     if (!Array.isArray(parsed)) return { items: existing, migrated: false };
     const merged = [...existing];
     for (const item of parsed.slice(0, MAX_LOG_ITEMS)) {
+      if (!item || typeof item.id !== "string" || typeof item.name !== "string" || typeof item.weekStart !== "string") continue;
       if (!item.id || !item.name || !item.weekStart || !Number.isFinite(item.rank)) continue;
       merged.push({
-        category: canonicalCategory(item.category || "places-cafes"),
+        category: canonicalCategory(typeof item.category === "string" ? item.category : "places-cafes"),
         brandId: item.id,
         brandName: item.name,
         savedRank: Number(item.rank),

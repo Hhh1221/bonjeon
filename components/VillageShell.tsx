@@ -43,8 +43,11 @@ export function VillageShell({ children }: { children: React.ReactNode }) {
         ? [t("guideVs1"), t("guideVs2"), t("guideVs3")]
         : [t("guideMachine1"), t("guideMachine2"), t("guideMachine3")];
 
+  // 페이지를 옮기면 열려 있던 창이 새 화면을 덮지 않게 모두 닫는다.
   useEffect(() => {
     setMenuOpen(false);
+    setGuideOpen(false);
+    setLogOpen(false);
   }, [path]);
 
   useEffect(() => {
@@ -162,7 +165,7 @@ export function VillageShell({ children }: { children: React.ReactNode }) {
       {menuOpen ? <button className="village-backdrop" type="button" aria-label={t("close")} onClick={() => setMenuOpen(false)} /> : null}
       {sidebar}
       <div className="village-main">
-        <div key={path} className="village-pane" data-move={trail.move}>
+        <div className="village-pane" data-move={trail.move}>
           {children}
         </div>
         <p className="village-source">

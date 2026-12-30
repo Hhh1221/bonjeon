@@ -31,7 +31,7 @@ export default async function VsPage({
       ask: query.ask,
       seed: query.seed,
     }),
-    loadCatalog(),
+    loadCatalog(true),
   ]);
 
   if (!loaded.ok) {
@@ -45,13 +45,13 @@ export default async function VsPage({
     );
   }
 
-  const bonjeonBrands =
-    (await within(
-      loadBonjeonBrands(
-        BONJEON_CATEGORIES.map((item) => item.key),
-        loaded.data.weekStart,
-      ),
-      2000,
-    )) || [];
-  return <VsBoard initial={loaded.data} catalog={catalog.length ? catalog : loaded.data.catalog} bonjeonBrands={bonjeonBrands} />;
+  // 3문제 요약에만 쓰므로 기다리지 않고 넘긴다. 늦거나 실패하면 요약에서 그 줄만 빠진다.
+  const bonjeonBrands = within(
+    loadBonjeonBrands(
+      BONJEON_CATEGORIES.map((item) => item.key),
+      loaded.data.weekStart,
+    ),
+    8000,
+  ).then((brands) => brands || []);
+  return <VsBoard initial={loaded.data} catalog={catalog.length ? catalog : loaded.data.catalog} bonjeonBrandsLater={bonjeonBrands} />;
 }

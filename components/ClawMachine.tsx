@@ -267,17 +267,21 @@ export function ClawMachine({
 
   const saveDex = useCallback(
     (doll: MachineDoll) => {
-      setDex(
-        saveVillageLog({
-          category: categoryKey,
-          brandId: doll.id,
-          brandName: doll.name,
-          savedRank: doll.rank,
-          savedEdition: weekStart,
-          source: "claw",
-          savedAt: new Date().toISOString(),
-        }),
-      );
+      try {
+        setDex(
+          saveVillageLog({
+            category: categoryKey,
+            brandId: doll.id,
+            brandName: doll.name,
+            savedRank: doll.rank,
+            savedEdition: weekStart,
+            source: "claw",
+            savedAt: new Date().toISOString(),
+          }),
+        );
+      } catch {
+        /* 기록 저장이 실패해도 기계는 계속 움직인다 */
+      }
     },
     [categoryKey, weekStart],
   );

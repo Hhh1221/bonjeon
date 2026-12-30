@@ -50,11 +50,11 @@ function citedDomains(brands: VsBrandCard[]) {
 export function VsBoard({
   initial,
   catalog,
-  bonjeonBrands,
+  bonjeonBrandsLater,
 }: {
   initial: VsRound;
   catalog: CatalogCategory[];
-  bonjeonBrands: BonjeonBrand[];
+  bonjeonBrandsLater: Promise<BonjeonBrand[]>;
 }) {
   const [round, setRound] = useState(initial);
   const [picked, setPicked] = useState<string | null>(null);
@@ -64,12 +64,26 @@ export function VsBoard({
   const [questionNo, setQuestionNo] = useState(1);
   const [notes, setNotes] = useState<RoundNote[]>([]);
   const loadingRef = useRef(false);
+  const [bonjeonBrands, setBonjeonBrands] = useState<BonjeonBrand[]>([]);
   const categories = catalog.length ? catalog : initial.catalog;
 
   useEffect(() => {
     const stored = Number(window.sessionStorage.getItem(STREAK_KEY) || "0");
     if (Number.isFinite(stored) && stored > 0) setStreak(stored);
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    bonjeonBrandsLater.then(
+      (brands) => {
+        if (active) setBonjeonBrands(brands);
+      },
+      () => undefined,
+    );
+    return () => {
+      active = false;
+    };
+  }, [bonjeonBrandsLater]);
 
   const shareUrl = useMemo(() => {
     if (typeof window === "undefined") return sharePath(round);
