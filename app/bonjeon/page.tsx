@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { BonjeonBoard } from "@/components/BonjeonBoard";
 import { RetryButton } from "@/components/RetryButton";
 import { UiText } from "@/components/UiText";
@@ -28,7 +29,12 @@ export default async function BonjeonPage() {
           <UiText k="boothBonjeon" />
         </h1>
         <p>{loaded.message}</p>
-        <RetryButton />
+        <div className="next-actions">
+          <Link className="primary-btn" href="/">
+            <UiText k="backMachine" />
+          </Link>
+          <RetryButton />
+        </div>
         <p>
           <UiText k="sourceLine" />
         </p>

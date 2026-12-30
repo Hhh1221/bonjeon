@@ -31,7 +31,12 @@ export default async function QuestionPage({ params }: Props) {
       <main className="plain-page">
         <h1>질문 기록</h1>
         <p>{result.message}</p>
-        <RetryButton />
+        <div className="next-actions">
+          <Link className="primary-btn" href="/">
+            순위뽑기로 돌아가기
+          </Link>
+          <RetryButton />
+        </div>
       </main>
     );
   }
@@ -55,6 +60,7 @@ export default async function QuestionPage({ params }: Props) {
         <GenrankOut href={genrankQuestionUrl(result.data.question.slug)} label={`${result.data.question.text} 측정 결과`} /> ·{" "}
         {formatEditionKo(result.data.week_start || result.data.question.week_start || "")}
       </p>
+      {names.length ? null : <p>이 질문에는 이번 주에 부른 브랜드 기록이 없습니다. 기계에서 다른 기록을 볼 수 있습니다.</p>}
       <ol>
         {names.map((item) => (
           <li key={item.id}>

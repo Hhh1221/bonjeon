@@ -12,7 +12,7 @@ import {
   VILLAGE_LOG_EVENT,
   type VillageLogItem,
 } from "@/lib/villageLog";
-import { genrankBrandUrl } from "@/lib/urls";
+import { bonjeonPath, genrankBrandUrl } from "@/lib/urls";
 
 interface LiveRank {
   id: string;
@@ -154,6 +154,7 @@ export function VillageLogList({ onClose }: { onClose?: () => void }) {
     <div className="log-panel">
       <div className="log-sticky">
         <h2>내 기록 {items.length}곳</h2>
+        <p className="log-lead">매주 새 에디션이 올라오면 저장한 브랜드의 순위 변동을 다시 확인하는 계약 전 확인 기록입니다.</p>
         {onClose ? (
           <button className="modal-x" type="button" aria-label="닫기" onClick={onClose}>
             X
@@ -175,8 +176,26 @@ export function VillageLogList({ onClose }: { onClose?: () => void }) {
       </div>
 
       <div className="log-scroll">
-        {!items.length ? <p className="log-empty">아직 저장된 브랜드가 없습니다.</p> : null}
-        {items.length && !rows.length ? <p className="log-empty">이 조건에 맞는 브랜드가 없습니다.</p> : null}
+        {!items.length ? (
+          <div className="log-empty empty-note">
+            <p>아직 저장된 브랜드가 없습니다. 순위뽑기에서 뽑거나 순위 대결에서 고르면 여기에 자동으로 남습니다.</p>
+            <Link className="soft-btn" href="/" onClick={onClose}>
+              순위뽑기로 돌아가기
+            </Link>
+          </div>
+        ) : null}
+        {items.length && !rows.length ? (
+          <div className="log-empty empty-note">
+            <p>
+              {filter === "moved"
+                ? "저장한 브랜드 중 지난주와 순위가 달라진 곳이 아직 없습니다. 다음 에디션이 올라오면 다시 확인해 주세요."
+                : "저장한 브랜드 중 공정위 공시와 맞춰 본전을 볼 수 있는 곳이 아직 없습니다."}
+            </p>
+            <button className="soft-btn" type="button" onClick={() => setFilter("all")}>
+              전체 기록으로 돌아가기
+            </button>
+          </div>
+        ) : null}
 
         {shown.length ? (
           <ul className="log-rows">
@@ -187,13 +206,13 @@ export function VillageLogList({ onClose }: { onClose?: () => void }) {
               return (
                 <li key={`${item.category}:${item.brandId}`}>
                   <span className="log-name">
-                    {item.brandName}
-                    <GenrankOut href={genrankBrandUrl(item.brandId)} label={`${item.brandName} GenRank.com 페이지`} />
+                    <span>{item.brandName}</span>
+                    <GenrankOut short href={genrankBrandUrl(item.brandId)} label={`${item.brandName} GenRank.com 페이지`} />
                   </span>
                   <span className="log-rank">{rank}위</span>
                   <span className="log-delta">{delta}</span>
                   {bonjeonIds.has(item.brandId) ? (
-                    <Link className="log-bonjeon" href="/bonjeon">
+                    <Link className="log-bonjeon" href={bonjeonPath(item.brandId)} aria-label={`${item.brandName} 본전·폐점 대조하기`} onClick={onClose}>
                       본전 →
                     </Link>
                   ) : (

@@ -42,7 +42,12 @@ export default async function CategoryPage({ params }: Props) {
       <main className="plain-page">
         <h1>카테고리 순위</h1>
         <p>{latest.message}</p>
-        <RetryButton />
+        <div className="next-actions">
+          <Link className="primary-btn" href="/">
+            순위뽑기로 돌아가기
+          </Link>
+          <RetryButton />
+        </div>
       </main>
     );
   }
@@ -52,7 +57,12 @@ export default async function CategoryPage({ params }: Props) {
       <main className="plain-page">
         <h1>{found?.name_ko || key}</h1>
         <p>{rankings.message}</p>
-        <RetryButton />
+        <div className="next-actions">
+          <Link className="primary-btn" href="/">
+            순위뽑기로 돌아가기
+          </Link>
+          <RetryButton />
+        </div>
       </main>
     );
   }
@@ -70,6 +80,7 @@ export default async function CategoryPage({ params }: Props) {
           GenRank.com 카테고리
         </a>
       </p>
+      {rankings.data.rankings.length ? null : <p>이 카테고리는 이번 주 측정 기록이 비어 있습니다. 순위뽑기에서 다른 카테고리를 골라 주세요.</p>}
       <ol>
         {rankings.data.rankings.slice(0, 16).map((row) => (
           <li key={row.id}>

@@ -96,6 +96,7 @@ function buildBrands(categoryKey: string, liveRows: RankingRow[], historyMap: Hi
       name: brand.genrankName,
       categoryKey,
       rank: live?.rank ?? brand.genrankRank,
+      rankLive: Boolean(live),
       genrankUrl: genrankBrandUrl(live?.slug || brand.genrankSlug || live?.id || brand.genrankId, live?.url),
       previousRank: live?.previous_rank ?? null,
       historyRank: past?.rank ?? null,

@@ -1,9 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { GenrankOut } from "@/components/GenrankOut";
 import { useLocale } from "@/components/LocaleProvider";
 import { paybackMonths, type BonjeonBrand, type BonjeonPayload } from "@/lib/bonjeonCalc";
+import { discoverySentence } from "@/lib/discovery";
 import {
   categoryName,
   categoryTab,
@@ -48,17 +51,26 @@ function perHundred(rate: number): string {
   return (rate * 100).toFixed(1);
 }
 
+function defaultRight(brands: BonjeonBrand[], leftId: string) {
+  const others = brands.filter((brand) => brand.id !== leftId);
+  return [...others].sort((a, b) => b.nameChanged - a.nameChanged)[0]?.id || leftId;
+}
+
+/** 뽑기 결과나 내 기록에서 ?brand=로 넘어온 브랜드를 고른다. 화면은 이 값을 기다리지 않는다. */
+function BrandFromAddress({ onPick }: { onPick: (id: string) => void }) {
+  const id = useSearchParams().get("brand");
+  useEffect(() => {
+    if (id) onPick(id);
+  }, [id, onPick]);
+  return null;
+}
+
 export function BonjeonBoard({ data }: { data: BonjeonPayload }) {
   const { locale, t } = useLocale();
   const [categoryKey, setCategoryKey] = useState(data.categories[0]?.key || "places-cafes");
   const category = data.categories.find((item) => item.key === categoryKey) || data.categories[0];
   const [leftId, setLeftId] = useState(category?.brands[0]?.id || "");
-  const [rightId, setRightId] = useState(() => {
-    const brands = category?.brands || [];
-    const left = brands[0];
-    const transfer = [...brands].sort((a, b) => b.nameChanged - a.nameChanged).find((brand) => brand.id !== left?.id);
-    return transfer?.id || brands[1]?.id || left?.id || "";
-  });
+  const [rightId, setRightId] = useState(() => defaultRight(category?.brands || [], category?.brands[0]?.id || ""));
   const [budget, setBudget] = useState(100_000_000);
   const [budgetFree, setBudgetFree] = useState(false);
   const [margin, setMargin] = useState(0.15);
@@ -132,13 +144,23 @@ export function BonjeonBoard({ data }: { data: BonjeonPayload }) {
   }, [data.categories, data.weekStart, watch]);
 
   function chooseCategory(next: string) {
-    const pack = data.categories.find((item) => item.key === next);
+    const brands = data.categories.find((item) => item.key === next)?.brands || [];
+    const nextLeft = brands[0]?.id || "";
     setCategoryKey(next);
-    setLeftId(pack?.brands[0]?.id || "");
-    const nextLeft = pack?.brands[0];
-    const transfer = [...(pack?.brands || [])].sort((a, b) => b.nameChanged - a.nameChanged).find((brand) => brand.id !== nextLeft?.id);
-    setRightId(transfer?.id || pack?.brands[1]?.id || nextLeft?.id || "");
+    setLeftId(nextLeft);
+    setRightId(defaultRight(brands, nextLeft));
   }
+
+  const pickBrand = useCallback(
+    (id: string) => {
+      const pack = data.categories.find((item) => item.brands.some((brand) => brand.id === id));
+      if (!pack) return;
+      setCategoryKey(pack.key);
+      setLeftId(id);
+      setRightId(defaultRight(pack.brands, id));
+    },
+    [data.categories],
+  );
 
   function saveWatch(brand: BonjeonBrand) {
     const current = readWatch();
@@ -153,11 +175,37 @@ export function BonjeonBoard({ data }: { data: BonjeonPayload }) {
   }
 
   if (!category || !left || !right) {
-    return <p className="bonjeon-empty">{t("bonjeonEmpty")}</p>;
+    return (
+      <div className="empty-note">
+        <p className="bonjeon-empty">{t("bonjeonEmpty")}</p>
+        <div className="next-actions">
+          {data.categories
+            .filter((item) => item.brands.length)
+            .map((item) => (
+              <button key={item.key} className="soft-btn" type="button" onClick={() => chooseCategory(item.key)}>
+                {categoryTab(locale, item.key, item.tab)}
+              </button>
+            ))}
+          <Link className="primary-btn" href="/">
+            {t("backMachine")}
+          </Link>
+        </div>
+        <p className="fine">{t("sourceLine")}</p>
+      </div>
+    );
   }
+
+  const liveBrands = category.brands.filter((brand) => brand.rankLive);
+  const discovery = locale === "ko" ? discoverySentence(liveBrands.length ? liveBrands : category.brands, margin) : null;
+  const logBrands = logBrandIds
+    .map((id) => data.categories.flatMap((pack) => pack.brands).find((brand) => brand.id === id))
+    .filter((brand): brand is BonjeonBrand => Boolean(brand));
 
   return (
     <div className="bonjeon-board">
+      <Suspense fallback={null}>
+        <BrandFromAddress onPick={pickBrand} />
+      </Suspense>
       <p className="bonjeon-lead">
         {shownName}
         <GenrankOut href={genrankCategoryUrl(category.key)} label={t("ariaCategory", { name: shownName })} /> ·{" "}
@@ -174,26 +222,35 @@ export function BonjeonBoard({ data }: { data: BonjeonPayload }) {
         ))}
       </div>
 
-      {logBrandIds.length ? (
+      {discovery ? (
+        <section className="home-discovery" aria-label="이번 주 발견">
+          <p className="discovery-line">{discovery}</p>
+          <p className="discovery-note">
+            {shownName} 이번 주 순위
+            <GenrankOut href={genrankCategoryUrl(category.key)} label={t("ariaCategory", { name: shownName })} /> · 공정위 {data.year}년 공시 · 남는 비율{" "}
+            {Math.round(margin * 100)}%로 계산
+          </p>
+        </section>
+      ) : null}
+
+      {logBrands.length ? (
         <div className="log-chips">
           <p>내 기록에서 본 브랜드</p>
           <div>
-            {logBrandIds
-              .map((id) => data.categories.flatMap((pack) => pack.brands).find((brand) => brand.id === id))
-              .filter((brand): brand is BonjeonBrand => Boolean(brand))
-              .map((brand) => (
-                <button
-                  key={brand.id}
-                  className="chip"
-                  type="button"
-                  onClick={() => {
-                    setCategoryKey(brand.categoryKey);
-                    setLeftId(brand.id);
-                  }}
-                >
-                  {brand.name}
-                </button>
-              ))}
+            {logBrands.map((brand) => (
+              <button key={brand.id} className="chip" type="button" onClick={() => pickBrand(brand.id)}>
+                {brand.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : logBrandIds.length ? (
+        <div className="log-chips">
+          <p>내 기록에는 공정위 공시와 맞는 브랜드가 아직 없습니다. 카페 기계에서 뽑으면 여기서 바로 비교할 수 있습니다.</p>
+          <div>
+            <Link className="chip" href="/">
+              순위뽑기로 돌아가기
+            </Link>
           </div>
         </div>
       ) : null}
@@ -260,19 +317,19 @@ export function BonjeonBoard({ data }: { data: BonjeonPayload }) {
                 <GenrankOut href={genrankCategoryUrl(category.key)} label={t("ariaCategory", { name: shownName })} />
                 {" · "}
                 {t("aiRank", { rank: brand.rank })}
-                <GenrankOut href={brand.genrankUrl} label={t("ariaPage", { name: brand.name })} />
+                <GenrankOut short href={brand.genrankUrl} label={t("ariaPage", { name: brand.name })} />
                 {brand.previousRank ? (
                   <>
                     {" · "}
                     {t("lastWeek", { rank: brand.previousRank })}
-                    <GenrankOut href={brand.genrankUrl} label={t("ariaLastWeek", { name: brand.name })} />
+                    <GenrankOut short href={brand.genrankUrl} label={t("ariaLastWeek", { name: brand.name })} />
                   </>
                 ) : null}
                 {brand.historyRank && brand.historyWeek ? (
                   <>
                     {" · "}
                     {formatEdition(locale, brand.historyWeek)} {t("rank", { rank: brand.historyRank })}
-                    <GenrankOut href={brand.genrankUrl} label={t("ariaHistory", { name: brand.name })} />
+                    <GenrankOut short href={brand.genrankUrl} label={t("ariaHistory", { name: brand.name })} />
                   </>
                 ) : null}
               </p>
@@ -285,7 +342,7 @@ export function BonjeonBoard({ data }: { data: BonjeonPayload }) {
                 <i style={{ width: `${Math.max(8, 100 - (brand.rank - 1) * 4)}%` }} />
                 <b className="stat">
                   {t("rank", { rank: brand.rank })}
-                  <GenrankOut href={brand.genrankUrl} label={t("ariaAiRank", { name: brand.name, rank: brand.rank })} />
+                  <GenrankOut short href={brand.genrankUrl} label={t("ariaAiRank", { name: brand.name, rank: brand.rank })} />
                 </b>
               </div>
               <div className="bonjeon-meter exit">
@@ -340,7 +397,7 @@ export function BonjeonBoard({ data }: { data: BonjeonPayload }) {
         </div>
       </section>
 
-      <section className="bonjeon-questions print-pack">
+      <section id="bonjeon-questions" className="bonjeon-questions print-pack">
         <h2>{t("questionsTitle")}</h2>
         <ol className="question-list">
           {questions.map((question) => (
@@ -369,7 +426,7 @@ export function BonjeonBoard({ data }: { data: BonjeonPayload }) {
         </div>
       </section>
 
-      <section className="bonjeon-budget">
+      <section id="bonjeon-budget" className="bonjeon-budget">
         <p>
           {budgetFree ? t("allBrands") : t("budgetList")} · {shownName}
           <GenrankOut href={genrankCategoryUrl(category.key)} label={t("ariaCategory", { name: shownName })} /> · {formatEdition(locale, data.weekStart)}
@@ -379,12 +436,17 @@ export function BonjeonBoard({ data }: { data: BonjeonPayload }) {
             {affordable.map((brand) => (
               <li key={brand.id}>
                 {brand.name} · {t("rank", { rank: brand.rank })}
-                <GenrankOut href={brand.genrankUrl} label={t("ariaAiRank", { name: brand.name, rank: brand.rank })} /> · {t("payback", { months: formatMonths(locale, paybackMonths(brand.startupThousand, brand.avgSalesThousand, margin)) })}
+                <GenrankOut short href={brand.genrankUrl} label={t("ariaAiRank", { name: brand.name, rank: brand.rank })} /> · {t("payback", { months: formatMonths(locale, paybackMonths(brand.startupThousand, brand.avgSalesThousand, margin)) })}
               </li>
             ))}
           </ul>
         ) : (
-          <p>{t("budgetNone")}</p>
+          <div className="empty-note">
+            <p>{t("budgetNone")}</p>
+            <button className="soft-btn" type="button" onClick={() => setBudgetFree(true)}>
+              {t("budgetFree")}
+            </button>
+          </div>
         )}
       </section>
 
@@ -439,7 +501,7 @@ export function BonjeonBoard({ data }: { data: BonjeonPayload }) {
                     <>
                       {" · "}
                       {t("thisWeekRank", { rank: item.currentRank })}
-                      <GenrankOut href={href} label={t("ariaThisWeek", { name: item.name })} />
+                      <GenrankOut short href={href} label={t("ariaThisWeek", { name: item.name })} />
                     </>
                   ) : (
                     ` · ${t("missingRank")}`

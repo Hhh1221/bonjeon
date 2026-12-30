@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { RetryButton } from "@/components/RetryButton";
 import { VsBoard } from "@/components/VsBoard";
 import { BONJEON_CATEGORIES, loadBonjeonBrands } from "@/lib/bonjeon";
@@ -39,7 +40,15 @@ export default async function VsPage({
       <main className="plain-page">
         <h1>순위 대결</h1>
         <p>{loaded.message}</p>
-        <RetryButton />
+        <div className="next-actions">
+          <Link className="primary-btn" href="/vs?category=places-cafes">
+            카페 대결로 돌아가기
+          </Link>
+          <Link className="soft-btn" href="/">
+            순위뽑기로 돌아가기
+          </Link>
+          <RetryButton />
+        </div>
         <p>출처: GenRank.com</p>
       </main>
     );

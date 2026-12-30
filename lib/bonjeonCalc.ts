@@ -11,6 +11,8 @@ export interface BonjeonBrand {
   name: string;
   categoryKey: string;
   rank: number;
+  /** 이번 주 API 순위면 true, 저장된 순위면 false */
+  rankLive: boolean;
   genrankUrl: string;
   previousRank: number | null;
   historyRank: number | null;

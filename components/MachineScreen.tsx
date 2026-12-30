@@ -3,7 +3,7 @@ import { ClawMachine } from "@/components/ClawMachine";
 import { HomeReviewSections } from "@/components/HomeReviewSections";
 import { RetryButton } from "@/components/RetryButton";
 import { UiText } from "@/components/UiText";
-import { ftcGenrankIds, loadBonjeonBrands } from "@/lib/bonjeon";
+import { BONJEON_CATEGORIES, ftcGenrankIds, loadBonjeonBrands } from "@/lib/bonjeon";
 import { brandKey, loadCapsuleDetails, loadCatalog, loadMachine, within, type CapsuleDetailPayload, type MachinePayload } from "@/lib/machine";
 import { machinePath } from "@/lib/urls";
 import Link from "next/link";
@@ -51,6 +51,7 @@ function ReviewSections({ data, extras }: { data: MachinePayload; extras: Awaite
       brands={brands}
       left={left}
       right={right}
+      hasFtcCategory={BONJEON_CATEGORIES.some((item) => item.key === data.categoryKey)}
     />
   );
 }
@@ -77,9 +78,11 @@ export async function MachineScreen({ categoryKey, week, prerendered = false }: 
           </h1>
           <p>
             {empty || noDolls ? (
-              "이 카테고리는 이번 주 측정 기록이 비어 있습니다. 다른 카테고리를 골라 주세요."
+              <UiText k="machineEmpty" />
+            ) : !loaded.ok && loaded.code !== "NOT_FOUND" ? (
+              loaded.message
             ) : (
-              <UiText k={!loaded.ok && loaded.code === "EMPTY_RANKINGS" ? "machineEmpty" : "machineMissing"} />
+              <UiText k="machineMissing" />
             )}
           </p>
           {!loaded.ok && loaded.retryAfterSeconds ? (
@@ -87,7 +90,12 @@ export async function MachineScreen({ categoryKey, week, prerendered = false }: 
               <UiText k="retryAfter" vars={{ seconds: loaded.retryAfterSeconds }} />
             </p>
           ) : null}
-          <RetryButton />
+          <div className="next-actions">
+            <Link className="primary-btn" href="/">
+              <UiText k="backMachine" />
+            </Link>
+            <RetryButton />
+          </div>
           <p>
             <Link href={machinePath("places-cafes")}>카페 기계</Link>
             {" · "}

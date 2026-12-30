@@ -5,10 +5,10 @@ import Link from "next/link";
 import { GenrankOut } from "@/components/GenrankOut";
 import type { BonjeonBrand } from "@/lib/bonjeonCalc";
 import type { CatalogCategory } from "@/lib/categories";
-import { paybackReversalSentence } from "@/lib/discovery";
+import { discoverySentence, findPaybackReversal } from "@/lib/discovery";
 import { saveVillageLog } from "@/lib/villageLog";
 import type { VsBrandCard, VsRound } from "@/lib/vs";
-import { GENRANK_LINK } from "@/lib/urls";
+import { BONJEON_BUDGET_PATH, BONJEON_QUESTIONS_PATH, GENRANK_LINK } from "@/lib/urls";
 import { rankDeltaLabel } from "@/lib/villageLog";
 
 const STREAK_KEY = "rankvillage:vs-streak";
@@ -179,9 +179,10 @@ export function VsBoard({
   const score = notes.filter((item) => item.correct).length;
   const summaryCitations = [...new Set(notes.flatMap((item) => item.citations))].slice(0, 4);
   const seenIds = new Set(notes.flatMap((item) => item.brandIds));
-  const seenBrands = bonjeonBrands.filter((brand) => seenIds.has(brand.id));
-  const reversal =
-    paybackReversalSentence(seenBrands) || paybackReversalSentence(bonjeonBrands.filter((brand) => brand.categoryKey === round.categoryKey));
+  // 순위는 업종마다 따로 매겨지므로 같은 업종 안에서만 견준다.
+  const categoryBrands = bonjeonBrands.filter((brand) => brand.categoryKey === round.categoryKey);
+  const seenBrands = categoryBrands.filter((brand) => seenIds.has(brand.id));
+  const discovery = discoverySentence(findPaybackReversal(seenBrands) ? seenBrands : categoryBrands);
 
   return (
     <main className="vs-page">
@@ -190,7 +191,7 @@ export function VsBoard({
         <span className="vs-badge">연속 정답 {streak}</span>
         <span className="vs-badge">
           {round.categoryName}
-          <GenrankOut href={round.categoryUrl} label={`${round.categoryName} GenRank.com 카테고리`} />
+          <GenrankOut short href={round.categoryUrl} label={`${round.categoryName} GenRank.com 카테고리`} />
         </span>
       </div>
       <p className="vs-kicker">
@@ -252,7 +253,7 @@ export function VsBoard({
                 이번 주 {brand.rank}위 · {mentionText(brand)} · 지난주 {brand.previousRank == null ? "기록 없음" : `${brand.previousRank}위`} · 지난주 대비{" "}
                 {rankDeltaLabel(brand.previousRank, brand.rank)}
               </p>
-              {brand.citations.length ? <p>AI가 참고한 출처: {brand.citations.join(", ")}</p> : null}
+              <p>AI가 참고한 출처: {brand.citations.length ? brand.citations.join(", ") : "이번에는 받은 기록이 없습니다"}</p>
             </article>
           ))}
           {finished ? (
@@ -260,10 +261,15 @@ export function VsBoard({
               <h2>3문제 결과</h2>
               <p>3문제 중 {score}문제를 맞혔습니다.</p>
               {summaryCitations.length ? <p>확인한 인용 출처: {summaryCitations.join(", ")}</p> : null}
-              {reversal ? <p>{reversal}</p> : null}
-              <Link className="primary-btn vs-bonjeon" href="/bonjeon">
-                창업 본전으로 이동 →
-              </Link>
+              {discovery ? <p className="discovery-line">{discovery}</p> : null}
+              <div className="next-actions">
+                <Link className="primary-btn" href={BONJEON_BUDGET_PATH}>
+                  예산 맞춰 본전 계산하기 →
+                </Link>
+                <Link className="soft-btn" href={BONJEON_QUESTIONS_PATH}>
+                  본사 상담 질문지 복사하러 가기 →
+                </Link>
+              </div>
             </section>
           ) : null}
           <div className="vs-actions">
@@ -304,7 +310,14 @@ export function VsBoard({
           랜덤 카테고리
         </button>
       </div>
-      {note ? <p>{note}</p> : null}
+      {note ? (
+        <div className="empty-note" role="status">
+          <p>{note} 지금 문제와 연속 정답은 그대로 있습니다.</p>
+          <button className="soft-btn" type="button" onClick={() => void loadRound("places-cafes", `places-cafes:${Date.now()}`, true)}>
+            카페 대결로 돌아가기
+          </button>
+        </div>
+      ) : null}
       <p className="fine">
         {round.citations.length && (!round.source || answered) ? `인용 출처: ${round.citations.join(", ")} · ` : ""}
         <a href={round.categoryUrl} {...GENRANK_LINK}>

@@ -227,7 +227,7 @@ class Demo:
 
         self.log("결과 카드")
         self.hold(0.4)
-        link = card.get_by_role("link", name="창업 본전에서 대조하기")
+        link = card.get_by_role("link", name=re.compile("질문지 복사"))
         source = card.get_by_text("AI가 참고한 출처", exact=True)
         focus = link if link.count() else source
         if self.seen(focus, 5000):
@@ -267,9 +267,10 @@ class Demo:
     def bonjeon(self):
         self.log("창업 본전")
         lead = self.page.get_by_text(re.compile("폐점·양도양수를 바로 비교합니다"))
-        shortcut = self.page.get_by_role("link", name="창업 본전으로 이동")
-        if shortcut.count() and self.click(shortcut, "창업 본전으로 이동", after=0.2):
+        shortcut = self.page.get_by_role("link", name=re.compile("예산 맞춰 본전 계산하기"))
+        if shortcut.count() and self.click(shortcut, "예산 맞춰 본전 계산하기", after=0.2):
             self.ensure_booth("/bonjeon", lead)
+            self.scroll_to(lead, at=0.1)
         else:
             self.go_booth("창업 본전", "/bonjeon", lead)
         self.hold(2.0)

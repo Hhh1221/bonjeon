@@ -3,10 +3,10 @@ import { CopyQuestionsButton } from "@/components/CopyQuestionsButton";
 import { GenrankOut } from "@/components/GenrankOut";
 import type { BonjeonBrand } from "@/lib/bonjeonCalc";
 import { paybackMonths } from "@/lib/bonjeonCalc";
-import { paybackReversalSentence } from "@/lib/discovery";
+import { discoverySentence } from "@/lib/discovery";
 import { formatManwon, formatMonths, formatWon, t } from "@/lib/i18n";
 import type { CapsuleDetail, MachineDoll } from "@/lib/machine";
-import { GENRANK_LINK } from "@/lib/urls";
+import { BONJEON_BUDGET_PATH, BONJEON_QUESTIONS_PATH, GENRANK_LINK, machinePath } from "@/lib/urls";
 
 const HOME_MARGIN = 0.15;
 
@@ -80,6 +80,7 @@ export function HomeReviewSections({
   brands,
   left,
   right,
+  hasFtcCategory,
 }: {
   categoryName: string;
   weekLabel: string;
@@ -89,15 +90,33 @@ export function HomeReviewSections({
   brands: BonjeonBrand[];
   left: BonjeonBrand | null;
   right: BonjeonBrand | null;
+  /** 공정위 공시와 맞춰 보는 업종(카페·외식·식당)이면 true */
+  hasFtcCategory: boolean;
 }) {
   const records = pickRecords(dolls, details);
   const loadedIds = new Set(dolls.map((doll) => doll.id));
-  const discovery = paybackReversalSentence(brands.filter((brand) => loadedIds.has(brand.id)));
+  const discovery = discoverySentence(brands.filter((brand) => loadedIds.has(brand.id)));
   const questions = left && right ? consultQuestions(left, right) : [];
 
   return (
     <div className="home-review">
-      {discovery ? <p className="home-discovery">{discovery}</p> : null}
+      {discovery ? (
+        <section className="home-discovery" aria-label="이번 주 발견">
+          <p className="discovery-line">{discovery}</p>
+          <p className="discovery-note">
+            {categoryName} 이번 주 순위
+            <GenrankOut href={categoryUrl} label={`${categoryName} GenRank.com 카테고리`} /> · 공정위 {brands[0].year}년 공시 · 남는 비율 15%로 계산
+          </p>
+          <div className="next-actions">
+            <Link className="primary-btn" href={BONJEON_BUDGET_PATH}>
+              예산 맞춰 본전 계산하기 →
+            </Link>
+            <Link className="soft-btn" href={BONJEON_QUESTIONS_PATH}>
+              본사 상담 질문지 복사하러 가기 →
+            </Link>
+          </div>
+        </section>
+      ) : null}
       <section className="home-review-card" aria-labelledby="home-records-title">
         <h2 id="home-records-title">이번 주 기계 속 실제 기록</h2>
         <p>
@@ -124,7 +143,7 @@ export function HomeReviewSections({
                           <span key={item.id}>
                             {index ? ", " : ""}
                             {item.name} {item.answers}
-                            <GenrankOut href={item.genrankUrl} label={`${item.name} GenRank.com 페이지`} />
+                            <GenrankOut short href={item.genrankUrl} label={`${item.name} GenRank.com 페이지`} />
                           </span>
                         ))
                       : "이번 그래프에 단짝 기록이 없습니다"}
@@ -151,7 +170,12 @@ export function HomeReviewSections({
             })}
           </ul>
         ) : (
-          <p>이 카테고리는 이번 주 측정 기록이 비어 있습니다. 다른 카테고리를 골라 주세요.</p>
+          <div className="empty-note">
+            <p>이 카테고리는 이번 주 측정 기록이 비어 있습니다. 카페 기계에서는 바로 볼 수 있습니다.</p>
+            <Link className="soft-btn" href={machinePath("places-cafes")}>
+              카페 기계로 돌아가기
+            </Link>
+          </div>
         )}
       </section>
 
@@ -174,11 +198,20 @@ export function HomeReviewSections({
             <p>공정위 공시와 GenRank.com 순위로 계산했습니다. 마진 15% 기준이며 실제 품질·판매 순위가 아닙니다. 출처: GenRank.com</p>
             <div className="home-review-actions">
               <CopyQuestionsButton questions={questions} />
-              <Link href="/bonjeon">창업 본전 자세히 비교하기 →</Link>
+              <Link href="/bonjeon">두 브랜드 본전·폐점 자세히 비교하기 →</Link>
             </div>
           </>
         ) : (
-          <p>창업 본전 비교에 필요한 공정위 기록을 아직 맞추지 못했습니다.</p>
+          <div className="empty-note">
+            <p>
+              {hasFtcCategory
+                ? "이번 주 순위와 공정위 공시를 아직 맞추지 못했습니다. 창업 본전 부스에서 다시 확인해 주세요."
+                : `${categoryName}에는 공정위 가맹 공시와 맞춰 볼 브랜드가 없습니다. 본전 비교는 카페·외식·식당에서 됩니다.`}
+            </p>
+            <Link className="soft-btn" href="/bonjeon">
+              창업 본전에서 카페 브랜드 비교하기 →
+            </Link>
+          </div>
         )}
       </section>
     </div>

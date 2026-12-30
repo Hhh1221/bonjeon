@@ -31,7 +31,7 @@ import {
 import { isMuted, playChute, playClose, playCoin, playHit, playSlip, playTap, playToggleClick, playWin, setMotor, setMuted, silenceHits, unlockAudio } from "@/lib/sounds";
 import { useModalPresence } from "@/components/modalPresence";
 import { readVillageLog, saveVillageLog, VILLAGE_LOG_EVENT, type VillageLogItem } from "@/lib/villageLog";
-import { brandPath, GENRANK_LINK, machinePath, naverSearchUrl } from "@/lib/urls";
+import { bonjeonPath, brandPath, GENRANK_LINK, machinePath, naverSearchUrl } from "@/lib/urls";
 
 const SOUND_KEY = "ai-claw.muted";
 const CHUTE_AIM = (CHUTE_X + CHUTE_RIGHT) / 2;
@@ -944,7 +944,7 @@ export function ClawMachine({
                   : doll.aiTotal == null
                     ? ` · ${t("mentionNone")}`
                     : ` · ${t("mentionCount", { hit: doll.aiMentioned.length, total: doll.aiTotal })}`}
-                <GenrankOut href={doll.genrankUrl} label={t("ariaMention", { name: doll.name })} />
+                <GenrankOut short href={doll.genrankUrl} label={t("ariaMention", { name: doll.name })} />
               </li>
             ))}
           </ul>
@@ -988,7 +988,7 @@ export function ClawMachine({
                     <a href={prizeCard.genrankUrl} {...GENRANK_LINK}>
                       {t("rank", { rank: prizeCard.rank })}
                     </a>
-                    <GenrankOut href={prizeCard.genrankUrl} label={`${prizeCard.name} ${t("rank", { rank: prizeCard.rank })}`} /> · {formatEditionDot(weekStart)}
+                    <GenrankOut short href={prizeCard.genrankUrl} label={`${prizeCard.name} ${t("rank", { rank: prizeCard.rank })}`} /> · {formatEditionDot(weekStart)}
                   </p>
                   <div className="ai-row">
                     <p className="stat">
@@ -997,7 +997,7 @@ export function ClawMachine({
                         : prizeCard.aiTotal == null
                           ? t("aiFail")
                           : t("aiMention", { total: prizeCard.aiTotal, hit: prizeCard.aiMentioned.length })}
-                      {prizeCard.aiTotal != null ? <GenrankOut href={prizeCard.genrankUrl} label={t("ariaMention", { name: prizeCard.name })} /> : null}
+                      {prizeCard.aiTotal != null ? <GenrankOut short href={prizeCard.genrankUrl} label={t("ariaMention", { name: prizeCard.name })} /> : null}
                     </p>
                     {prizeCard.aiTotal ? (
                       <span className="ai-dots" title={prizeCard.aiMentioned.join(" · ") || t("aiNone")}>
@@ -1024,7 +1024,7 @@ export function ClawMachine({
                       {prizeCard.partners.length ? (
                         prizeCard.partners.map((item) => (
                           <a className="chip" key={item.id} href={item.genrankUrl} {...GENRANK_LINK} aria-label={t("ariaPage", { name: item.name })}>
-                            {item.name} {item.answers} ↗
+                            {item.name} {item.answers} · GenRank ↗
                           </a>
                         ))
                       ) : (
@@ -1045,21 +1045,23 @@ export function ClawMachine({
                     ) : null}
                   </div>
                   <p className="saved-note">{t("savedDex")}</p>
-                  <button
-                    className="primary-btn"
-                    type="button"
-                    onClick={() => {
-                      setCaught(null);
-                      setCopied(false);
-                    }}
-                  >
-                    {t("playAgain")}
-                  </button>
-                  {bonjeonIdSet.has(prizeCard.id) ? (
-                    <p className="prize-bonjeon">
-                      <Link href="/bonjeon">{t("bonjeonLink")}</Link>
-                    </p>
-                  ) : null}
+                  <div className="next-actions">
+                    {bonjeonIdSet.has(prizeCard.id) ? (
+                      <Link className="primary-btn" href={bonjeonPath(prizeCard.id)}>
+                        {t("bonjeonLink")}
+                      </Link>
+                    ) : null}
+                    <button
+                      className={bonjeonIdSet.has(prizeCard.id) ? "soft-btn" : "primary-btn"}
+                      type="button"
+                      onClick={() => {
+                        setCaught(null);
+                        setCopied(false);
+                      }}
+                    >
+                      {t("playAgain")}
+                    </button>
+                  </div>
                   <div className="text-links">
                     <button type="button" onClick={() => copyBoast(prizeCard)}>
                       {copied ? t("copied") : t("copyBoast")}
@@ -1130,6 +1132,14 @@ export function ClawMachine({
                   </div>
                 </div>
                 <div className="catalog-chips">
+                  {catalog.some((item) => item.group === catalogGroup) ? null : (
+                    <div className="empty-note" role="status">
+                      <p>{t(catalog.length ? "catalogGroupEmpty" : "catalogEmpty")}</p>
+                      <button className="soft-btn" type="button" onClick={closeModals}>
+                        {t("switchBack")}
+                      </button>
+                    </div>
+                  )}
                   {catalog
                     .filter((item) => item.group === catalogGroup)
                     .map((item) => (

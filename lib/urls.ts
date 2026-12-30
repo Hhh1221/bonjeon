@@ -47,6 +47,14 @@ export function categoryPath(key: string): string {
   return `/category/${encodeURIComponent(key)}`;
 }
 
+/** 창업 본전 부스. 브랜드를 넘기면 그 브랜드를 왼쪽에 놓고 연다. */
+export function bonjeonPath(brandId?: string): string {
+  return brandId ? `/bonjeon?brand=${encodeURIComponent(brandId)}` : "/bonjeon";
+}
+
+export const BONJEON_BUDGET_PATH = "/bonjeon#bonjeon-budget";
+export const BONJEON_QUESTIONS_PATH = "/bonjeon#bonjeon-questions";
+
 export function questionPath(slug: string): string {
   return `/q/${encodeURIComponent(slug)}`;
 }

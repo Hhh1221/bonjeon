@@ -34,7 +34,12 @@ export default async function BrandPage({ params, searchParams }: Props) {
       <main className="plain-page">
         <h1>브랜드 기록</h1>
         <p>{overview.message}</p>
-        <RetryButton />
+        <div className="next-actions">
+          <Link className="primary-btn" href="/">
+            순위뽑기로 돌아가기
+          </Link>
+          <RetryButton />
+        </div>
       </main>
     );
   }
@@ -61,7 +66,7 @@ export default async function BrandPage({ params, searchParams }: Props) {
           <li key={item.key}>
             {item.name_ko || item.name_en}
             <GenrankOut href={genrankCategoryUrl(item.key)} label={`${item.name_ko || item.name_en} GenRank.com 카테고리`} /> · {item.rank}위
-            <GenrankOut href={genrankBrandUrl(entity.slug || entity.id)} label={`${entity.name} ${item.rank}위`} />
+            <GenrankOut short href={genrankBrandUrl(entity.slug || entity.id)} label={`${entity.name} ${item.rank}위`} />
             {week ? ` · ${formatEditionKo(week)}` : ""}
           </li>
         ))}
@@ -73,7 +78,7 @@ export default async function BrandPage({ params, searchParams }: Props) {
               <span key={item.id}>
                 {index ? ", " : ""}
                 {item.name} {item.answers}
-                <GenrankOut href={item.genrankUrl} label={`${item.name} GenRank.com 페이지`} />
+                <GenrankOut short href={item.genrankUrl} label={`${item.name} GenRank.com 페이지`} />
               </span>
             ))
           : "기록 없음"}
@@ -87,7 +92,7 @@ export default async function BrandPage({ params, searchParams }: Props) {
               <>
                 {" · "}
                 {item.mean_rank}위
-                <GenrankOut href={genrankQuestionUrl(item.slug)} label={`${item.text} 순위`} />
+                <GenrankOut short href={genrankQuestionUrl(item.slug)} label={`${item.text} 순위`} />
               </>
             ) : null}
           </li>
