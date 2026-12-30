@@ -9,9 +9,9 @@
 
 크림 `#F7F2E7`, 코랄 `#B84A39`, 딥그린 `#1F4D3E`를 씁니다. 제목은 `Gmarket Sans`, 본문은 `SUITE`입니다. 그라데이션과 이모지는 쓰지 않습니다. 모바일 `390px`에서도 헤더의 `랭크빌리지`, 기계, 조작 버튼이 한 흐름으로 이어집니다.
 
-| 순위뽑기 390px | 뽑기 결과 390px | 창업 본전 390px | 시연 |
+| 순위뽑기 390px | 순위 대결 390px | 창업 본전 390px | 시연 |
 | --- | --- | --- | --- |
-| ![순위뽑기 메인](docs/mobile-gacha.png) | ![뽑기 결과 카드](docs/mobile-result.png) | ![창업 본전 비교](docs/mobile-bonjeon.png) | ![순위뽑기 시연](docs/demo-claw.gif) |
+| ![순위뽑기 메인](docs/mobile-claw.png) | ![순위 대결 정답 공개](docs/mobile-vs.png) | ![창업 본전 비교](docs/mobile-bonjeon.png) | ![순위뽑기 시연](docs/demo-claw.gif) |
 
 공개 시연 영상: [https://www.youtube.com/watch?v=Ns1jOgXNH0s](https://www.youtube.com/watch?v=Ns1jOgXNH0s)
 

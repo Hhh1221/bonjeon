@@ -1,446 +1,471 @@
+"""랭크빌리지 3부스(순위뽑기 → 순위 대결 → 창업 본전) 자동 시연.
+
+  python demo_macro.py                  배포 사이트로 시연
+  python demo_macro.py --url http://localhost:3000
+  python demo_macro.py --enter          빈 창을 먼저 띄우고, 녹화를 켠 뒤 Enter로 시작
+  python demo_macro.py --screenshots    시연 없이 docs/mobile-*.png 3장만 저장
+"""
+
 import argparse
+import ctypes
 import os
+import re
 import shutil
 import subprocess
 import sys
 import time
-import urllib.request
+from ctypes import wintypes
 from pathlib import Path
 
-from playwright.sync_api import sync_playwright
-
 ROOT = Path(__file__).resolve().parent
-VIDEO_DIR = ROOT / "videos"
-WEBM_PATH = VIDEO_DIR / "rankvillage-demo.webm"
-MP4_PATH = VIDEO_DIR / "rankvillage-demo.mp4"
-LOCAL_URL = "http://localhost:3000"
-DEPLOY_URL = "https://rank-village.vercel.app"
-VIEWPORT = {"width": 390, "height": 844}
-
 _local_browsers = Path(os.environ.get("LOCALAPPDATA", "")) / "ms-playwright"
 if _local_browsers.is_dir():
     os.environ["PLAYWRIGHT_BROWSERS_PATH"] = str(_local_browsers)
 
+from playwright.sync_api import Error as PlaywrightError  # noqa: E402
+from playwright.sync_api import sync_playwright  # noqa: E402
+
+DEPLOY_URL = "https://rank-village.vercel.app"
+DOCS_DIR = ROOT / "docs"
+VIDEO_DIR = ROOT / "videos"
+WIDTH, HEIGHT = 430, 900
+WINDOW_LEFT, WINDOW_TOP = 60, 20
+WAIT_MS = 6000
+CLAW_TRIES = 3
+
+# 화면에 보이는 포인터. 마우스가 처음 움직일 때 나타나고, 누르면 물결이 퍼진다.
 CURSOR_JS = """
 (() => {
-  if (window.__demoCursorReady) {
-    const existing = document.getElementById('demo-cursor');
-    if (existing) return;
-  }
-  window.__demoCursorReady = true;
-  const style = document.createElement('style');
-  style.textContent = `
-    #demo-cursor {
-      position: fixed;
-      left: 40px;
-      top: 120px;
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      border: 2px solid rgba(31, 77, 62, 0.85);
-      background: rgba(31, 77, 62, 0.32);
-      box-shadow: 0 0 0 4px rgba(31, 77, 62, 0.12);
-      pointer-events: none;
-      z-index: 999999;
-      transform: translate(-50%, -50%);
-      transition: left 0.18s ease, top 0.18s ease, transform 0.12s ease, background 0.12s ease;
-    }
-    #demo-cursor.is-down {
-      transform: translate(-50%, -50%) scale(0.78);
-      background: rgba(31, 77, 62, 0.55);
-    }
-  `;
-  document.head.appendChild(style);
-  const cursor = document.createElement('div');
-  cursor.id = 'demo-cursor';
-  document.body.appendChild(cursor);
-  const place = (event) => {
-    cursor.style.left = event.clientX + 'px';
-    cursor.style.top = event.clientY + 'px';
+  if (window.top !== window || window.__demoCursor) return;
+  window.__demoCursor = true;
+  const setup = () => {
+    const style = document.createElement('style');
+    style.textContent = `
+      #demo-cursor, .demo-ripple { position: fixed; border-radius: 50%; pointer-events: none; z-index: 2147483647; }
+      #demo-cursor {
+        width: 22px; height: 22px; margin: -11px 0 0 -11px; opacity: 0;
+        background: rgba(184, 74, 57, .55); border: 2px solid #fff;
+        box-shadow: 0 1px 6px rgba(0, 0, 0, .35);
+        transition: opacity .2s ease, scale .12s ease;
+      }
+      #demo-cursor.is-down { scale: .72; }
+      .demo-ripple {
+        width: 24px; height: 24px; margin: -12px 0 0 -12px;
+        border: 3px solid rgba(184, 74, 57, .85);
+        animation: demo-ripple .6s ease-out forwards;
+      }
+      @keyframes demo-ripple { to { transform: scale(3); opacity: 0; } }`;
+    const cursor = document.createElement('div');
+    cursor.id = 'demo-cursor';
+    document.documentElement.append(style, cursor);
+    const place = (el, e) => { el.style.left = e.clientX + 'px'; el.style.top = e.clientY + 'px'; };
+    addEventListener('pointermove', (e) => { place(cursor, e); cursor.style.opacity = 1; }, true);
+    addEventListener('pointerdown', (e) => {
+      place(cursor, e);
+      cursor.classList.add('is-down');
+      const ripple = document.createElement('div');
+      ripple.className = 'demo-ripple';
+      place(ripple, e);
+      document.documentElement.append(ripple);
+      setTimeout(() => ripple.remove(), 650);
+    }, true);
+    addEventListener('pointerup', () => cursor.classList.remove('is-down'), true);
   };
-  window.addEventListener('pointermove', place, true);
-  window.addEventListener('pointerdown', (event) => {
-    place(event);
-    cursor.classList.add('is-down');
-  }, true);
-  window.addEventListener('pointerup', () => cursor.classList.remove('is-down'), true);
+  if (document.readyState === 'complete') setup();
+  else addEventListener('load', setup, { once: true });
 })();
 """
 
-
-def default_base_url():
-    try:
-        with urllib.request.urlopen(LOCAL_URL, timeout=3) as response:
-            if response.status == 200:
-                return LOCAL_URL
-    except Exception:
-        pass
-    return DEPLOY_URL
-
-
-def log_step(start_ts, label):
-    print(f"[{time.time() - start_ts:5.1f}s] {label}", flush=True)
-
-
-def hold_until(start_ts, mark):
-    remain = mark - (time.time() - start_ts)
-    if remain > 0:
-        time.sleep(remain)
-
-
-def hide_dev_badge(page):
-    try:
-        page.add_style_tag(
-            content="nextjs-portal,[data-next-badge-root],#__next-build-watcher{display:none!important;}"
-        )
-    except Exception:
-        pass
+# 요소를 감싼 스크롤 영역(결과 카드 안쪽 또는 페이지)을 부드럽게 옮긴다.
+SCROLL_JS = """
+(el, { at, ms }) => new Promise((done) => {
+  let box = el.parentElement;
+  while (box && !(box.scrollHeight > box.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
+  if (!box || box === document.body) box = document.scrollingElement;
+  const page = box === document.scrollingElement;
+  const top = page ? 0 : box.getBoundingClientRect().top;
+  const height = page ? innerHeight : box.clientHeight;
+  const rect = el.getBoundingClientRect();
+  const from = box.scrollTop;
+  const goal = from + rect.top - top - Math.max(page ? 90 : 8, height * at - rect.height / 2);
+  const to = Math.max(0, Math.min(box.scrollHeight - height, goal));
+  if (Math.abs(to - from) < 6) return done();
+  const start = performance.now();
+  const step = (now) => {
+    const p = Math.min(1, (now - start) / ms);
+    box.scrollTo({ top: from + (to - from) * (p < .5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2), behavior: 'instant' });
+    p < 1 ? requestAnimationFrame(step) : done();
+  };
+  requestAnimationFrame(step);
+})
+"""
 
 
-def show_cursor(page):
-    try:
-        page.evaluate(CURSOR_JS)
-    except Exception:
-        pass
+class Demo:
+    def __init__(self, page, base_url):
+        self.page = page
+        self.base = base_url
+        self.x, self.y = WIDTH / 2, HEIGHT * 0.6
+        self.t0 = time.time()
 
+    # ---- 기본 동작 -------------------------------------------------------
+    def log(self, text):
+        print(f"[{time.time() - self.t0:5.1f}s] {text}", flush=True)
 
-def move_cursor(page, x, y):
-    page.mouse.move(x, y, steps=22)
-    time.sleep(0.2)
+    def hold(self, seconds):
+        self.page.wait_for_timeout(int(seconds * 1000))
 
-
-def point_at(page, locator):
-    locator.scroll_into_view_if_needed(timeout=5000)
-    time.sleep(0.25)
-    box = locator.bounding_box(timeout=5000)
-    if not box:
-        return None
-    x = box["x"] + box["width"] / 2
-    y = box["y"] + box["height"] / 2
-    move_cursor(page, x, y)
-    time.sleep(0.28)
-    return x, y
-
-
-def smooth_click(page, locator, pause=0.7):
-    point = point_at(page, locator)
-    if not point:
-        locator.click(timeout=5000)
-    else:
-        page.mouse.down()
-        time.sleep(0.08)
-        page.mouse.up()
-    time.sleep(pause)
-
-
-def smooth_scroll(page, selector, block="center"):
-    page.evaluate(
-        """({ selector, block }) => {
-          const el = document.querySelector(selector);
-          if (el) el.scrollIntoView({ behavior: 'smooth', block });
-        }""",
-        {"selector": selector, "block": block},
-    )
-    time.sleep(1.05)
-
-
-def hold_arrow(page, index, seconds):
-    button = page.locator(".controls button.ctrl-move").nth(index)
-    point = point_at(page, button)
-    if not point:
-        return
-    page.mouse.down()
-    time.sleep(seconds)
-    page.mouse.up()
-    time.sleep(0.35)
-
-
-def wait_drop_settled(page, timeout=12):
-    deadline = time.time() + timeout
-    while time.time() < deadline:
-        if page.locator(".prize-card").count():
-            return "caught"
-        time.sleep(0.25)
-    return "settled"
-
-
-def draw_until_prize(page, start_ts, deadline):
-    attempt = 0
-    while time.time() < deadline and attempt < 6:
-        if page.locator(".prize-card").count():
-            return True
-        attempt += 1
-        log_step(start_ts, f"집게 내리기 {attempt}회")
-        hold_arrow(page, 1 if attempt % 2 else 0, 0.45)
-        smooth_click(page, page.locator(".ctrl.drop"), pause=0.3)
-        if wait_drop_settled(page, timeout=11) == "caught":
-            return True
-        time.sleep(0.5)
-    return page.locator(".prize-card").count() > 0
-
-
-def wait_prize_details(page):
-    try:
-        page.wait_for_function(
-            """() => {
-              const card = document.querySelector('.prize-card');
-              if (!card) return false;
-              const text = card.innerText || '';
-              return text.includes('출처: GenRank.com')
-                && text.includes('↗')
-                && !text.includes('불러오는 중');
-            }""",
-            timeout=20000,
-        )
-    except Exception:
-        pass
-
-
-def scroll_prize(page, top):
-    page.evaluate(
-        """(top) => {
-          const card = document.querySelector('.prize-card');
-          if (card) card.scrollTo({ top, behavior: 'smooth' });
-        }""",
-        top,
-    )
-    time.sleep(1.1)
-
-
-def choose_brand(page, index, name):
-    select = page.locator(".bonjeon-picks select").nth(index)
-    point_at(page, select)
-    try:
-        select.select_option(label=name)
-    except Exception:
-        pass
-    time.sleep(0.45)
-
-
-def find_ffmpeg():
-    found = shutil.which("ffmpeg")
-    if found:
-        return found
-    extras = [
-        Path(os.environ.get("LOCALAPPDATA", "")) / "Microsoft" / "WinGet" / "Links" / "ffmpeg.exe",
-        Path("C:/ffmpeg/bin/ffmpeg.exe"),
-        Path("C:/Program Files/ffmpeg/bin/ffmpeg.exe"),
-    ]
-    for path in extras:
-        if path.is_file():
-            return str(path)
-    return None
-
-
-def convert_mp4(ffmpeg):
-    if not ffmpeg or not WEBM_PATH.is_file():
-        print("ffmpeg가 없어 mp4 변환은 건너뜁니다.", flush=True)
-        return
-    cmd = [
-        ffmpeg,
-        "-y",
-        "-i",
-        str(WEBM_PATH),
-        "-c:v",
-        "libx264",
-        "-pix_fmt",
-        "yuv420p",
-        "-movflags",
-        "+faststart",
-        str(MP4_PATH),
-    ]
-    subprocess.run(cmd, check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    if MP4_PATH.is_file():
-        print(f"영상 저장: {MP4_PATH}", flush=True)
-
-
-def run_demo(base_url, wait_enter=False, countdown_sec=0):
-    base_url = base_url.rstrip("/")
-    VIDEO_DIR.mkdir(parents=True, exist_ok=True)
-
-    with sync_playwright() as p:
-        browser = p.chromium.launch(
-            headless=False,
-            args=["--disable-infobars", "--window-size=430,920", "--window-position=48,32"],
-        )
-        context = browser.new_context(
-            viewport=VIEWPORT,
-            device_scale_factor=1,
-            record_video_dir=str(VIDEO_DIR),
-            record_video_size=VIEWPORT,
-            locale="ko-KR",
-        )
-        context.add_init_script(
-            """
-            localStorage.setItem('bonjeon-locale', 'ko');
-            localStorage.setItem('ai-claw.muted', '0');
-            """
-        )
-        page = context.new_page()
-        video = page.video
-
+    def seen(self, target, timeout=WAIT_MS):
+        """보이면 True. 늦거나 없으면 False만 돌려주고 시연은 계속한다."""
         try:
-            print(f"브라우저 창을 띄웁니다: {base_url}/", flush=True)
-            page.goto(f"{base_url}/", wait_until="domcontentloaded", timeout=45000)
-            page.wait_for_selector("canvas", timeout=30000)
-            hide_dev_badge(page)
-            show_cursor(page)
-            page.bring_to_front()
-            page.wait_for_timeout(800)
+            target.first.wait_for(state="visible", timeout=timeout)
+            return True
+        except PlaywrightError:
+            if self.page.is_closed():
+                raise
+            return False
 
-            if wait_enter:
-                input("브라우저 창이 떠 있습니다. OBS 녹화를 켠 뒤 [Enter]를 눌러 시연을 시작하세요...")
-            elif countdown_sec:
-                print(f"브라우저 창이 떠 있습니다. OBS 녹화를 켜 주세요. {countdown_sec}초 뒤 시연을 시작합니다.", flush=True)
-                for sec in range(countdown_sec, 0, -1):
-                    print(f"녹화 준비... {sec}초 후 시연을 시작합니다.", flush=True)
-                    time.sleep(1)
-            else:
-                print("브라우저 창이 떠 있습니다. 시연을 시작합니다.", flush=True)
+    def glide(self, x, y, seconds=0.38):
+        """일정한 시간 동안 천천히 출발해 천천히 멈춘다."""
+        x0, y0, start = self.x, self.y, time.time()
+        while True:
+            p = min(1.0, (time.time() - start) / seconds)
+            e = p * p * (3 - 2 * p)
+            self.page.mouse.move(x0 + (x - x0) * e, y0 + (y - y0) * e)
+            if p >= 1:
+                break
+            self.page.wait_for_timeout(12)
+        self.x, self.y = x, y
 
-            t0 = time.time()
+    def scroll_to(self, target, at=0.5, ms=650):
+        try:
+            target.first.evaluate(SCROLL_JS, {"at": at, "ms": ms}, timeout=WAIT_MS)
+        except PlaywrightError:
+            if self.page.is_closed():
+                raise
 
-            log_step(t0, "1. 순위뽑기 진입 · 기기와 출처 정지")
-            page.evaluate("window.scrollTo({ top: 0, behavior: 'smooth' })")
-            move_cursor(page, 196, 250)
-            hold_until(t0, 6.0)
+    def point(self, target, timeout=WAIT_MS):
+        if not self.seen(target, timeout):
+            return False
+        box = target.first.bounding_box()
+        view = self.page.evaluate("innerHeight")
+        if box and (box["y"] < 84 or box["y"] + box["height"] > view - 24):
+            self.scroll_to(target)
+            box = target.first.bounding_box()
+        if not box:
+            return False
+        self.glide(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+        self.hold(0.12)
+        return True
 
-            log_step(t0, "2. 방향키 이동 · 집게 내리기 · 미끄러짐 대기")
-            hold_arrow(page, 1, 1.35)
-            hold_arrow(page, 0, 0.55)
-            smooth_click(page, page.locator(".ctrl.drop"), pause=0.2)
-            outcome = wait_drop_settled(page, timeout=12)
-            time.sleep(1.6)
-            if outcome != "caught" and time.time() - t0 < 14.5:
-                smooth_click(page, page.locator(".ctrl.drop"), pause=0.2)
-                wait_drop_settled(page, timeout=8)
-                time.sleep(0.8)
-            if page.locator(".prize-card").count():
-                time.sleep(1.2)
-                close_btn = page.locator(".prize-card .modal-x").first
-                if close_btn.count():
-                    smooth_click(page, close_btn, pause=0.4)
-            hold_until(t0, 20.0)
+    def press(self, seconds=0.09):
+        self.page.mouse.down()
+        self.hold(seconds)
+        self.page.mouse.up()
 
-            log_step(t0, "3. 카테고리 변경 · 기계 톡 치기 · 캡슐 뽑기")
-            before = page.locator(".cat-display span").inner_text()
-            smooth_click(page, page.locator(".mini-key", has_text="랜덤"), pause=0.4)
+    def click(self, target, label, timeout=WAIT_MS, after=0.3):
+        if not self.point(target, timeout):
+            self.log(f"건너뜀: {label}")
+            return False
+        self.press()
+        self.hold(after)
+        return True
+
+    def button(self, name):
+        return self.page.get_by_role("button", name=name)
+
+    def go_booth(self, name, path, ready):
+        """메뉴를 열어 부스로 옮긴다. 열리지 않으면 주소로 바로 간다."""
+        self.click(self.button(re.compile("^메뉴$")), "메뉴", after=0.45)
+        self.click(self.page.get_by_role("navigation").get_by_role("link", name=name), f"{name} 메뉴", after=0.2)
+        self.ensure_booth(path, ready)
+
+    def ensure_booth(self, path, ready):
+        if not self.seen(ready, 8000):
+            self.log(f"{path} 주소로 바로 이동")
+            self.page.goto(self.base + path, wait_until="domcontentloaded", timeout=30000)
+            self.seen(ready, 8000)
+
+    # ---- 시연 순서 -------------------------------------------------------
+    def intro(self):
+        self.page.goto(f"{self.base}/", wait_until="domcontentloaded", timeout=45000)
+        self.t0 = time.time()
+        self.log("인트로")
+        overlay = self.page.locator(".intro-overlay")
+        if self.seen(self.page.locator(".intro-overlay.is-on, .intro-overlay.is-leaving"), 3500):
             try:
-                page.wait_for_function(
-                    """(prev) => {
-                      const label = document.querySelector('.cat-display span');
-                      return Boolean(document.querySelector('canvas')) && label && label.textContent !== prev;
-                    }""",
-                    arg=before,
-                    timeout=20000,
-                )
-            except Exception:
-                page.wait_for_selector("canvas", timeout=15000)
-            hide_dev_badge(page)
-            show_cursor(page)
-            time.sleep(1.2)
-            smooth_click(page, page.locator(".ctrl.nudge"), pause=1.1)
-            caught = draw_until_prize(page, t0, min(time.time() + 12, t0 + 34))
-            if not caught:
-                raise RuntimeError("결과 카드가 열리지 않았습니다.")
-            hold_until(t0, 30.0)
+                overlay.wait_for(state="detached", timeout=5000)
+            except PlaywrightError:
+                self.click(self.button("건너뛰기"), "건너뛰기", timeout=500)
+        else:
+            self.log("인트로가 재생되지 않아 메인화면으로 진행")
+        self.seen(self.button("집게 내리기"), 8000)
+        self.hold(0.5)
 
-            log_step(t0, "4. 결과 카드 · AI 보기 · 출처")
-            wait_prize_details(page)
-            scroll_prize(page, 0)
-            time.sleep(1.0)
-            summary = page.locator(".prize-card .ai-names summary").first
-            if summary.count():
-                smooth_click(page, summary, pause=1.2)
-            scroll_prize(page, 180)
-            time.sleep(1.1)
-            scroll_prize(page, 420)
-            time.sleep(1.2)
-            page.evaluate(
-                """() => {
-                  const card = document.querySelector('.prize-card');
-                  const source = card && [...card.querySelectorAll('p')].find((el) => (el.textContent || '').includes('출처: GenRank.com'));
-                  if (source) source.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                }"""
-            )
-            time.sleep(2.2)
-            hold_until(t0, 44.0)
+    def claw(self):
+        self.log("순위뽑기 · 카테고리 메뉴")
+        # 첫 클릭이 기계 안쪽이라 이때 효과음이 켜진다.
+        if self.click(self.button(re.compile("카페 및 베이커리")), "카테고리 메뉴", after=1.0):
+            menu = self.page.get_by_role("article").filter(has_text="전체 카테고리")
+            if not self.click(menu.get_by_role("button", name="닫기"), "카테고리 닫기", timeout=1500):
+                self.page.keyboard.press("Escape")
 
-            log_step(t0, "5. 내 도감 확인")
-            close_btn = page.locator(".prize-card .modal-x").first
-            if close_btn.count():
-                smooth_click(page, close_btn, pause=0.45)
-            smooth_click(page, page.locator(".ctrl-sub", has_text="내 도감"), pause=0.4)
-            page.wait_for_selector(".guide-card", timeout=8000)
-            time.sleep(2.4)
-            dex_close = page.locator(".guide-card .modal-x").first
-            if dex_close.count():
-                smooth_click(page, dex_close, pause=0.4)
-            hold_until(t0, 50.0)
+        card = self.page.get_by_role("dialog").filter(has_text="내 기록에 자동 저장됨")
+        caught = False
+        for number, (arrow, seconds) in enumerate([("집게 오른쪽", 0.3), ("집게 왼쪽", 0.45), ("집게 왼쪽", 0.3)][:CLAW_TRIES], 1):
+            self.log(f"집게 내리기 {number}회")
+            if self.point(self.button(arrow)):
+                self.press(seconds)
+                self.hold(0.15)
+            self.click(self.button("집게 내리기"), "집게 내리기", after=0.1)
+            caught = self.seen(card, 5200)
+            if caught:
+                break
+        if not caught:
+            self.log("이번에는 놓쳐서 다음 부스로 진행")
+            return
 
-            log_step(t0, "6. 창업 본전 · 폐점과 양도양수 · 관심과 유지력")
-            page.evaluate("window.scrollTo({ top: 0, behavior: 'smooth' })")
-            time.sleep(0.5)
-            smooth_click(page, page.locator('.booth-switch a[href="/bonjeon"]'), pause=0.3)
-            page.wait_for_selector(".bonjeon-alert", timeout=30000)
-            hide_dev_badge(page)
-            show_cursor(page)
-            choose_brand(page, 0, "컴포즈커피")
-            choose_brand(page, 1, "메가커피")
-            smooth_scroll(page, ".bonjeon-alert", "start")
-            time.sleep(2.4)
-            smooth_scroll(page, ".bonjeon-compare", "start")
-            time.sleep(2.0)
-            arrows = page.locator(".bonjeon-compare .gr-out")
-            if arrows.count():
-                point_at(page, arrows.first)
-                time.sleep(1.1)
-            hold_until(t0, 66.0)
+        self.log("결과 카드")
+        self.hold(0.4)
+        link = card.get_by_role("link", name="창업 본전에서 대조하기")
+        source = card.get_by_text("AI가 참고한 출처", exact=True)
+        focus = link if link.count() else source
+        if self.seen(focus, 5000):
+            self.scroll_to(focus, at=0.7)
+            self.point(focus, 1000)
+        self.hold(2.5)
+        if not self.click(card.get_by_role("button", name="닫기"), "결과 닫기"):
+            self.page.keyboard.press("Escape")
 
-            log_step(t0, "7. 마진 버튼 · 본전 개월 · 인용 출처")
-            smooth_scroll(page, ".bonjeon-controls", "center")
-            for label in ("10%", "15%", "20%"):
-                smooth_click(page, page.locator(".margin-btn", has_text=label).first, pause=1.15)
-            time.sleep(0.5)
-            smooth_scroll(page, ".bonjeon-sources", "start")
-            time.sleep(1.8)
-            hold_until(t0, 76.0)
+    def versus(self):
+        self.log("순위 대결")
+        choices = self.button(re.compile("이 (브랜드|출처) 고르기"))
+        self.go_booth("순위 대결", "/vs", choices)
+        for number in range(1, 4):
+            if not self.seen(self.page.get_by_text(f"{number}/3", exact=True), 8000) or not self.seen(choices, 3000):
+                self.log(f"{number}번째 문제가 열리지 않아 다음 부스로 진행")
+                return
+            is_source = self.button("이 출처 고르기").count() > 0
+            self.log(f"{number}번째 문제 · {'가장 많이 참고된 출처' if is_source else '순위 대결'}")
+            self.hold(1.2 if is_source else 0.6)
+            self.click(choices.nth((number - 1) % 2), "보기", after=0.3)
 
-            log_step(t0, "8. 안내 · 문의 · 마무리 정지")
-            page.evaluate("window.scrollTo({ top: 0, behavior: 'smooth' })")
-            time.sleep(0.7)
-            smooth_click(page, page.locator(".guide-btn"), pause=0.4)
-            page.wait_for_selector(".guide-modal", timeout=8000)
-            time.sleep(2.2)
-            hold_until(t0, 80.0)
-            elapsed = time.time() - t0
-            if elapsed < 76:
-                time.sleep(76 - elapsed)
-            log_step(t0, f"시연 완료 ({time.time() - t0:.1f}s)")
+            result = self.page.get_by_text(re.compile("^(정답|오답|기록 확인) · "))
+            self.seen(result, 3000)
+            if number == 3:
+                summary = self.page.get_by_role("heading", name="3문제 결과")
+                if self.seen(summary, 3000):
+                    self.scroll_to(summary, at=0.35)
+                self.hold(2.5)
+                return
+            cited = self.page.get_by_text(re.compile("^AI가 참고한 출처"))
+            if not is_source and cited.count():
+                self.scroll_to(cited.last, at=0.75, ms=500)
+            self.hold(2.5 if is_source else 2.0)
+            self.click(self.button("다음 대결"), "다음 대결", after=0.2)
+
+    def bonjeon(self):
+        self.log("창업 본전")
+        lead = self.page.get_by_text(re.compile("폐점·양도양수를 바로 비교합니다"))
+        shortcut = self.page.get_by_role("link", name="창업 본전으로 이동")
+        if shortcut.count() and self.click(shortcut, "창업 본전으로 이동", after=0.2):
+            self.ensure_booth("/bonjeon", lead)
+        else:
+            self.go_booth("창업 본전", "/bonjeon", lead)
+        self.hold(2.0)
+
+        self.log("예산 슬라이더")
+        slider = self.page.get_by_role("slider")
+        if self.seen(slider):
+            self.scroll_to(slider, at=0.6, ms=900)
+            self.hold(0.2)
+            self.drag_budget(slider.first, 0.14)
+            self.hold(0.6)
+
+        self.log("폐점·명의변경 비율 비교")
+        rate = self.page.get_by_text(re.compile("^폐점·명의변경 비율"))
+        if self.seen(rate):
+            self.scroll_to(rate, at=0.45, ms=900)
+            self.point(rate, 1000)
+            self.hold(2.0)
+
+        self.log("상담 질문 복사")
+        self.click(self.button(re.compile("질문.*복사")), "질문 복사", after=0.7)
+
+        self.log("출처: GenRank.com")
+        # 맨 아래로 내려도 상단 바의 출처가 함께 보인다.
+        source = self.page.get_by_role("link", name="출처: GenRank.com").last
+        if self.seen(source):
+            self.scroll_to(source, at=0.9, ms=800)
+            self.point(source, 1000)
+        self.hold(2.5)
+
+    def drag_budget(self, slider, ratio):
+        box = slider.bounding_box()
+        if not box:
+            return
+        low, high, now = slider.evaluate("(el) => [Number(el.min), Number(el.max), Number(el.value)]")
+        thumb = 18
+
+        def at(part):
+            return box["x"] + thumb / 2 + part * (box["width"] - thumb)
+
+        y = box["y"] + box["height"] / 2
+        self.glide(at((now - low) / (high - low)), y)
+        self.page.mouse.down()
+        self.hold(0.15)
+        self.glide(at(ratio), y, seconds=1.1)
+        self.page.mouse.up()
+        if slider.evaluate("(el) => Number(el.value)") == now:
+            slider.fill(str(int(round((low + ratio * (high - low)) / 1e7) * 1e7)))
+
+    def run(self):
+        for step in (self.intro, self.claw, self.versus, self.bonjeon):
+            try:
+                step()
+            except PlaywrightError as error:
+                if self.page.is_closed():
+                    raise
+                self.log(f"{step.__name__} 단계를 마치지 못해 다음으로 진행: {str(error).splitlines()[0]}")
+        self.log("시연 완료")
+
+
+# ---- 브라우저 ------------------------------------------------------------
+def launch(p, headless):
+    """인트로 영상(H.264)과 효과음이 나오도록 설치된 Chrome, Edge를 먼저 쓴다."""
+    for channel in ("chrome", "msedge", None):
+        try:
+            return p.chromium.launch(channel=channel, headless=headless, args=["--disable-infobars"])
+        except PlaywrightError as error:
+            last = error
+    raise last
+
+
+def work_height():
+    """작업 표시줄을 뺀 화면 높이. 알 수 없으면 넉넉한 값."""
+    try:
+        rect = wintypes.RECT()
+        ctypes.windll.user32.SystemParametersInfoW(48, 0, ctypes.byref(rect), 0)
+        return rect.bottom - rect.top
+    except (AttributeError, OSError):
+        return 1040
+
+
+def open_window(context):
+    """Chrome 일반 창은 430px까지 줄지 않아, 폭이 딱 맞는 팝업 창으로 연다."""
+    opener = context.new_page()
+    with context.expect_page() as opened:
+        opener.evaluate(f"window.open('about:blank', '_blank', 'popup=1,width={WIDTH},height={HEIGHT}')")
+    page = opened.value
+    opener.close()
+    cdp = context.new_cdp_session(page)
+    window = cdp.send("Browser.getWindowForTarget")
+    bounds = window["bounds"]
+    inner_w, inner_h = page.evaluate("[innerWidth, innerHeight]")
+    height = min(bounds["height"] + HEIGHT - inner_h, work_height() - WINDOW_TOP)
+    cdp.send(
+        "Browser.setWindowBounds",
+        {
+            "windowId": window["windowId"],
+            "bounds": {"left": WINDOW_LEFT, "top": WINDOW_TOP, "width": bounds["width"] + WIDTH - inner_w, "height": height},
+        },
+    )
+    page.bring_to_front()
+    return page
+
+
+def save_video(page):
+    """--record: 화면만 저장한다. 소리는 OBS 같은 화면 녹화로 담아야 한다."""
+    raw = Path(page.video.path())
+    webm, mp4 = VIDEO_DIR / "rankvillage-demo.webm", VIDEO_DIR / "rankvillage-demo.mp4"
+    raw.replace(webm)
+    print(f"영상 저장: {webm}", flush=True)
+    ffmpeg = shutil.which("ffmpeg")
+    if ffmpeg:
+        command = [ffmpeg, "-y", "-i", str(webm), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(mp4)]
+        if subprocess.run(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
+            print(f"영상 저장: {mp4}", flush=True)
+
+
+def run_demo(args):
+    with sync_playwright() as p:
+        browser = launch(p, headless=False)
+        options = {"no_viewport": True, "locale": "ko-KR", "reduced_motion": "no-preference"}
+        if args.record:
+            VIDEO_DIR.mkdir(exist_ok=True)
+            options.update(record_video_dir=str(VIDEO_DIR), record_video_size={"width": WIDTH, "height": HEIGHT})
+        # 새 컨텍스트는 시크릿 창과 같아 저장 기록이 없고, 인트로가 매번 재생된다.
+        context = browser.new_context(**options)
+        context.grant_permissions(["clipboard-read", "clipboard-write"], origin=args.url)
+        context.add_init_script(CURSOR_JS)
+        page = open_window(context)
+        try:
+            if args.enter:
+                input("녹화를 켠 뒤 [Enter]를 누르면 시연을 시작합니다...")
+                page.bring_to_front()
+            elif args.countdown:
+                print(f"{args.countdown}초 뒤 시연을 시작합니다.", flush=True)
+                page.wait_for_timeout(args.countdown * 1000)
+            Demo(page, args.url).run()
+            if args.wait_end:
+                input("[Enter]를 누르면 창을 닫습니다...")
+            else:
+                page.wait_for_timeout(3000)
         finally:
             context.close()
+            if args.record:
+                save_video(page)
             browser.close()
 
-        raw_path = Path(video.path()) if video else None
-        if raw_path and raw_path.is_file():
-            if WEBM_PATH.exists() and WEBM_PATH != raw_path:
-                WEBM_PATH.unlink()
-            raw_path.replace(WEBM_PATH)
-            print(f"영상 저장: {WEBM_PATH}", flush=True)
-        else:
-            print("녹화 파일을 찾지 못했습니다.", flush=True)
 
-    convert_mp4(find_ffmpeg())
+def save_screenshots(args):
+    """docs용 390x844 화면 3장. 포인터와 인트로 없이 찍는다."""
+    DOCS_DIR.mkdir(exist_ok=True)
+    with sync_playwright() as p:
+        browser = launch(p, headless=True)
+        context = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
+        context.add_init_script("localStorage.setItem('rankvillage:intro-seen:v1', '1')")
+        page = context.new_page()
+
+        def shot(path, ready, filename, click=False):
+            page.goto(args.url + path, wait_until="load", timeout=45000)
+            try:
+                ready().first.wait_for(state="visible", timeout=8000)
+                page.wait_for_timeout(1500)
+                if click:
+                    ready().first.click(timeout=WAIT_MS)
+                    page.wait_for_timeout(600)
+            except PlaywrightError:
+                print(f"{path} 화면이 준비되지 않아 건너뜁니다.", flush=True)
+                return
+            page.evaluate("document.fonts.ready.then(() => true)")
+            page.screenshot(path=str(DOCS_DIR / filename))
+            print(f"화면 저장: {DOCS_DIR / filename}", flush=True)
+
+        shot("/", lambda: page.get_by_role("button", name="집게 내리기"), "mobile-claw.png")
+        shot("/vs", lambda: page.get_by_role("button", name=re.compile("이 (브랜드|출처) 고르기")), "mobile-vs.png", click=True)
+        shot("/bonjeon", lambda: page.get_by_text(re.compile("폐점·양도양수를 바로 비교합니다")), "mobile-bonjeon.png")
+        browser.close()
+
+
+def main():
+    parser = argparse.ArgumentParser(description="랭크빌리지 3부스 자동 시연")
+    parser.add_argument("--url", default=DEPLOY_URL, help=f"시연할 주소 (기본 {DEPLOY_URL})")
+    parser.add_argument("--enter", action="store_true", help="빈 창을 띄우고 Enter를 누르면 시작")
+    parser.add_argument("--countdown", type=int, default=0, help="창을 띄운 뒤 시작 전 대기 초")
+    parser.add_argument("--wait-end", action="store_true", help="끝난 뒤 3초 대신 Enter를 기다려 닫기")
+    parser.add_argument("--record", action="store_true", help="videos/에 소리 없는 영상 저장")
+    parser.add_argument("--screenshots", action="store_true", help="시연 없이 docs/mobile-*.png 3장 저장")
+    args = parser.parse_args()
+    args.url = args.url.rstrip("/")
+    try:
+        save_screenshots(args) if args.screenshots else run_demo(args)
+    except KeyboardInterrupt:
+        print("\n시연을 중단했습니다.", file=sys.stderr)
+    except PlaywrightError as error:
+        print(f"시연을 마치지 못했습니다: {str(error).splitlines()[0]}", file=sys.stderr)
+        sys.exit(1)
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="랭크빌리지 순위뽑기·창업 본전 풀 데모 녹화")
-    parser.add_argument("--url", default=default_base_url(), help="시연할 사이트 주소 (로컬이 켜져 있으면 localhost:3000)")
-    parser.add_argument("--enter", action="store_true", help="카운트다운 대신 Enter 키로 시작")
-    parser.add_argument("--countdown", type=int, default=0, help="창을 띄운 뒤 시연 시작 전 대기 초 (기본 0초)")
-    args = parser.parse_args()
-    try:
-        run_demo(base_url=args.url, wait_enter=args.enter, countdown_sec=args.countdown)
-    except KeyboardInterrupt:
-        print("\n시연을 중단했습니다.", file=sys.stderr)
-        sys.exit(0)
+    main()
