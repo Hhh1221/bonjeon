@@ -347,10 +347,14 @@ a.chip {
   white-space: nowrap;
 }
 
+/* 부스가 늘어 화면이 낮으면 목록만 스크롤되고 아래 메뉴는 남는다. */
 .village-booths {
   display: grid;
+  flex: 0 1 auto;
   gap: 8px;
+  min-height: 0;
   margin-top: 18px;
+  overflow-y: auto;
 }
 
 .village-booths a {
@@ -2916,5 +2920,343 @@ button:active,
     animation-duration: 0.01ms !important;
     animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* AI 소문방 */
+.rumor-page {
+  display: grid;
+  gap: 12px;
+  color: #1f4d3e;
+}
+
+.rumor-page h1,
+.rumor-page h2,
+.rumor-page h3,
+.rumor-page p {
+  margin: 0;
+}
+
+.rumor-page h1 {
+  font-size: 24px;
+  line-height: 1.35;
+}
+
+.rumor-page h2 {
+  font-size: 20px;
+  line-height: 1.35;
+}
+
+.rumor-page h3 {
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.rumor-page p,
+.rumor-page li {
+  line-height: 1.5;
+}
+
+.rumor-picker,
+.rumor-tabs,
+.rumor-picker label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.rumor-picker {
+  justify-content: space-between;
+}
+
+.rumor-picker label {
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.rumor-picker select {
+  max-width: 190px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #1f4d3e;
+  font-size: 16px;
+}
+
+.rumor-tab {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #1f4d3e;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rumor-tab.on {
+  background: #1f4d3e;
+  color: #ffffff;
+}
+
+.rumor-data {
+  display: grid;
+  gap: 12px;
+  transition: opacity 160ms var(--ease);
+}
+
+.rumor-data.is-pending {
+  opacity: 0.6;
+}
+
+.rumor-section {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  border-radius: 16px;
+  background: #ffffff;
+}
+
+.rumor-section .empty-note p,
+.rumor-section.empty-note p {
+  margin: 0 0 10px;
+}
+
+.rumor-sub {
+  font-size: 14px;
+}
+
+.rumor-meta {
+  color: #6d645c;
+  font-size: 13px;
+}
+
+.rumor-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: 12px;
+}
+
+.rumor-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px;
+  border-radius: 16px;
+  background: #e7f0eb;
+}
+
+.rumor-card.is-shaky {
+  background: #f8e8e4;
+}
+
+.rumor-card.is-shaky h3 {
+  color: #b84a39;
+}
+
+.rumor-card > p {
+  font-size: 14px;
+}
+
+.rumor-card .rumor-meta {
+  margin-top: auto;
+  font-size: 13px;
+}
+
+.rumor-card .soft-btn {
+  padding-inline: 8px;
+  background: #1f4d3e;
+  color: #ffffff;
+  font-size: 14px;
+  text-align: center;
+}
+
+.rumor-name strong {
+  margin-right: 4px;
+  font-family: "Gmarket Sans", var(--font-display);
+  font-size: 22px;
+}
+
+.rumor-card dl {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.rumor-card dl div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.rumor-card dt {
+  font-size: 14px;
+}
+
+.rumor-card dd {
+  margin: 0;
+  font-family: "Gmarket Sans", var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.rumor-page .rumor-fact {
+  font-family: "Gmarket Sans", var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.rumor-bars,
+.rumor-domains {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rumor-bars li {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr) 92px;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.rumor-bars b {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.rumor-bar {
+  height: 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #f4efe4;
+}
+
+.rumor-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #1f4d3e;
+}
+
+.rumor-domains li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.rumor-domains li > :first-child {
+  min-width: 0;
+  color: #1f4d3e;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.rumor-domains li > :last-child {
+  flex: none;
+  color: #6d645c;
+}
+
+.rumor-checks {
+  display: grid;
+  gap: 8px;
+}
+
+.rumor-check {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #f7f2e7;
+  font-size: 15px;
+  line-height: 1.45;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+
+.rumor-check input {
+  position: absolute;
+  opacity: 0;
+}
+
+.rumor-check small {
+  display: block;
+  margin-top: 2px;
+  color: #6d645c;
+  font-size: 13px;
+}
+
+.rumor-switch {
+  flex: none;
+  width: 44px;
+  height: 26px;
+  padding: 3px;
+  border-radius: 999px;
+  background: #b9b09f;
+  transition: background-color 160ms var(--ease);
+}
+
+.rumor-switch::before {
+  content: "";
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 160ms var(--ease);
+}
+
+.rumor-check input:checked + .rumor-switch {
+  background: #1f4d3e;
+}
+
+.rumor-check input:checked + .rumor-switch::before {
+  transform: translateX(18px);
+}
+
+.rumor-check input:focus-visible + .rumor-switch {
+  outline: 3px solid #b84a39;
+  outline-offset: 2px;
+}
+
+.rumor-result {
+  display: grid;
+  gap: 10px;
+}
+
+.rumor-result > p:first-child {
+  font-weight: 700;
+}
+
+.rumor-result ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rumor-data,
+  .rumor-switch,
+  .rumor-switch::before {
+    transition: none;
   }
 }

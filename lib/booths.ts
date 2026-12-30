@@ -1,6 +1,6 @@
 export interface Booth {
-  id: "claw" | "vs" | "bonjeon";
-  href: "/" | "/vs" | "/bonjeon";
+  id: "claw" | "vs" | "bonjeon" | "rumor";
+  href: "/" | "/vs" | "/bonjeon" | "/rumor";
   name: string;
   summary: string;
 }
@@ -24,9 +24,16 @@ export const BOOTHS: Booth[] = [
     name: "창업 본전",
     summary: "문 닫은 가게보다 남에게 넘긴 가게가 몇 배나 많은지 열어보세요.",
   },
+  {
+    id: "rumor",
+    href: "/rumor",
+    name: "AI 소문방",
+    summary: "AI가 뭘 읽고 1위로 뽑았는지, 실제 폐점·본전과 얼마나 다른지 까봅니다.",
+  },
 ];
 
 export function boothForPath(path: string): Booth {
+  if (path.startsWith("/rumor")) return BOOTHS[3];
   if (path.startsWith("/bonjeon")) return BOOTHS[2];
   if (path.startsWith("/vs")) return BOOTHS[1];
   return BOOTHS[0];

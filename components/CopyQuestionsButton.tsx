@@ -16,19 +16,23 @@ function copyWithFallback(text: string) {
   return ok;
 }
 
+/** 복사에 성공하면 true. 클립보드 권한이 없는 브라우저에서도 되도록 두 방법을 차례로 쓴다. */
+export async function copyText(text: string): Promise<boolean> {
+  if (copyWithFallback(text)) return true;
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function CopyQuestionsButton({ questions }: { questions: string[] }) {
   const [copied, setCopied] = useState(false);
 
   function copyQuestions() {
     const text = questions.map((item, index) => `${index + 1}. ${item}`).join("\n");
-    if (copyWithFallback(text)) {
-      setCopied(true);
-      return;
-    }
-    void navigator.clipboard.writeText(text).then(
-      () => setCopied(true),
-      () => setCopied(false),
-    );
+    void copyText(text).then(setCopied);
   }
 
   return (

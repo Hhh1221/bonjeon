@@ -300,12 +300,12 @@ export async function getCategoryHistory(category: string, weeks = 8, top = 20):
   );
 }
 
-export async function getCitations(category: string, week?: string): Promise<LoadResult<CategoryCitationsResponse>> {
-  await getRuns();
+export async function getCitations(category: string, week?: string, urgent = false): Promise<LoadResult<CategoryCitationsResponse>> {
+  await getRuns(urgent);
   return genrankGet<CategoryCitationsResponse>(
     `/categories/${encodeURIComponent(category)}/citations`,
     { week, limit: 20, urls: 3 },
-    { revalidateSeconds: dataTtl() },
+    { revalidateSeconds: dataTtl(), urgent },
   );
 }
 

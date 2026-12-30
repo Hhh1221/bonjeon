@@ -29,6 +29,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     entry("", 1),
     entry("/vs", 0.9),
     entry("/bonjeon", 0.8),
+    entry("/rumor", 0.8),
     ...MACHINE_CATEGORIES.map((item) => entry(machinePath(item.key), 0.8)),
     ...MACHINE_CATEGORIES.map((item) => entry(categoryPath(item.key), 0.6)),
     ...known.questions.map((slug) => entry(questionPath(slug), 0.5)),
