@@ -15,6 +15,7 @@ const STREAK_KEY = "rankvillage:vs-streak";
 const ROUND_SIZE = 3;
 
 interface RoundNote {
+  ask: VsRound["ask"];
   correct: boolean;
   citations: string[];
   brandIds: string[];
@@ -36,6 +37,7 @@ function sharePath(round: VsRound) {
 }
 
 function reasonLine(round: VsRound) {
+  if (round.source) return `${round.source.fact} (${round.source.answer}, 답변 ${round.source.answers}개)`;
   const winner = round.winnerId === round.left.id ? round.left : round.winnerId === round.right.id ? round.right : null;
   if (!winner) return "이번 기록에서는 두 브랜드를 가르기 어렵습니다.";
   if (round.ask === "mentions") return `${winner.name} · ${mentionText(winner)}`;
@@ -102,21 +104,23 @@ export function VsBoard({
     });
   }
 
-  function choose(brand: VsBrandCard) {
+  /** 대결은 브랜드 id, 출처 문제는 도메인을 받는다. */
+  function choose(choice: string) {
     if (picked || loadingRef.current) return;
-    setPicked(brand.id);
-    remember(round.left);
-    remember(round.right);
-    const correct = Boolean(round.winnerId && brand.id === round.winnerId);
+    const shown = round.source ? [round.left] : [round.left, round.right];
+    setPicked(choice);
+    shown.forEach(remember);
+    const correct = Boolean(round.winnerId && choice === round.winnerId);
     const next = correct ? streak + 1 : 0;
     setStreak(next);
     window.sessionStorage.setItem(STREAK_KEY, String(next));
     setNotes((prev) => [
       ...prev,
       {
+        ask: round.ask,
         correct,
-        citations: citedDomains([round.left, round.right]),
-        brandIds: [round.left.id, round.right.id],
+        citations: round.source ? [round.source.answer] : citedDomains(shown),
+        brandIds: shown.map((brand) => brand.id),
       },
     ]);
   }
@@ -126,8 +130,12 @@ export function VsBoard({
     if (loadingRef.current) return;
     loadingRef.current = true;
     setNote("");
+    // 2번째 문제는 출처를 묻는다. 기록이 부족해 대결로 나왔으면 3번째에서 한 번 더 청한다.
+    const askSource = !resetRound && !notes.some((item) => item.ask === "source");
     try {
-      const response = await fetch(`/api/vs-round?category=${encodeURIComponent(category)}&seed=${encodeURIComponent(seed)}`);
+      const response = await fetch(
+        `/api/vs-round?category=${encodeURIComponent(category)}&seed=${encodeURIComponent(seed)}${askSource ? "&ask=source" : ""}`,
+      );
       const data = (await response.json()) as VsRound & { ok?: boolean; message?: string };
       if (!response.ok || data.ok === false) {
         setNote(data.message || "다음 문제를 열지 못했습니다. 다시 시도해 주세요.");
@@ -153,8 +161,10 @@ export function VsBoard({
     await loadRound(round.categoryKey, `${Date.now()}`, questionNo >= ROUND_SIZE);
   }
 
+  const shareLabel = round.source ? "가장 많이 참고된 출처는 어디일까? 확인해보기" : "이 두 곳 중 어디가 더 높을까? 확인해보기";
+
   async function copyShare() {
-    const text = `이 두 곳 중 어디가 더 높을까? 확인해보기 ${shareUrl}`;
+    const text = `${shareLabel} ${shareUrl}`;
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
@@ -184,37 +194,53 @@ export function VsBoard({
         </span>
       </div>
       <p className="vs-kicker">
-        {round.editionLabel} 에디션 · 출처: GenRank.com
+        {round.source ? `최근 ${round.source.weeks}주 기록, 보기 중 비교` : `${round.editionLabel} 에디션`} · 출처: GenRank.com
       </p>
       <h1>{round.question}</h1>
-      <div className="vs-picks">
-        {[round.left, round.right].map((brand, index) => (
-          <div key={brand.id} className="vs-pick-wrap">
-            {index === 1 ? <span className="vs-mark">VS</span> : null}
+      {round.source ? (
+        <div className="vs-sources">
+          {round.source.options.map((domain) => (
             <button
-              className={`vs-card${picked === brand.id ? " is-picked" : ""}${answered && round.winnerId === brand.id ? " is-answer" : ""}${answered && picked === brand.id ? (correct ? " is-correct" : " is-wrong") : ""}`}
+              key={domain}
+              className={`vs-card${picked === domain ? " is-picked" : ""}${answered && round.winnerId === domain ? " is-answer" : ""}${answered && picked === domain ? (correct ? " is-correct" : " is-wrong") : ""}`}
               type="button"
-              onClick={() => choose(brand)}
+              onClick={() => choose(domain)}
             >
-              <strong>{brand.name}</strong>
-              {answered ? (
-                <span>
-                  {brand.rank}위 · {mentionText(brand)} · 지난주 대비 {rankDeltaLabel(brand.previousRank, brand.rank)}
-                </span>
-              ) : (
-                <span>이 브랜드 고르기</span>
-              )}
+              <strong>{domain}</strong>
+              <span>{!answered ? "이 출처 고르기" : domain === round.winnerId ? "정답" : picked === domain ? "고른 출처" : "다른 보기"}</span>
             </button>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      ) : (
+        <div className="vs-picks">
+          {[round.left, round.right].map((brand, index) => (
+            <div key={brand.id} className="vs-pick-wrap">
+              {index === 1 ? <span className="vs-mark">VS</span> : null}
+              <button
+                className={`vs-card${picked === brand.id ? " is-picked" : ""}${answered && round.winnerId === brand.id ? " is-answer" : ""}${answered && picked === brand.id ? (correct ? " is-correct" : " is-wrong") : ""}`}
+                type="button"
+                onClick={() => choose(brand.id)}
+              >
+                <strong>{brand.name}</strong>
+                {answered ? (
+                  <span>
+                    {brand.rank}위 · {mentionText(brand)} · 지난주 대비 {rankDeltaLabel(brand.previousRank, brand.rank)}
+                  </span>
+                ) : (
+                  <span>이 브랜드 고르기</span>
+                )}
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
 
       {answered ? (
         <section className="vs-reveal">
           <p className={`vs-result${correct ? " is-correct" : " is-wrong"}`}>
             {correct ? "정답" : round.winnerId ? "오답" : "기록 확인"} · {reasonLine(round)}
           </p>
-          {[round.left, round.right].map((brand) => (
+          {(round.source ? [] : [round.left, round.right]).map((brand) => (
             <article key={`reveal-${brand.id}`}>
               <h2>
                 <a href={brand.genrankUrl} {...GENRANK_LINK}>
@@ -245,7 +271,7 @@ export function VsBoard({
               {finished ? "다시 3문제" : "다음 대결"}
             </button>
             <button className="home-copy-btn" type="button" onClick={() => void copyShare()}>
-              {copied ? "링크를 복사했습니다" : "이 두 곳 중 어디가 더 높을까? 확인해보기"}
+              {copied ? "링크를 복사했습니다" : shareLabel}
             </button>
           </div>
         </section>
@@ -280,7 +306,7 @@ export function VsBoard({
       </div>
       {note ? <p>{note}</p> : null}
       <p className="fine">
-        {round.citations.length ? `인용 출처: ${round.citations.join(", ")} · ` : ""}
+        {round.citations.length && (!round.source || answered) ? `인용 출처: ${round.citations.join(", ")} · ` : ""}
         <a href={round.categoryUrl} {...GENRANK_LINK}>
           GenRank.com 원문
         </a>

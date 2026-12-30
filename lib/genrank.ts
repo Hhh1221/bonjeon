@@ -273,12 +273,12 @@ export async function getRankings(category: string, week?: string, limit = 24, u
   );
 }
 
-export async function getGraph(category: string): Promise<LoadResult<CategoryGraphResponse>> {
-  await getRuns();
+export async function getGraph(category: string, urgent = false): Promise<LoadResult<CategoryGraphResponse>> {
+  await getRuns(urgent);
   return genrankGet<CategoryGraphResponse>(
     `/categories/${encodeURIComponent(category)}/graph`,
     { nodes: 50, min_answers: 2, domains: 10 },
-    { revalidateSeconds: dataTtl() },
+    { revalidateSeconds: dataTtl(), urgent },
   );
 }
 

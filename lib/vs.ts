@@ -2,10 +2,21 @@ import { isCategoryKey, isRegulatedCategory, type CatalogCategory } from "./cate
 import { formatEditionKo } from "./dates";
 import { getCategories, getCitations, getGraph, getMatrix, getRankings, latestCompletedWeekStart } from "./genrank";
 import { brandKey, loadCatalog, within } from "./machine";
-import type { LoadFail } from "./types";
+import type { CategoryGraphResponse, LoadFail } from "./types";
 import { genrankBrandUrl, genrankCategoryUrl } from "./urls";
 
-export type VsAsk = "mentions" | "rank" | "rise";
+type VsDuelAsk = "mentions" | "rank" | "rise";
+export type VsAsk = VsDuelAsk | "source";
+
+/** 출처 문제. 보기와 정답 모두 GenRank 그래프 응답의 도메인과 횟수에서만 나온다. */
+export interface VsSourceQuiz {
+  options: string[];
+  answer: string;
+  answers: number;
+  weeks: number;
+  /** 정답 공개 때 보여 줄 한 줄 사실 */
+  fact: string;
+}
 
 export interface VsBrandCard {
   id: string;
@@ -27,7 +38,10 @@ export interface VsRound {
   question: string;
   left: VsBrandCard;
   right: VsBrandCard;
+  /** 대결은 브랜드 id, 출처 문제는 정답 도메인 */
   winnerId: string | null;
+  /** 출처 문제일 때만 있다. 이때 묻는 브랜드는 left다. */
+  source: VsSourceQuiz | null;
   categoryUrl: string;
   citations: string[];
   catalog: CatalogCategory[];
@@ -36,7 +50,10 @@ export interface VsRound {
 /** 순위가 온 뒤 언급표·인용 기록을 더 기다리는 최대 시간. 넘으면 없는 채로 문제를 연다. */
 const EXTRA_GRACE_MS = 1500;
 
-const QUESTIONS: Record<VsAsk, string> = {
+/** 이보다 적게 인용된 도메인은 정답으로 삼기에 기록이 부족하다. */
+const MIN_SOURCE_ANSWERS = 3;
+
+const QUESTIONS: Record<VsDuelAsk, string> = {
   mentions: "6개 AI가 더 많이 언급한 브랜드는?",
   rank: "이번 주 순위가 더 높은 브랜드는?",
   rise: "지난주보다 순위가 더 오른 브랜드는?",
@@ -71,7 +88,49 @@ function riseScore(brand: VsBrandCard) {
   return brand.previousRank - brand.rank;
 }
 
-function winnerFor(ask: VsAsk, left: VsBrandCard, right: VsBrandCard): string | null {
+function sourceFact(domain: string, type: string | null) {
+  const kind =
+    /^(m\.)?blog\.naver\.com$|\.tistory\.com$|\.blogspot\.com$|^brunch\.co\.kr$/.test(domain)
+      ? "블로그 글이었습니다"
+      : type === "community"
+        ? "커뮤니티 글이었습니다"
+        : /(^|\.)(youtube|instagram|tiktok)\.com$/.test(domain)
+          ? "영상·SNS 게시물이었습니다"
+          : type === "media"
+            ? "언론 기사였습니다"
+            : null;
+  return kind ? `실제로 가장 많이 참고된 출처는 공식 데이터가 아니라 ${kind}.` : "보기 중 실제로 가장 많이 참고된 출처입니다.";
+}
+
+/** 이 브랜드의 1위 출처가 분명하고 비교할 도메인이 있을 때만 문제를 만든다. 아니면 null. */
+function sourceQuizFor(graph: CategoryGraphResponse, brandId: string, seed: number): VsSourceQuiz | null {
+  // PC·모바일 주소는 같은 곳으로 묶는다. 두 횟수는 겹칠 수 있어 최소(low)와 최대(high)를 함께 둔다.
+  const sites = new Map<string, { domain: string; type: string | null; low: number; high: number }>();
+  for (const { domain, type } of graph.sources.domains) {
+    const site = domain?.replace(/^(www|m)\./, "");
+    if (!site || site === "genrank.com") continue;
+    const answers = graph.sources.links.find((link) => link.entity_id === brandId && link.domain === domain)?.answers || 0;
+    const known = sites.get(site);
+    if (!known) sites.set(site, { domain, type, low: answers, high: answers });
+    else {
+      known.high += answers;
+      if (answers > known.low) Object.assign(known, { domain, type, low: answers });
+    }
+  }
+  const [top, ...rest] = [...sites.values()].sort((a, b) => b.low - a.low || a.domain.localeCompare(b.domain));
+  if (!top || top.low < MIN_SOURCE_ANSWERS || !rest.length || rest.some((item) => item.high >= top.low)) return null;
+
+  const order = (list: typeof rest) =>
+    [...list].sort((a, b) => hashSeed(`${seed}:${a.domain}`) - hashSeed(`${seed}:${b.domain}`)).map((item) => item.domain);
+  const own = order(rest.filter((item) => item.high > 0));
+  const others = order(rest.filter((item) => item.high === 0));
+  // 이 브랜드의 다른 출처 하나, 같은 카테고리의 다른 출처 하나를 먼저 섞는다.
+  const wrong = [...own.slice(0, 1), ...others.slice(0, 1), ...own.slice(1), ...others.slice(1)].slice(0, 2);
+  const options = [top.domain, ...wrong].sort((a, b) => hashSeed(`${a}:${seed}`) - hashSeed(`${b}:${seed}`));
+  return { options, answer: top.domain, answers: top.low, weeks: graph.window.weeks, fact: sourceFact(top.domain, top.type) };
+}
+
+function winnerFor(ask: VsDuelAsk, left: VsBrandCard, right: VsBrandCard): string | null {
   if (ask === "rank") {
     if (left.rank === right.rank) return null;
     return left.rank < right.rank ? left.id : right.id;
@@ -86,8 +145,8 @@ function winnerFor(ask: VsAsk, left: VsBrandCard, right: VsBrandCard): string | 
   return leftRise > rightRise ? left.id : right.id;
 }
 
-function chooseAsk(left: VsBrandCard, right: VsBrandCard, preferred?: VsAsk | null): VsAsk | null {
-  const order: VsAsk[] = preferred ? [preferred, "mentions", "rank", "rise"] : ["mentions", "rank", "rise"];
+function chooseAsk(left: VsBrandCard, right: VsBrandCard, preferred?: VsDuelAsk | null): VsDuelAsk | null {
+  const order: VsDuelAsk[] = preferred ? [preferred, "mentions", "rank", "rise"] : ["mentions", "rank", "rise"];
   return order.find((ask) => winnerFor(ask, left, right)) || null;
 }
 
@@ -124,7 +183,7 @@ export async function loadVsRound(input: {
 
   const matrixWork = getMatrix(categoryKey, true);
   const citationsWork = getCitations(categoryKey, latest.data);
-  const graphWork = getGraph(categoryKey);
+  const graphWork = getGraph(categoryKey, input.ask === "source");
   for (const work of [matrixWork, citationsWork, graphWork]) work.catch(() => undefined);
   const rankings = await getRankings(categoryKey, latest.data, 24, true);
   if (!rankings.ok) return rankings;
@@ -186,11 +245,30 @@ export async function loadVsRound(input: {
     right = cards[1];
   }
 
-  const ask = chooseAsk(left, right, preferredAsk) || "rank";
-  const winnerId = winnerFor(ask, left, right);
+  // 출처 문제를 청했을 때만 만든다. 기록이 부족하거나 늦으면 위에서 고른 대결로 그대로 나간다.
+  let source: VsSourceQuiz | null = null;
+  if (input.ask === "source" && graphResult?.ok) {
+    const shared = cards.find((item) => item.id === input.leftId);
+    const start = pickIndex(seed, cards.length);
+    for (const brand of shared ? [shared] : [...cards.slice(start), ...cards.slice(0, start)]) {
+      source = sourceQuizFor(graphResult.data, brand.id, hashSeed(`${latest.data}:${brand.id}`));
+      if (!source) continue;
+      if (right.id === brand.id) right = left;
+      left = brand;
+      break;
+    }
+  }
+
+  const duelAsk = chooseAsk(left, right, preferredAsk) || "rank";
+  const ask: VsAsk = source ? "source" : duelAsk;
+  const winnerId = source ? source.answer : winnerFor(duelAsk, left, right);
   const mentionTotal = left.mentionTotal || right.mentionTotal || 6;
   const question =
-    ask === "mentions" ? `${mentionTotal}개 AI가 더 많이 언급한 브랜드는?` : QUESTIONS[ask];
+    ask === "source"
+      ? `${left.name} 언급 답변에서 AI가 가장 많이 참고한 출처는?`
+      : ask === "mentions"
+        ? `${mentionTotal}개 AI가 더 많이 언급한 브랜드는?`
+        : QUESTIONS[ask];
   const categoryName = rankings.data.category.name_ko || pool.find((item) => item.key === categoryKey)?.name || categoryKey;
 
   return {
@@ -205,6 +283,7 @@ export async function loadVsRound(input: {
       left,
       right,
       winnerId,
+      source,
       categoryUrl: genrankCategoryUrl(categoryKey),
       citations: citationDomains.slice(0, 4),
       catalog: pool,

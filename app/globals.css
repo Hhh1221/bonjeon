@@ -513,6 +513,16 @@ a.chip {
   align-items: stretch;
 }
 
+.vs-sources {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+}
+
+.vs-sources strong {
+  overflow-wrap: anywhere;
+}
+
 .vs-pick-wrap {
   display: contents;
 }
