@@ -1,56 +1,56 @@
-# 랭크빌리지
+# ??��빌리지
 
-## 대상 사용자와 여는 순간
+## ?�???�용?��? ?�는 ?�간
 
-가맹 계약 전날 밤의 예비 창업자가 엽니다.
-가맹 계약 전날, AI가 많이 부른 브랜드의 실제 본전 기간과 폐점·명의변경 기록을 직접 뽑아 대조합니다.
+가�?계약 ?�날 밤의 ?�비 창업?��? ?�니??
+가�?계약 ?�날, AI가 많이 부�?브랜?�의 ?�제 본전 기간�??�점·명의변�?기록??직접 뽑아 ?�조합?�다.
 
-## 디자인 시스템 & 모바일(390px) 구성
+## ?�자???�스??& 모바??390px) 구성
 
-크림 `#F7F2E7`, 코랄 `#B84A39`, 딥그린 `#1F4D3E`를 씁니다. 제목은 `Gmarket Sans`, 본문은 `SUITE`입니다. 그라데이션과 이모지는 쓰지 않습니다. 모바일 `390px`에서도 헤더의 `랭크빌리지`, 기계, 조작 버튼이 한 흐름으로 이어집니다.
+?�림 `#F7F2E7`, 코랄 `#B84A39`, ?�그�?`#1F4D3E`�??�니?? ?�목?� `Gmarket Sans`, 본문?� `SUITE`?�니?? 그라?�이?�과 ?�모지???��? ?�습?�다. 모바??`390px`?�서???�더??`??��빌리지`, 기계, 조작 버튼?????�름?�로 ?�어집니??
 
-| 순위뽑기 390px | 순위 대결 390px | 창업 본전 390px | 시연 |
+| ?�위뽑기 390px | ?�위 ?��?390px | 창업 본전 390px | ?�연 |
 | --- | --- | --- | --- |
-| ![순위뽑기 메인](docs/mobile-claw.png) | ![순위 대결 정답 공개](docs/mobile-vs.png) | ![창업 본전 비교](docs/mobile-bonjeon.png) | ![순위뽑기 시연](docs/demo-claw.gif) |
+| ![?�위뽑기 메인](docs/mobile-claw.png) | ![?�위 ?��??�답 공개](docs/mobile-vs.png) | ![창업 본전 비교](docs/mobile-bonjeon.png) | ![?�위뽑기 ?�연](docs/demo-claw.gif) |
 
-공개 시연 영상: [https://www.youtube.com/watch?v=Ns1jOgXNH0s](https://www.youtube.com/watch?v=Ns1jOgXNH0s)
+공개 ?�연 ?�상: [https://youtube.com/shorts/NGyBzMsIX1o](https://youtube.com/shorts/NGyBzMsIX1o)
 
-GenRank.com 개발 공모전 2027 출품작입니다. 화면 전체가 레트로 순위 뽑기 기계 한 대이고, 기계 속 인형은 GenRank.com이 해당 주에 부른 실제 브랜드입니다. 출처: GenRank.com
+GenRank.com 개발 공모??2027 출품?�입?�다. ?�면 ?�체가 ?�트�??�위 뽑기 기계 ???�?�고, 기계 ???�형?� GenRank.com???�당 주에 부�??�제 브랜?�입?�다. 출처: GenRank.com
 
-많이 언급된 브랜드는 인형이 크고 무거워 집게가 올리는 도중 잘 미끄러집니다. 순위가 낮은 브랜드는 작은 희귀템입니다. 같은 브랜드의 다른 표기는 하나로 합치고, 유리창 아래쪽에 중력으로 쌓습니다. 뽑힌 인형 카드에는 `/matrix`의 AI별 언급 수와 `/citations` 출처를 그대로 적습니다. 1~2곳만 부른 브랜드는 `AI 사각지대 희귀템`으로 표시합니다. 이 기록은 실제 품질·판매 순위가 아닙니다.
+많이 ?�급??브랜?�는 ?�형???�고 무거??집게가 ?�리???�중 ??미끄?�집?�다. ?�위가 ??? 브랜?�는 ?��? ?��??�입?�다. 같�? 브랜?�의 ?�른 ?�기???�나�??�치�? ?�리�??�래쪽에 중력?�로 ?�습?�다. 뽑힌 ?�형 카드?�는 `/matrix`??AI�??�급 ?��? `/citations` 출처�?그�?�??�습?�다. 1~2곳만 부�?브랜?�는 `AI ?�각지?� ?��????�로 ?�시?�니?? ??기록?� ?�제 ?�질·?�매 ?�위가 ?�닙?�다.
 
 ## 조작
 
-- `◀` `▶` 또는 키보드 방향키, A/D: 집게 이동. 버튼을 누르고 있으면 계속 움직입니다.
-- `집게 내리기` 또는 Space/Enter: 집게를 내립니다.
-- `기계 톡 치기`: 쌓인 인형을 흔듭니다. 모바일에서는 기기를 흔들어도 됩니다.
-- `내 기록`: 뽑거나 확인한 브랜드와 저장 당시 순위를 봅니다. 기록은 브라우저에만 저장되고, 카테고리를 바꿔도 유지됩니다.
-- `소리 ON/OFF`: 동전, 이동, 미끄러짐, 성공 효과음을 켜고 끕니다. 첫 조작 때 소리가 켜집니다.
-- 카테고리 종이 탭: 카페, 외식, 식당, 쇼핑 앱, 중고거래.
+- `?�` `?? ?�는 ?�보??방향?? A/D: 집게 ?�동. 버튼???�르�??�으�?계속 ?�직입?�다.
+- `집게 ?�리�? ?�는 Space/Enter: 집게�??�립?�다.
+- `기계 ??치기`: ?�인 ?�형???�듭?�다. 모바?�에?�는 기기�??�들?�도 ?�니??
+- `??기록`: 뽑거???�인??브랜?��? ?�???�시 ?�위�?봅니?? 기록?� 브라?��??�만 ?�?�되�? 카테고리�?바꿔???��??�니??
+- `?�리 ON/OFF`: ?�전, ?�동, 미끄?�짐, ?�공 ?�과?�을 켜고 ?�니?? �?조작 ???�리가 켜집?�다.
+- 카테고리 종이 ?? 카페, ?�식, ?�당, ?�핑 ?? 중고거래.
 
-## 로컬 실행
+## 로컬 ?�행
 
 ```bash
 npm install
 copy .env.example .env.local
 ```
 
-`.env.local`에 `GENRANK_API_KEY`를 넣습니다. 문의를 텔레그램으로 받으려면 `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`를 넣습니다. 키는 서버에서만 읽고 `NEXT_PUBLIC_`로 노출하지 않습니다. `.env.local`과 `.cache`는 Git에 올리지 않습니다.
+`.env.local`??`GENRANK_API_KEY`�??�습?�다. 문의�??�레그램?�로 받으?�면 `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`�??�습?�다. ?�는 ?�버?�서�??�고 `NEXT_PUBLIC_`�??�출?��? ?�습?�다. `.env.local`�?`.cache`??Git???�리지 ?�습?�다.
 
 ```bash
 npm run dev
 ```
 
-브라우저에서 `http://localhost:3000`을 엽니다.
+브라?��??�서 `http://localhost:3000`???�니??
 
-타입 검사와 빌드:
+?�??검?��? 빌드:
 
 ```bash
 npx tsc --noEmit
 npm run build
 ```
 
-## 사용 GenRank API v2 경로
+## ?�용 GenRank API v2 경로
 
 - `GET /runs`
 - `GET /categories`
@@ -62,51 +62,51 @@ npm run build
 - `GET /entities/{id}/overview`
 - `GET /questions/{slug}/results`
 
-웹 원문 주소는 `https://www.genrank.com/ko-kr/c/{key}`, `/ko-kr/e/{slug}`, `/ko-kr/q/{slug}`, `/ko-kr/w/{week}/c/{key}` 규칙을 따릅니다.
+???�문 주소??`https://www.genrank.com/ko-kr/c/{key}`, `/ko-kr/e/{slug}`, `/ko-kr/q/{slug}`, `/ko-kr/w/{week}/c/{key}` 규칙???�릅?�다.
 
-기계 카테고리 키:
+기계 카테고리 ??
 
 - 카페: `places-cafes`
-- 외식: `services-restaurant-brands`
-- 식당: `places-dining`
-- 쇼핑 앱: `software-ecommerce-shopping`
+- ?�식: `services-restaurant-brands`
+- ?�당: `places-dining`
+- ?�핑 ?? `software-ecommerce-shopping`
 - 중고거래: `software-ecommerce-secondhand`
-- 고양이: `animals-cats`
+- 고양?? `animals-cats`
 - 강아지: `animals-dogs`
-- K-드라마: `content-tv-kdramas`
-- 애니메이션: `content-tv-anime`
-- 여행 국가: `places-travel-countries`
-- 사교 활동: `activities-social`
-- 웹 브라우저: `software-os-browsers`
+- K-?�라�? `content-tv-kdramas`
+- ?�니메이?? `content-tv-anime`
+- ?�행 �??: `places-travel-countries`
+- ?�교 ?�동: `activities-social`
+- ??브라?��?: `software-os-browsers`
 
-상단 `랜덤`과 `전체`로 순위 브랜드가 있는 다른 카테고리 기계도 열 수 있습니다. 병의원·법률·금융 카테고리는 넣지 않습니다.
+?�단 `?�덤`�?`?�체`�??�위 브랜?��? ?�는 ?�른 카테고리 기계???????�습?�다. 병의?�·법률·금??카테고리???��? ?�습?�다.
 
 ## 캐시
 
-서버 캐시는 `.cache/genrank`에 먼저 쓰고, 쓸 수 없으면 `/tmp/genrank-cache`, 그래도 안 되면 메모리에 둡니다. `/runs`에서 새 `completed` 주가 확인되면 이전 주 캐시를 신선한 값으로 보지 않습니다. 응답에 `X-GenRank-Stale`가 있으면 이전 기록을 보여 준다는 안내를 붙입니다.
+?�버 캐시??`.cache/genrank`??먼�? ?�고, ?????�으�?`/tmp/genrank-cache`, 그래?????�면 메모리에 ?�니?? `/runs`?�서 ??`completed` 주�? ?�인?�면 ?�전 �?캐시�??�선??값으�?보�? ?�습?�다. ?�답??`X-GenRank-Stale`가 ?�으�??�전 기록??보여 준?�는 ?�내�?붙입?�다.
 
-검색·공유 주소는 `https://rank-village.vercel.app`으로 고정합니다.
+검?�·공??주소??`https://rank-village.vercel.app`?�로 고정?�니??
 
-## 부스
+## 부??
 
-1. `순위뽑기` (`/`) — AI가 많이 부른 1위는 묵직해서 집게에서 자꾸 미끄러집니다.
-2. `순위 대결` (`/vs`) — 둘 중 AI 6곳이 더 많이 부르는 곳, 딱 하나만 눌러보세요.
-3. `창업 본전` (`/bonjeon`) — 문 닫은 가게보다 남에게 넘긴 가게가 몇 배나 많은지 열어보세요.
+1. `?�위뽑기` (`/`) ??AI가 많이 부�?1?�는 묵직?�서 집게?�서 ?�꾸 미끄?�집?�다.
+2. `?�위 ?��? (`/vs`) ????�?AI 6곳이 ??많이 부르는 �? ???�나�??�러보세??
+3. `창업 본전` (`/bonjeon`) ??�??��? 가게보???�에�??�긴 가게�? �?배나 많�?지 ?�어보세??
 
-뽑거나 확인한 브랜드는 브라우저의 `내 기록`(`rankvillage:log:v1`)에 남습니다. 카테고리를 바꿔도 기록은 유지됩니다.
+뽑거???�인??브랜?�는 브라?��???`??기록`(`rankvillage:log:v1`)???�습?�다. 카테고리�?바꿔??기록?� ?��??�니??
 
-## 화면 주소
+## ?�면 주소
 
 - `/` 기본 카페 기계
-- `/vs` 순위 대결 부스
-- `/bonjeon` 창업 본전 부스
+- `/vs` ?�위 ?��?부??
+- `/bonjeon` 창업 본전 부??
 - `/category/[key]`
 - `/machine/[category]`
 - `/machine/[category]/[week]`
 - `/brand/[id]`
 - `/q/[slug]`
-- `/api/feedback` 문의 전송
+- `/api/feedback` 문의 ?�송
 
-## AI 도구 사용 범위
+## AI ?�구 ?�용 범위
 
-화면 구성, Canvas 인형 드로잉, 물리 규칙, 문구 초안 작성에 AI 코딩 도구를 사용했습니다. 브랜드명, 순위, 동시 언급, 인용 출처는 GenRank.com API v2 응답만 사용하며 목업 순위를 넣지 않았습니다.
+?�면 구성, Canvas ?�형 ?�로?? 물리 규칙, 문구 초안 ?�성??AI 코딩 ?�구�??�용?�습?�다. 브랜?�명, ?�위, ?�시 ?�급, ?�용 출처??GenRank.com API v2 ?�답�??�용?�며 목업 ?�위�??��? ?�았?�니??
