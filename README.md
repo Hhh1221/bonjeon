@@ -16,7 +16,7 @@
 | --- | --- | --- | --- |
 | ![순위뽑기 메인](docs/mobile-claw.png) | ![순위 대결 정답 공개](docs/mobile-vs.png) | ![창업 본전 비교](docs/mobile-bonjeon.png) | ![순위뽑기 시연](docs/demo-claw.gif) |
 
-공개 시연 영상: [https://youtube.com/shorts/NGyBzMsIX1o](https://youtube.com/shorts/NGyBzMsIX1o)
+공개 시연 영상: [https://youtube.com/shorts/whePVj8T_Oc](https://youtube.com/shorts/whePVj8T_Oc)
 
 GenRank.com 개발 공모전 2027 출품작입니다. 화면 전체가 레트로 순위 뽑기 기계 한 대이고, 기계 속 인형은 GenRank.com이 해당 주에 부른 실제 브랜드입니다. 출처: GenRank.com
 
