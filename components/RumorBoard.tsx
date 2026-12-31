@@ -210,7 +210,7 @@ export function RumorBoard({
       </section>
 
       <Link className="primary-btn" href="/gap">
-        /gap에서 AI 1위와 실제 폐점·본전 격차 보기 →
+        AI 1위의 배신에서 실제 폐점·본전 격차 보기 →
       </Link>
     </main>
   );

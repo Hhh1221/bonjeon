@@ -18,7 +18,7 @@ function CardFoot({ brand, edition }: { brand: GapBrand; edition: string }) {
         <GenrankOut href={brand.genrankUrl} label={`${brand.name} GenRank.com 페이지`} />
       </p>
       <Link className="soft-btn" href={`${bonjeonPath(brand.id)}#bonjeon-budget`}>
-        /bonjeon에서 내 예산으로 대조하기 →
+        창업 본전에서 내 예산으로 대조하기 →
       </Link>
     </>
   );
