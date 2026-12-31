@@ -124,7 +124,7 @@ export async function loadBonjeonBrands(categoryKeys: readonly string[], weekSta
   const keys = categoryKeys.filter((key) => BONJEON_CATEGORIES.some((item) => item.key === key));
   const groups = await Promise.all(
     keys.map(async (key) => {
-      const rankings = await getRankings(key, weekStart).catch(() => null);
+      const rankings = await getRankings(key, weekStart, 50, true).catch(() => null);
       return rankings?.ok ? buildBrands(key, rankings.data.rankings, undefined, true) : [];
     }),
   );

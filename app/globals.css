@@ -360,7 +360,7 @@ a.chip {
 .village-booths a {
   display: grid;
   gap: 2px;
-  padding: 8px;
+  padding: 7px 8px;
   border-radius: 12px;
   color: #1f4d3e;
   text-decoration: none;
@@ -3293,4 +3293,99 @@ button:active,
 
 .rumor-page > a.primary-btn {
   text-decoration: none;
+}
+
+.game-page .budget-row,
+.updown-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.slot-window {
+  display: grid;
+  gap: 4px;
+  min-height: 92px;
+  padding: 16px;
+  border-radius: 16px;
+  background: #1f4d3e;
+  color: #f7f2e7;
+  text-align: center;
+}
+
+.slot-window strong {
+  font-family: "Gmarket Sans", var(--font-display);
+  font-size: 28px;
+}
+
+.slot-window.is-spinning strong {
+  opacity: 0.85;
+}
+
+.receipt-card {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  border: 1px dashed #1f4d3e;
+  border-radius: 4px;
+  background: #fffdf8;
+  color: #1f1b18;
+}
+
+.receipt-kicker {
+  margin: 0;
+  color: #6d645c;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.receipt-card h2,
+.receipt-card p,
+.receipt-card dl {
+  margin: 0;
+}
+
+.receipt-card dl {
+  display: grid;
+  gap: 6px;
+}
+
+.receipt-card dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.receipt-card dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.receipt-budget {
+  font-family: "Gmarket Sans", var(--font-display);
+  font-size: 18px;
+  color: #1f4d3e;
+}
+
+.game-next,
+.game-page .next-actions .soft-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  text-decoration: none;
+}
+
+.updown-picks .vs-card {
+  flex: 1 1 140px;
+  min-height: 72px;
+  font-size: 20px;
+  font-weight: 700;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slot-window.is-spinning strong {
+    opacity: 1;
+  }
 }

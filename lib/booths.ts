@@ -1,6 +1,6 @@
 export interface Booth {
-  id: "claw" | "vs" | "gap" | "rumor" | "bonjeon";
-  href: "/" | "/vs" | "/gap" | "/rumor" | "/bonjeon";
+  id: "claw" | "vs" | "gap" | "rumor" | "bonjeon" | "roulette" | "updown";
+  href: "/" | "/vs" | "/gap" | "/rumor" | "/bonjeon" | "/roulette" | "/updown";
   name: string;
   summary: string;
 }
@@ -36,9 +36,23 @@ export const BOOTHS: Booth[] = [
     name: "창업 본전",
     summary: "문 닫은 가게보다 남에게 넘긴 가게가 몇 배나 많은지 열어보세요.",
   },
+  {
+    id: "roulette",
+    href: "/roulette",
+    name: "내 예산 룰렛",
+    summary: "내 예산을 고르고 룰렛을 돌리면 AI 브랜드 창업 영수증이 바로 출력됩니다.",
+  },
+  {
+    id: "updown",
+    href: "/updown",
+    name: "창업비 업다운",
+    summary: "AI가 많이 부른 브랜드의 실제 창업비가 기준보다 비싼지 싼지 맞히는 연속 콤보 게임입니다.",
+  },
 ];
 
 export function boothForPath(path: string): Booth {
+  if (path.startsWith("/roulette")) return BOOTHS[5];
+  if (path.startsWith("/updown")) return BOOTHS[6];
   if (path.startsWith("/gap")) return BOOTHS[2];
   if (path.startsWith("/rumor")) return BOOTHS[3];
   if (path.startsWith("/bonjeon")) return BOOTHS[4];

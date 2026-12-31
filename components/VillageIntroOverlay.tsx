@@ -52,6 +52,8 @@ export function VillageIntroOverlay({ onDone }: { onDone: () => void }) {
     router.prefetch("/gap");
     router.prefetch("/rumor");
     router.prefetch("/bonjeon");
+    router.prefetch("/roulette");
+    router.prefetch("/updown");
   }, [router]);
 
   useEffect(() => {
