@@ -267,8 +267,8 @@ class Demo:
     def bonjeon(self):
         self.log("창업 본전")
         lead = self.page.get_by_text(re.compile("폐점·양도양수를 바로 비교합니다"))
-        shortcut = self.page.get_by_role("link", name=re.compile("예산 맞춰 본전 계산하기"))
-        if shortcut.count() and self.click(shortcut, "예산 맞춰 본전 계산하기", after=0.2):
+        shortcut = self.page.get_by_role("link", name=re.compile("창업 본전에서 계산하기"))
+        if shortcut.count() and self.click(shortcut, "창업 본전에서 계산하기", after=0.2):
             self.ensure_booth("/bonjeon", lead)
             self.scroll_to(lead, at=0.1)
         else:

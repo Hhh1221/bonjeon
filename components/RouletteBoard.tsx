@@ -110,9 +110,14 @@ export function RouletteBoard({ data, note }: { data: GamePayload | null; note: 
           </button>
           {spinning ? null : <Receipt brand={brand} budget={budget} edition={data.editionLabel} />}
           {spinning ? null : (
-            <Link className="soft-btn game-next" href={`${bonjeonPath(brand.id)}#bonjeon-budget`}>
-              창업 본전에서 자세히 계산하기 →
-            </Link>
+            <div className="next-actions">
+              <Link className="primary-btn" href={`${bonjeonPath(brand.id)}#bonjeon-budget`}>
+                창업 본전에서 자세히 계산하기 &gt;
+              </Link>
+              <Link className="soft-btn" href="/updown">
+                창업비 업다운으로 가격 감각 시험하기 &gt;
+              </Link>
+            </div>
           )}
         </>
       )}

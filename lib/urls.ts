@@ -52,6 +52,16 @@ export function bonjeonPath(brandId?: string): string {
   return brandId ? `/bonjeon?brand=${encodeURIComponent(brandId)}` : "/bonjeon";
 }
 
+/** 뽑은 두 브랜드를 왼쪽·오른쪽 비교로 연다. */
+export function bonjeonPairPath(leftId: string, rightId: string): string {
+  return `/bonjeon?left=${encodeURIComponent(leftId)}&right=${encodeURIComponent(rightId)}`;
+}
+
+export function vsPairPath(categoryKey: string, leftId: string, rightId: string): string {
+  const params = new URLSearchParams({ category: categoryKey, left: leftId, right: rightId });
+  return `/vs?${params.toString()}`;
+}
+
 export const BONJEON_BUDGET_PATH = "/bonjeon#bonjeon-budget";
 export const BONJEON_QUESTIONS_PATH = "/bonjeon#bonjeon-questions";
 

@@ -89,7 +89,10 @@ export function UpdownBoard({ data, note }: { data: GamePayload | null; note: st
                   다음 브랜드
                 </button>
                 <Link className="soft-btn" href={`${bonjeonPath(brand.id)}#bonjeon-budget`}>
-                  창업 본전에서 자세히 계산하기 →
+                  창업 본전에서 자세히 계산하기 &gt;
+                </Link>
+                <Link className="soft-btn" href="/gap">
+                  AI 1위의 배신에서 실제 폐점·본전 격차 보기 &gt;
                 </Link>
               </div>
             </section>

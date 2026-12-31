@@ -56,12 +56,17 @@ function defaultRight(brands: BonjeonBrand[], leftId: string) {
   return [...others].sort((a, b) => b.nameChanged - a.nameChanged)[0]?.id || leftId;
 }
 
-/** 뽑기 결과나 내 기록에서 ?brand=로 넘어온 브랜드를 고른다. 화면은 이 값을 기다리지 않는다. */
-function BrandFromAddress({ onPick }: { onPick: (id: string) => void }) {
-  const id = useSearchParams().get("brand");
+/** 뽑기 결과나 내 기록에서 ?brand= 또는 ?left=&right=로 넘어온 브랜드를 고른다. 화면은 이 값을 기다리지 않는다. */
+function BrandFromAddress({ onPick, onPair }: { onPick: (id: string) => void; onPair: (left: string, right: string) => void }) {
+  const params = useSearchParams();
+  const brand = params.get("brand");
+  const left = params.get("left");
+  const right = params.get("right");
   useEffect(() => {
-    if (id) onPick(id);
-  }, [id, onPick]);
+    if (left && right && left !== right) onPair(left, right);
+    else if (brand) onPick(brand);
+    else if (left) onPick(left);
+  }, [brand, left, right, onPick, onPair]);
   return null;
 }
 
@@ -162,6 +167,22 @@ export function BonjeonBoard({ data }: { data: BonjeonPayload }) {
     [data.categories],
   );
 
+  const pickPair = useCallback(
+    (left: string, right: string) => {
+      const pack = data.categories.find(
+        (item) => item.brands.some((brand) => brand.id === left) && item.brands.some((brand) => brand.id === right),
+      );
+      if (!pack) {
+        pickBrand(left);
+        return;
+      }
+      setCategoryKey(pack.key);
+      setLeftId(left);
+      setRightId(right);
+    },
+    [data.categories, pickBrand],
+  );
+
   function saveWatch(brand: BonjeonBrand) {
     const current = readWatch();
     const sameWeek = current?.weekStart === data.weekStart ? current.items : [];
@@ -204,7 +225,7 @@ export function BonjeonBoard({ data }: { data: BonjeonPayload }) {
   return (
     <div className="bonjeon-board">
       <Suspense fallback={null}>
-        <BrandFromAddress onPick={pickBrand} />
+        <BrandFromAddress onPick={pickBrand} onPair={pickPair} />
       </Suspense>
       <p className="bonjeon-lead">
         {shownName}

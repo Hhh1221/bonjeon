@@ -28,11 +28,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     entry("", 1),
     entry("/vs", 0.9),
+    entry("/roulette", 0.7),
+    entry("/updown", 0.7),
     entry("/gap", 0.8),
     entry("/rumor", 0.8),
     entry("/bonjeon", 0.8),
-    entry("/roulette", 0.7),
-    entry("/updown", 0.7),
     ...MACHINE_CATEGORIES.map((item) => entry(machinePath(item.key), 0.8)),
     ...MACHINE_CATEGORIES.map((item) => entry(categoryPath(item.key), 0.6)),
     ...known.questions.map((slug) => entry(questionPath(slug), 0.5)),

@@ -212,6 +212,25 @@ a {
   margin-top: 12px;
 }
 
+.prize-hint,
+.prize-compare p {
+  margin: 8px 0 0;
+  color: #1f4d3e;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.prize-compare {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f7f2e7;
+}
+
+.prize-compare p + p {
+  margin-top: 4px;
+}
+
 .next-actions a.primary-btn,
 .next-actions a.soft-btn,
 .empty-note a.soft-btn {
@@ -332,7 +351,8 @@ a.chip {
   flex-direction: column;
   width: 210px;
   height: calc(100dvh - var(--top-h));
-  padding: 16px 12px;
+  padding: 16px 12px calc(20px + env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
   background: #f7f2e7;
   color: #1f4d3e;
   box-shadow: 1px 0 0 rgba(31, 77, 62, 0.12);
@@ -350,11 +370,10 @@ a.chip {
 /* 부스가 늘어 화면이 낮으면 목록만 스크롤되고 아래 메뉴는 남는다. */
 .village-booths {
   display: grid;
-  flex: 0 1 auto;
-  gap: 8px;
-  min-height: 0;
+  flex: none;
+  gap: 10px;
   margin-top: 18px;
-  overflow-y: auto;
+  padding-bottom: 12px;
 }
 
 .village-booths a {

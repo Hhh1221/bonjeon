@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { GenrankOut } from "@/components/GenrankOut";
 import { VillageLogList } from "@/components/VillageLogList";
 import { useLocale } from "@/components/LocaleProvider";
-import { blindLineText, categoryName as localizedCategoryName, formatEdition, groupLabel, stampLabel } from "@/lib/i18n";
+import { blindLineText, categoryName as localizedCategoryName, formatEdition, groupLabel, stampLabel, type Locale } from "@/lib/i18n";
 import { CATEGORY_GROUPS, POPULAR_CATEGORY_KEYS, type CatalogCategory } from "@/lib/categories";
 import { formatEditionDot } from "@/lib/dates";
 import { CLAW_HEAD_RADIUS, clawHeadCenter, drawClaw, drawGlass, drawInterior, drawLights, drawParticles, drawPlush, type DrawParticle } from "@/lib/drawDolls";
@@ -31,7 +31,7 @@ import {
 import { isMuted, playChute, playClose, playCoin, playHit, playSlip, playTap, playToggleClick, playWin, setMotor, setMuted, silenceHits, unlockAudio } from "@/lib/sounds";
 import { useModalPresence } from "@/components/modalPresence";
 import { readVillageLog, saveVillageLog, VILLAGE_LOG_EVENT, type VillageLogItem } from "@/lib/villageLog";
-import { bonjeonPath, brandPath, GENRANK_LINK, machinePath, naverSearchUrl } from "@/lib/urls";
+import { bonjeonPairPath, bonjeonPath, brandPath, GENRANK_LINK, machinePath, naverSearchUrl, vsPairPath } from "@/lib/urls";
 
 const SOUND_KEY = "ai-claw.muted";
 const CHUTE_AIM = (CHUTE_X + CHUTE_RIGHT) / 2;
@@ -44,6 +44,50 @@ const OPEN_LAYERS = ".overlay, .catalog-menu, .intro-overlay.is-on";
 function keyBelongsElsewhere(event: KeyboardEvent) {
   if (event.target instanceof Element && event.target.closest(KEY_OWNERS)) return true;
   return document.querySelector(OPEN_LAYERS) !== null;
+}
+
+interface PullSnap {
+  id: string;
+  name: string;
+  rank: number;
+  category: string;
+  mentionHit: number | null;
+}
+
+function brandWithParticle(name: string, locale: Locale) {
+  if (locale !== "ko") return name;
+  const last = name.trim().slice(-1);
+  const code = last.charCodeAt(0);
+  if (code < 0xac00 || code > 0xd7a3) return `${name}와`;
+  return (code - 0xac00) % 28 === 0 ? `${name}와` : `${name}과`;
+}
+
+function mentionHitOf(doll: MachineDoll | null | undefined): number | null {
+  if (!doll || doll.aiTotal == null) return null;
+  return doll.aiMentioned.length;
+}
+
+function previousPull(currentId: string, session: PullSnap[], log: VillageLogItem[], dolls: MachineDoll[]): PullSnap | null {
+  for (let index = session.length - 1; index >= 0; index -= 1) {
+    if (session[index].id === currentId) continue;
+    const live = dolls.find((doll) => doll.id === session[index].id);
+    return {
+      ...session[index],
+      name: live?.name || session[index].name,
+      rank: live?.rank ?? session[index].rank,
+      mentionHit: mentionHitOf(live) ?? session[index].mentionHit,
+    };
+  }
+  const logged = log.find((item) => item.brandId !== currentId);
+  if (!logged) return null;
+  const live = dolls.find((doll) => doll.id === logged.brandId);
+  return {
+    id: logged.brandId,
+    name: live?.name || logged.brandName,
+    rank: live?.rank ?? logged.savedRank,
+    category: logged.category,
+    mentionHit: mentionHitOf(live),
+  };
 }
 
 function PrizePlush({ doll }: { doll: MachineDoll }) {
@@ -150,6 +194,7 @@ export function ClawMachine({
   const [catalogPos, setCatalogPos] = useState({ top: 0, left: 16, width: 280, maxHeight: 320 });
   const [catalogGroup, setCatalogGroup] = useState<(typeof CATEGORY_GROUPS)[number]>("먹거리·장소");
   const [prizeDoll, setPrizeDoll] = useState<MachineDoll | null>(null);
+  const [sessionPulls, setSessionPulls] = useState<PullSnap[]>([]);
   const prizeModal = useModalPresence(Boolean(caught));
   const dexModal = useModalPresence(dexOpen);
   const catalogModal = useModalPresence(catalogOpen);
@@ -486,6 +531,16 @@ export function ClawMachine({
           missStreak.current = 0;
           setPityNote("");
           saveDex(doll);
+          setSessionPulls((list) => [
+            ...list,
+            {
+              id: doll.id,
+              name: doll.name,
+              rank: doll.rank,
+              category: categoryKey,
+              mentionHit: mentionHitOf(doll),
+            },
+          ]);
           chaseUntil.current = Date.now() + 1800;
           setCaught(doll);
         } else if (prize && !prize.inChute && Math.abs(prize.vy) < 0.4 && prize.y > VIEW_H * 0.55) {
@@ -744,6 +799,22 @@ export function ClawMachine({
   }, [caughtShown]);
 
   const prizeCard = caughtShown || (prizeModal.mounted ? prizeDoll : null);
+  const previous = prizeCard ? previousPull(prizeCard.id, sessionPulls, dex, shownDolls) : null;
+  const nowMentions = mentionHitOf(prizeCard);
+  const prevMentions = previous?.mentionHit ?? null;
+  const mentionGap =
+    nowMentions != null && prevMentions != null ? nowMentions - prevMentions : null;
+
+  useEffect(() => {
+    if (!prizeCard || prizeCard.aiTotal == null) return;
+    setSessionPulls((list) => {
+      if (!list.length) return list;
+      const last = list[list.length - 1];
+      const hit = prizeCard.aiMentioned.length;
+      if (last.id !== prizeCard.id || last.mentionHit === hit) return list;
+      return [...list.slice(0, -1), { ...last, mentionHit: hit }];
+    });
+  }, [prizeCard]);
 
   return (
     <div className="arcade">
@@ -1045,14 +1116,60 @@ export function ClawMachine({
                     ) : null}
                   </div>
                   <p className="saved-note">{t("savedDex")}</p>
+                  {previous ? (
+                    <div className="prize-compare">
+                      <p>
+                        {t("prizeVsLine", {
+                          now: prizeCard.name,
+                          nowRank: prizeCard.rank,
+                          prev: previous.name,
+                          prevRank: previous.rank,
+                        })}
+                      </p>
+                      {mentionGap != null ? (
+                        <p>
+                          {mentionGap > 0
+                            ? t("prizeAiMoreNow", { n: mentionGap })
+                            : mentionGap < 0
+                              ? t("prizeAiMorePrev", { n: Math.abs(mentionGap) })
+                              : t("prizeAiSame")}
+                        </p>
+                      ) : null}
+                    </div>
+                  ) : (
+                    <p className="prize-hint">{t("prizeNeedOne", { brand: brandWithParticle(prizeCard.name, locale) })}</p>
+                  )}
                   <div className="next-actions">
+                    {previous && bonjeonIdSet.has(prizeCard.id) && bonjeonIdSet.has(previous.id) ? (
+                      <Link className="primary-btn" href={bonjeonPairPath(prizeCard.id, previous.id)}>
+                        {t("prizeCompareBonjeon")}
+                      </Link>
+                    ) : previous && !bonjeonIdSet.has(prizeCard.id) && bonjeonIdSet.has(previous.id) ? (
+                      <Link className="primary-btn" href={bonjeonPath(previous.id)}>
+                        {t("prizeCheckBonjeon")}
+                      </Link>
+                    ) : previous && !bonjeonIdSet.has(prizeCard.id) && !bonjeonIdSet.has(previous.id) ? (
+                      <Link
+                        className="primary-btn"
+                        href={
+                          previous.category === categoryKey
+                            ? vsPairPath(categoryKey, previous.id, prizeCard.id)
+                            : `/vs?category=${encodeURIComponent(categoryKey)}`
+                        }
+                      >
+                        {t("prizeVsMore")}
+                      </Link>
+                    ) : null}
                     {bonjeonIdSet.has(prizeCard.id) ? (
-                      <Link className="primary-btn" href={bonjeonPath(prizeCard.id)}>
-                        {t("bonjeonLink")}
+                      <Link
+                        className={previous && bonjeonIdSet.has(previous.id) ? "soft-btn" : "primary-btn"}
+                        href={bonjeonPath(prizeCard.id)}
+                      >
+                        {previous && !bonjeonIdSet.has(previous.id) ? t("prizeCheckBonjeon") : t("bonjeonLink")}
                       </Link>
                     ) : null}
                     <button
-                      className={bonjeonIdSet.has(prizeCard.id) ? "soft-btn" : "primary-btn"}
+                      className={previous || bonjeonIdSet.has(prizeCard.id) ? "soft-btn" : "primary-btn"}
                       type="button"
                       onClick={() => {
                         setCaught(null);

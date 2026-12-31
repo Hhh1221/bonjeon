@@ -18,7 +18,7 @@ function CardFoot({ brand, edition }: { brand: GapBrand; edition: string }) {
         <GenrankOut href={brand.genrankUrl} label={`${brand.name} GenRank.com 페이지`} />
       </p>
       <Link className="soft-btn" href={`${bonjeonPath(brand.id)}#bonjeon-budget`}>
-        창업 본전에서 내 예산으로 대조하기 →
+        창업 본전에서 내 예산으로 대조하기 &gt;
       </Link>
     </>
   );
@@ -214,6 +214,9 @@ export function GapBoard({
           ) : null}
         </div>
       ) : null}
+      <Link className="primary-btn" href="/rumor">
+        AI 소문방에서 AI가 믿은 출처 까보기 &gt;
+      </Link>
     </main>
   );
 }

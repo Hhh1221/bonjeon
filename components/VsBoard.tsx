@@ -8,7 +8,7 @@ import type { CatalogCategory } from "@/lib/categories";
 import { discoverySentence, findPaybackReversal } from "@/lib/discovery";
 import { saveVillageLog } from "@/lib/villageLog";
 import type { VsBrandCard, VsRound } from "@/lib/vs";
-import { BONJEON_BUDGET_PATH, BONJEON_QUESTIONS_PATH, GENRANK_LINK } from "@/lib/urls";
+import { GENRANK_LINK } from "@/lib/urls";
 import { rankDeltaLabel } from "@/lib/villageLog";
 
 const STREAK_KEY = "rankvillage:vs-streak";
@@ -263,11 +263,11 @@ export function VsBoard({
               {summaryCitations.length ? <p>확인한 인용 출처: {summaryCitations.join(", ")}</p> : null}
               {discovery ? <p className="discovery-line">{discovery}</p> : null}
               <div className="next-actions">
-                <Link className="primary-btn" href={BONJEON_BUDGET_PATH}>
-                  예산 맞춰 본전 계산하기 →
+                <Link className="primary-btn" href="/roulette">
+                  내 예산 룰렛에서 창업 영수증 뽑아보기 &gt;
                 </Link>
-                <Link className="soft-btn" href={BONJEON_QUESTIONS_PATH}>
-                  본사 상담 질문지 복사하러 가기 →
+                <Link className="soft-btn" href="/bonjeon">
+                  창업 본전에서 계산하기 &gt;
                 </Link>
               </div>
             </section>

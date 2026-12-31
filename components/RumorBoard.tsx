@@ -209,9 +209,14 @@ export function RumorBoard({
         </div>
       </section>
 
-      <Link className="primary-btn" href="/gap">
-        AI 1위의 배신에서 실제 폐점·본전 격차 보기 →
-      </Link>
+      <div className="next-actions">
+        <Link className="primary-btn" href="/bonjeon">
+          창업 본전에서 내 예산·질문지 확인하기 &gt;
+        </Link>
+        <Link className="soft-btn" href="/gap">
+          AI 1위의 배신에서 실제 폐점·본전 격차 보기 &gt;
+        </Link>
+      </div>
     </main>
   );
 }
