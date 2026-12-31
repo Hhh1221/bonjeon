@@ -41,9 +41,11 @@ export function VillageShell({ children }: { children: React.ReactNode }) {
       ? [t("guideBonjeon1"), t("guideBonjeon2"), t("guideBonjeon3")]
       : booth.id === "vs"
         ? [t("guideVs1"), t("guideVs2"), t("guideVs3")]
-        : booth.id === "rumor"
-          ? [t("guideRumor1"), t("guideRumor2"), t("guideRumor3")]
-          : [t("guideMachine1"), t("guideMachine2"), t("guideMachine3")];
+        : booth.id === "gap"
+          ? [t("guideGap1"), t("guideGap2"), t("guideGap3")]
+          : booth.id === "rumor"
+            ? [t("guideRumor1"), t("guideRumor2"), t("guideRumor3")]
+            : [t("guideMachine1"), t("guideMachine2"), t("guideMachine3")];
 
   // 페이지를 옮기면 열려 있던 창이 새 화면을 덮지 않게 모두 닫는다.
   useEffect(() => {

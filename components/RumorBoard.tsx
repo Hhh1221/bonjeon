@@ -1,19 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { copyText } from "@/components/CopyQuestionsButton";
 import { GenrankOut } from "@/components/GenrankOut";
-import type { RumorBrand, RumorPayload, RumorSources } from "@/lib/rumor";
-import { bonjeonPath } from "@/lib/urls";
+import { useBoothPick, FTC_TABS } from "@/lib/boothPick";
+import type { RumorPayload, RumorSources } from "@/lib/rumor";
 
 const DEFAULT_KEY = "places-cafes";
-const FTC_TABS = [
-  { key: "places-cafes", name: "카페" },
-  { key: "services-restaurant-brands", name: "외식" },
-  { key: "places-dining", name: "식당" },
-];
-const TIMEOUT_MS = 10_000;
 
 const CHECKS = [
   {
@@ -38,101 +32,11 @@ const CHECKS = [
 
 type CheckId = (typeof CHECKS)[number]["id"];
 
-const percent = (rate: number) => `${(rate * 100).toFixed(1)}%`;
-const manWon = (thousand: number) => `${Math.round(thousand / 10).toLocaleString("ko-KR")}만 원`;
-
-/** 체크 항목마다 고른 업종에서 AI가 실제로 인용한 건수를 붙인다. */
 function citedLine(id: CheckId, sources: RumorSources) {
   const count = (kind: string) => sources.kinds.find((item) => item.kind === kind)?.count || 0;
   if (id === "blog") return `블로그 인용 ${count("blog")}건`;
   if (id === "place") return `지도·목록형 사이트 인용 ${sources.directoryCount}건`;
   return `커뮤니티·SNS·영상·언론 인용 ${count("community") + count("social") + count("media")}건`;
-}
-
-function CardFoot({ brand, edition }: { brand: RumorBrand; edition: string }) {
-  return (
-    <>
-      <p className="rumor-meta">
-        {edition} · 공정위 {brand.year}년 공시
-        <GenrankOut href={brand.genrankUrl} label={`${brand.name} GenRank.com 페이지`} />
-      </p>
-      <Link className="soft-btn" href={`${bonjeonPath(brand.id)}#bonjeon-budget`}>
-        /bonjeon에서 내 예산으로 대조하기 →
-      </Link>
-    </>
-  );
-}
-
-function TwistCards({ data }: { data: RumorPayload }) {
-  if (!data.twist) return null;
-  const { shaky, quick, lead, medianExitRate } = data.twist;
-  const faster = quick?.months != null && lead.months != null ? Math.round(lead.months) - Math.round(quick.months) : 0;
-  return (
-    <div className="rumor-cards">
-      <article className="rumor-card is-shaky">
-        <h3>AI 언급은 높은데 명의변경·폐점 건수가 많은 브랜드</h3>
-        <p className="rumor-name">
-          <strong>{shaky.name}</strong> AI {shaky.rank}위
-        </p>
-        <dl>
-          <div>
-            <dt>폐점</dt>
-            <dd>{shaky.closed.toLocaleString("ko-KR")}곳</dd>
-          </div>
-          <div>
-            <dt>명의변경</dt>
-            <dd>{shaky.nameChanged.toLocaleString("ko-KR")}곳</dd>
-          </div>
-          <div>
-            <dt>폐점·명의변경 비율</dt>
-            <dd>{percent(shaky.exitRate)}</dd>
-          </div>
-        </dl>
-        <p>
-          {shaky.exitRate > medianExitRate
-            ? `가맹점 ${shaky.franchiseCount.toLocaleString("ko-KR")}곳 기준입니다. 맞춰 본 브랜드의 중간값은 ${percent(medianExitRate)}입니다.`
-            : `AI 순위 앞쪽에서는 건수가 가장 많지만, 비율은 맞춰 본 브랜드의 중간값(${percent(medianExitRate)})을 넘지 않습니다.`}
-        </p>
-        <CardFoot brand={shaky} edition={data.editionLabel} />
-      </article>
-
-      {quick && quick.months != null ? (
-        <article className="rumor-card">
-          <h3>AI 순위는 상대적으로 낮지만 예상 본전이 빠른 브랜드</h3>
-          <p className="rumor-name">
-            <strong>{quick.name}</strong> AI {quick.rank}위
-          </p>
-          <dl>
-            <div>
-              <dt>창업비</dt>
-              <dd>{manWon(quick.startupThousand)}</dd>
-            </div>
-            <div>
-              <dt>예상 본전</dt>
-              <dd>약 {Math.round(quick.months)}개월</dd>
-            </div>
-            <div>
-              <dt>가맹점</dt>
-              <dd>{quick.franchiseCount.toLocaleString("ko-KR")}곳</dd>
-            </div>
-          </dl>
-          <p>
-            {faster > 0 ? (
-              <>
-                AI {lead.rank}위 {lead.name}
-                <GenrankOut short href={lead.genrankUrl} label={`${lead.name} GenRank.com 페이지`} />
-                보다 약 {faster}개월 빠릅니다.{" "}
-              </>
-            ) : (
-              "AI 순위 뒤쪽 브랜드 중에서는 가장 빠릅니다. "
-            )}
-            평균 매출의 15%가 남는다고 본 값이며 보증금·권리금·월세는 빠져 있습니다.
-          </p>
-          <CardFoot brand={quick} edition={data.editionLabel} />
-        </article>
-      ) : null}
-    </div>
-  );
 }
 
 export function RumorBoard({
@@ -144,56 +48,10 @@ export function RumorBoard({
   initialNote: string;
   categories: Array<{ key: string; name: string }>;
 }) {
-  const [data, setData] = useState(initial);
-  const [pendingKey, setPendingKey] = useState<string | null>(null);
-  const [failedKey, setFailedKey] = useState<string | null>(initial ? null : DEFAULT_KEY);
-  const [note, setNote] = useState(initialNote);
+  const incomplete = !initial || !initial.sources;
+  const { data, pendingKey, failedKey, note, load, shownKey } = useBoothPick("/api/rumor", initial, initialNote, DEFAULT_KEY, incomplete);
   const [checked, setChecked] = useState<CheckId[]>([]);
   const [copyState, setCopyState] = useState<"idle" | "done" | "failed">("idle");
-  const requestRef = useRef<AbortController | null>(null);
-
-  /** 새 기록을 받은 뒤에만 화면을 바꾼다. 빨리 여러 번 고르면 마지막 것만 쓴다. */
-  const load = useCallback(async (key: string) => {
-    requestRef.current?.abort();
-    const request = new AbortController();
-    requestRef.current = request;
-    const timer = window.setTimeout(() => request.abort(), TIMEOUT_MS);
-    setPendingKey(key);
-    setNote("");
-    let message = "";
-    try {
-      const response = await fetch(`/api/rumor?category=${encodeURIComponent(key)}`, { signal: request.signal });
-      const body = (await response.json()) as { ok: true; data: RumorPayload } | { ok: false; message?: string };
-      if (requestRef.current !== request) return;
-      if (body.ok) {
-        setData(body.data);
-        setCopyState("idle");
-      } else {
-        message = body.message || "이 업종의 기록을 받지 못했습니다.";
-      }
-    } catch {
-      message = "이 업종의 기록을 받지 못했습니다.";
-    } finally {
-      window.clearTimeout(timer);
-    }
-    if (requestRef.current !== request) return;
-    setPendingKey(null);
-    setNote(message);
-    setFailedKey(message ? key : null);
-  }, []);
-
-  // 첫 HTML을 만들 때 빠진 기록이 있으면 한 번만 다시 받는다.
-  const incomplete = !initial || !initial.sources || (initial.hasFtc && !initial.twist);
-  useEffect(() => {
-    if (incomplete) void load(DEFAULT_KEY);
-    return () => {
-      const request = requestRef.current;
-      requestRef.current = null;
-      request?.abort();
-    };
-  }, [incomplete, load]);
-
-  const shownKey = pendingKey || data?.categoryKey || DEFAULT_KEY;
   const sources = data?.sources || null;
   const missing = CHECKS.filter((item) => !checked.includes(item.id));
   const listed = missing.length ? missing : CHECKS;
@@ -217,7 +75,7 @@ export function RumorBoard({
 
   return (
     <main className="bonjeon-page rumor-page">
-      <h1>AI가 믿은 소문, 실제 기록과 맞대 봅니다</h1>
+      <h1>AI가 믿은 소문 출처</h1>
       <div className="rumor-picker">
         <div className="rumor-tabs">
           {FTC_TABS.map((item) => (
@@ -259,30 +117,8 @@ export function RumorBoard({
       {data ? (
         <div className={`rumor-data${pendingKey ? " is-pending" : ""}`} aria-busy={pendingKey != null}>
           <section className="rumor-section">
-            <h2>AI 1위의 배신</h2>
-            <p className="rumor-sub">
-              {data.categoryName} AI 순위 vs 실제 생존
-              <GenrankOut href={data.categoryUrl} label={`${data.categoryName} GenRank.com 카테고리`} />
-            </p>
-            {data.staleAt ? <p className="rumor-meta">새 기록을 받지 못해 저장해 둔 기록을 보여 줍니다.</p> : null}
-            {data.twist ? (
-              <TwistCards data={data} />
-            ) : (
-              <div className="empty-note">
-                <p>
-                  {data.hasFtc
-                    ? "이번 주 순위와 공정위 공시를 아직 맞추지 못했습니다. 아래 AI 출처 판도는 그대로 볼 수 있습니다."
-                    : "이 업종은 공정위 가맹 데이터가 없어 아래 AI 출처 판도만 표시합니다. 폐점·본전 대조는 카페·외식·식당에서 됩니다."}
-                </p>
-                <button className="soft-btn" type="button" onClick={() => void load(data.hasFtc ? data.categoryKey : DEFAULT_KEY)}>
-                  {data.hasFtc ? "다시 시도" : "카페 업종으로 돌아가기"}
-                </button>
-              </div>
-            )}
-          </section>
-
-          <section className="rumor-section">
             <h2>AI가 진짜 믿은 소문 출처</h2>
+            {data.staleAt ? <p className="rumor-meta">새 기록을 받지 못해 저장해 둔 기록을 보여 줍니다.</p> : null}
             {sources ? (
               <>
                 <p className="rumor-fact">이 업종 AI 답변의 상위 인용 출처 중 블로그·커뮤니티 비중이 {sources.blogCommunityPercent}%입니다.</p>
@@ -372,6 +208,10 @@ export function RumorBoard({
           </p>
         </div>
       </section>
+
+      <Link className="primary-btn" href="/gap">
+        /gap에서 AI 1위와 실제 폐점·본전 격차 보기 →
+      </Link>
     </main>
   );
 }

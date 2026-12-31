@@ -9,8 +9,7 @@ export const revalidate = 3600;
 
 export const metadata: Metadata = pageMetadata({
   title: "AI 소문방",
-  description:
-    "AI가 뭘 읽고 1위로 뽑았는지, 실제 폐점·본전과 얼마나 다른지 까봅니다. GenRank.com 인용 출처와 공정위 공시를 맞대 봅니다. 출처: GenRank.com",
+  description: "AI가 뭘 읽고 1위로 뽑았는지, 인용 출처를 유형별로 셉니다. 내 매장 출처 체크리스트도 복사할 수 있습니다. 출처: GenRank.com",
   path: "/rumor",
   imagePath: "/rumor/opengraph-image",
 });

@@ -3260,3 +3260,37 @@ button:active,
     transition: none;
   }
 }
+
+.gap-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gap-item {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 16px;
+  background: #f7f2e7;
+}
+
+.gap-kind {
+  color: #b84a39;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.gap-item .soft-btn {
+  padding-inline: 8px;
+  background: #1f4d3e;
+  color: #ffffff;
+  font-size: 14px;
+  text-align: center;
+}
+
+.rumor-page > a.primary-btn {
+  text-decoration: none;
+}
