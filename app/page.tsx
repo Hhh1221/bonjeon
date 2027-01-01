@@ -5,12 +5,12 @@ import { kstDateSeed, loadGeoRound } from "@/lib/geoguessr";
 import { publicPins } from "@/lib/regionGeo";
 import { pageMetadata } from "@/lib/seo";
 
-export const revalidate = 3600;
+export const revalidate = 60;
 
 export const metadata: Metadata = pageMetadata({
   title: "AI 지오게서",
   description:
-    "가게 이름, 지금 날씨, 아파트 매매가, 풍경 사진으로 숨겨진 동네를 지도에 찍는 다섯 라운드 게임입니다. 출처: GenRank.com",
+    "가게 이름 세 곳을 보고 숨겨진 동네를 지도에 찍는 다섯 라운드 게임입니다. 출처: GenRank.com",
   path: "/",
   imagePath: "/opengraph-image.png",
   imageWidth: 1280,
@@ -19,8 +19,9 @@ export const metadata: Metadata = pageMetadata({
 
 export default async function HomePage() {
   try {
-    const initial = await loadGeoRound({ round: 1, seed: kstDateSeed() });
-    return <GeoGuessrGame initial={initial} pins={publicPins()} />;
+    const dailySeed = kstDateSeed();
+    const initial = await loadGeoRound({ round: 1, seed: dailySeed });
+    return <GeoGuessrGame initial={initial} pins={publicPins()} dailySeed={dailySeed} />;
   } catch {
     return (
       <main className="bonjeon-page geo-page">
