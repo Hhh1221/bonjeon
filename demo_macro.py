@@ -1,9 +1,9 @@
-"""랭크빌리지 7부스 자동 시연.
+"""랭크빌리지 8부스 자동 시연.
 
   python demo_macro.py                  배포 사이트로 시연
   python demo_macro.py --url http://localhost:3000
   python demo_macro.py --enter          빈 창을 먼저 띄우고, 녹화를 켠 뒤 Enter로 시작
-  python demo_macro.py --screenshots    시연 없이 docs/mobile-*.png 6장만 저장
+  python demo_macro.py --screenshots    시연 없이 docs/mobile-*.png 7장만 저장
 """
 
 import argparse
@@ -175,7 +175,12 @@ class Demo:
 
     def go_booth(self, name, path, ready):
         """메뉴를 열어 부스로 옮긴다. 열리지 않으면 주소로 바로 간다."""
-        self.click(self.button(re.compile("^메뉴$")), "메뉴", after=0.4)
+        menu = self.button(re.compile("^메뉴$"))
+        if self.seen(menu, 800):
+            self.click(menu, "메뉴", after=0.35)
+        group = self.page.get_by_text(re.compile("체험 · 게임|체험·게임"))
+        if self.seen(group, 400):
+            self.click(group.first, "체험 · 게임", timeout=800, after=0.2)
         self.click(self.page.get_by_role("navigation").get_by_role("link", name=re.compile(name)), f"{name} 메뉴", after=0.2)
         self.ensure_booth(path, ready)
 
@@ -206,41 +211,59 @@ class Demo:
         self.t0 = time.time()
         self.log("인트로")
         overlay = self.page.locator(".intro-overlay")
-        if self.seen(self.page.locator(".intro-overlay.is-on, .intro-overlay.is-leaving"), 3500):
+        if self.seen(self.page.locator(".intro-overlay.is-on, .intro-overlay.is-leaving"), 4000):
             try:
-                overlay.wait_for(state="detached", timeout=8000)
+                overlay.wait_for(state="detached", timeout=10000)
             except PlaywrightError:
                 self.click(self.button("건너뛰기"), "건너뛰기", timeout=500)
         else:
             self.log("인트로가 재생되지 않아 메인화면으로 진행")
-        self.seen(self.button("집게 내리기"), 8000)
-        self.hold(0.35)
+        self.seen(self.page.get_by_role("heading", name="AI가 미는 우리 동네 가게"), 8000)
+        self.hold(0.3)
+
+    def local(self):
+        self.log("AI가 미는 우리 동네 가게")
+        discovery = self.page.locator(".discovery-line")
+        shops = self.page.locator(".local-shops")
+        self.seen(discovery, 8000)
+        self.seen(shops, 4000)
+        if self.seen(discovery, 1500):
+            self.scroll_to(discovery, at=0.32, ms=500)
+        self.hold(1.8)
+
+        self.log("부산 서면으로 바꾸기")
+        self.click(self.button("부산 서면"), "부산 서면", after=0.25)
+        self.seen(self.page.get_by_text(re.compile("부산|서면")), 5000)
+        self.seen(shops, 5000)
+        if self.seen(discovery, 2000):
+            self.scroll_to(discovery, at=0.32, ms=450)
+        self.hold(1.8)
+
+        self.log("내 동네 핀 저장")
+        self.click(self.button("내 동네 핀 저장"), "내 동네 핀 저장", after=0.3)
+        cites = self.page.get_by_role("heading", name="AI 답변에 인용된 동네 출처 글")
+        copy = self.button(re.compile("답사·계약 전 확인표 복사|확인표를 복사"))
+        if self.seen(cites, 4000):
+            self.scroll_to(cites, at=0.28, ms=700)
+        if self.seen(copy, 3000):
+            self.scroll_to(copy, at=0.7, ms=600)
+        self.click(copy, "확인표 복사", after=0.25)
+        self.hold(1.8)
 
     def claw(self):
         self.log("순위뽑기")
+        drop = self.button("집게 내리기")
+        self.go_booth("순위뽑기", "/claw", drop)
         card = self.page.get_by_role("dialog").filter(has_text="내 기록에 자동 저장됨")
         if not self.drop_prize(card, "집게 오른쪽", 0.28):
             self.log("이번에는 놓쳐서 다음 부스로 진행")
             return
-
-        self.log("결과 카드 1")
-        self.hold(1.8)
-        if not self.click(card.get_by_role("button", name="한 번 더 뽑기"), "한 번 더 뽑기", after=0.25):
-            if not self.click(card.get_by_role("button", name="닫기"), "결과 닫기"):
-                self.page.keyboard.press("Escape")
-
-        if not self.drop_prize(card, "집게 왼쪽", 0.32):
-            self.log("두 번째 뽑기를 놓쳐서 다음 부스로 진행")
-            return
-
-        self.log("결과 카드 2 · 두 브랜드 비교")
-        compare = card.get_by_text(re.compile("방금 뽑은"))
-        if self.seen(compare, 2500):
-            self.scroll_to(compare, at=0.62, ms=450)
-            self.point(compare, 800)
-        self.hold(2.2)
-        if not self.click(card.get_by_role("button", name="닫기"), "결과 닫기"):
+        self.log("결과 카드")
+        self.hold(2.0)
+        close = card.get_by_role("button", name="닫기")
+        if not self.click(close, "결과 닫기", timeout=2000):
             self.page.keyboard.press("Escape")
+            self.hold(0.25)
 
     def versus(self):
         self.log("순위 대결")
@@ -251,10 +274,9 @@ class Demo:
             return
 
         self.log("1번째 문제")
-        self.hold(0.35)
-        self.click(choices.first, "보기", after=0.25)
+        self.click(choices.first, "보기", after=0.2)
         self.seen(self.page.get_by_text(re.compile("^(정답|오답|기록 확인) · ")), 3000)
-        self.hold(1.5)
+        self.hold(1.2)
         self.click(self.button("다음 대결"), "다음 대결", after=0.2)
 
         self.log("2번째 문제 · 출처")
@@ -263,65 +285,60 @@ class Demo:
         if not self.seen(choices, 4000):
             self.log("출처 문제가 열리지 않아 다음 부스로 진행")
             return
-        self.click(choices.first, "출처 보기", after=0.25)
+        self.click(choices.first, "출처 보기", after=0.2)
         fact = self.page.get_by_text(re.compile("^(정답|오답|기록 확인) · "))
         if self.seen(fact, 3000):
-            self.scroll_to(fact, at=0.45, ms=450)
-        self.hold(2.0)
+            self.scroll_to(fact, at=0.45, ms=400)
+        self.hold(1.8)
 
     def roulette(self):
         self.log("내 예산 룰렛")
         spin = self.button(re.compile("룰렛 돌리기|다시 돌리기"))
         self.go_booth("내 예산 룰렛", "/roulette", spin)
-        self.click(self.button("1억 원"), "예산 1억 원", after=0.25)
-        self.click(spin, "룰렛 돌리기", after=0.2)
+        self.click(self.button("1억 원"), "예산 1억 원", after=0.2)
+        self.click(spin, "룰렛 돌리기", after=0.15)
         receipt = self.page.get_by_text("창업 영수증", exact=True)
         self.seen(receipt, 4000)
         if self.seen(self.page.get_by_text("룰렛이 멈추는 중"), 400):
             self.seen(receipt, 3000)
         if self.seen(receipt, 1500):
-            self.scroll_to(receipt, at=0.4, ms=500)
-        self.hold(2.2)
+            self.scroll_to(receipt, at=0.4, ms=450)
+        self.hold(2.0)
 
     def updown(self):
         self.log("창업비 업다운")
         pick = self.button(re.compile("더 비싸다|더 싸다"))
         self.go_booth("창업비 업다운", "/updown", pick)
-        self.click(self.button("더 비싸다"), "더 비싸다", after=0.25)
-        reveal = self.page.get_by_text(re.compile("공정위 .*창업비|연속 정답|연속 콤보"))
+        self.click(self.button("더 비싸다"), "더 비싸다", after=0.2)
         if self.seen(self.page.get_by_text(re.compile("^(정답|오답)$")), 3000):
-            self.scroll_to(self.page.get_by_text(re.compile("공정위")), at=0.5, ms=450)
-        elif self.seen(reveal, 1500):
-            self.scroll_to(reveal, at=0.5, ms=450)
-        self.hold(2.0)
+            self.scroll_to(self.page.get_by_text(re.compile("공정위")), at=0.5, ms=400)
+        self.hold(1.8)
 
     def gap(self):
         self.log("AI 1위, 실제로는?")
         ready = self.page.get_by_role("heading", name=re.compile("업종별 대비|AI 1위, 실제로는\\?"))
         self.go_booth("AI 1위, 실제로는?", "/gap", ready)
-        cards = self.page.get_by_text(re.compile("이디야|삼송빵집|폐점·명의변경이 많은 곳|숨은 알짜"))
+        cards = self.page.get_by_text(re.compile("폐점·명의변경이 많은 곳|숨은 알짜|업종별 대비"))
         if self.seen(cards, 8000):
-            self.scroll_to(cards.first, at=0.35, ms=1100)
-            self.hold(0.4)
+            self.scroll_to(cards.first, at=0.35, ms=800)
         twist = self.page.get_by_role("heading", name="업종 내 반전")
         if self.seen(twist, 2500):
-            self.scroll_to(twist, at=0.28, ms=1200)
-        self.hold(2.5)
+            self.scroll_to(twist, at=0.28, ms=900)
+        self.hold(2.0)
 
     def rumor(self):
         self.log("AI 소문방")
-        ready = self.page.get_by_role("heading", name=re.compile("AI가 진짜 믿은 소문 출처|AI 소문방|투명인간"))
+        ready = self.page.get_by_role("heading", name=re.compile("AI가 믿은 소문 출처|AI가 진짜 믿은 소문 출처|투명인간"))
         self.go_booth("AI 소문방", "/rumor", ready)
         bars = self.page.locator(".rumor-bars")
         if self.seen(bars, 8000):
-            self.scroll_to(bars, at=0.4, ms=700)
-            self.hold(1.5)
+            self.scroll_to(bars, at=0.4, ms=550)
         check = self.page.locator(".rumor-check").first
         if self.seen(check, 3000):
-            self.scroll_to(check, at=0.55, ms=600)
-            self.click(check, "투명인간 체크", after=0.25)
+            self.scroll_to(check, at=0.55, ms=500)
+            self.click(check, "투명인간 체크", after=0.2)
         copy = self.button(re.compile("체크리스트.*복사|체크리스트를 복사"))
-        self.click(copy, "체크리스트 복사", after=0.3)
+        self.click(copy, "체크리스트 복사", after=0.2)
         self.hold(1.8)
 
     def bonjeon(self):
@@ -330,33 +347,20 @@ class Demo:
         self.go_booth("창업 본전", "/bonjeon", lead)
         discovery = self.page.locator(".discovery-line")
         if self.seen(discovery, 4000):
-            self.scroll_to(discovery, at=0.28, ms=700)
-            self.hold(0.7)
-        else:
-            self.hold(0.5)
+            self.scroll_to(discovery, at=0.28, ms=550)
 
-        self.log("예산 슬라이더")
         slider = self.page.get_by_role("slider")
         if self.seen(slider):
-            self.scroll_to(slider, at=0.6, ms=800)
-            self.hold(0.15)
+            self.scroll_to(slider, at=0.6, ms=650)
+            self.hold(0.12)
             self.drag_budget(slider.first, 0.14)
-            self.hold(0.4)
+            self.hold(0.3)
 
-        self.log("폐점·명의변경 비율 비교")
-        rate = self.page.get_by_text(re.compile("^폐점·명의변경 비율"))
-        if self.seen(rate):
-            self.scroll_to(rate, at=0.45, ms=800)
-            self.point(rate, 1000)
-            self.hold(1.2)
+        self.click(self.button(re.compile("질문지 복사|질문.*복사")), "질문지 복사", after=0.3)
 
-        self.log("상담 질문 복사")
-        self.click(self.button(re.compile("질문.*복사")), "질문 복사", after=0.45)
-
-        self.log("출처: GenRank.com")
         source = self.page.get_by_role("link", name="출처: GenRank.com").last
         if self.seen(source):
-            self.scroll_to(source, at=0.9, ms=700)
+            self.scroll_to(source, at=0.9, ms=550)
             self.point(source, 1000)
         self.hold(2.5)
 
@@ -373,14 +377,14 @@ class Demo:
         y = box["y"] + box["height"] / 2
         self.glide(at((now - low) / (high - low)), y)
         self.page.mouse.down()
-        self.hold(0.15)
-        self.glide(at(ratio), y, seconds=1.0)
+        self.hold(0.12)
+        self.glide(at(ratio), y, seconds=0.85)
         self.page.mouse.up()
         if slider.evaluate("(el) => Number(el.value)") == now:
             slider.fill(str(int(round((low + ratio * (high - low)) / 1e7) * 1e7)))
 
     def run(self):
-        for step in (self.intro, self.claw, self.versus, self.roulette, self.updown, self.gap, self.rumor, self.bonjeon):
+        for step in (self.intro, self.local, self.claw, self.versus, self.roulette, self.updown, self.gap, self.rumor, self.bonjeon):
             try:
                 step()
             except PlaywrightError as error:
@@ -502,7 +506,8 @@ def save_screenshots(args):
             page.screenshot(path=str(DOCS_DIR / filename))
             print(f"화면 저장: {DOCS_DIR / filename}", flush=True)
 
-        shot("/", lambda: page.get_by_role("button", name="집게 내리기"), "mobile-claw.png")
+        shot("/", lambda: page.get_by_role("heading", name="AI가 미는 우리 동네 가게"), "mobile-local.png")
+        shot("/claw", lambda: page.get_by_role("button", name="집게 내리기"), "mobile-claw.png")
         shot("/vs", lambda: page.get_by_role("button", name=re.compile("이 (브랜드|출처) 고르기")), "mobile-vs.png", click=True)
         shot("/roulette", lambda: page.get_by_text("창업 영수증", exact=True), "mobile-roulette.png")
         shot("/gap", lambda: page.get_by_role("heading", name="업종별 대비"), "mobile-gap.png")
@@ -512,13 +517,13 @@ def save_screenshots(args):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="랭크빌리지 7부스 자동 시연")
+    parser = argparse.ArgumentParser(description="랭크빌리지 8부스 자동 시연")
     parser.add_argument("--url", default=DEPLOY_URL, help=f"시연할 주소 (기본 {DEPLOY_URL})")
     parser.add_argument("--enter", action="store_true", help="빈 창을 띄우고 Enter를 누르면 시작")
     parser.add_argument("--countdown", type=int, default=0, help="창을 띄운 뒤 시작 전 대기 초")
     parser.add_argument("--wait-end", action="store_true", help="끝난 뒤 3초 대신 Enter를 기다려 닫기")
     parser.add_argument("--record", action="store_true", help="videos/에 소리 없는 영상 저장")
-    parser.add_argument("--screenshots", action="store_true", help="시연 없이 docs/mobile-*.png 6장 저장")
+    parser.add_argument("--screenshots", action="store_true", help="시연 없이 docs/mobile-*.png 7장 저장")
     args = parser.parse_args()
     args.url = args.url.rstrip("/")
     try:

@@ -39,7 +39,7 @@
 
 ![순위뽑기 시연](docs/demo-claw.gif)
 
-공개 시연 영상: [https://youtube.com/shorts/whePVj8T_Oc](https://youtube.com/shorts/whePVj8T_Oc)
+공개 시연 영상: [https://youtube.com/shorts/iOh1PAaCjMY](https://youtube.com/shorts/iOh1PAaCjMY)
 
 GenRank.com 개발 공모전 2027 출품작입니다. 순위뽑기(`/claw`)의 캡슐은 GenRank.com이 해당 주에 부른 실제 브랜드입니다. 출처: GenRank.com
 
