@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BonjeonBoard } from "@/components/BonjeonBoard";
-import { NoteText } from "@/components/NoteText";
-import { RetryButton } from "@/components/RetryButton";
+import { DataStatusNotice } from "@/components/DataStatusNotice";
 import { UiText } from "@/components/UiText";
 import { loadBonjeon } from "@/lib/bonjeon";
 import { pageMetadata } from "@/lib/seo";
@@ -29,15 +28,30 @@ export default async function BonjeonPage() {
         <h1>
           <UiText k="boothBonjeon" />
         </h1>
-        <p>
-          <NoteText message={loaded.message} />
-        </p>
+        <DataStatusNotice status="error" message={loaded.message} />
         <div className="next-actions">
           <Link className="primary-btn" href="/claw">
             <UiText k="backMachine" />
           </Link>
-          <RetryButton />
         </div>
+        <p>
+          <UiText k="sourceLine" />
+        </p>
+      </main>
+    );
+  }
+  const hasBrands = loaded.categories.some((item) => item.brands.length);
+  if (!hasBrands) {
+    return (
+      <main className="plain-page">
+        <h1>
+          <UiText k="boothBonjeon" />
+        </h1>
+        <DataStatusNotice status="empty">
+          <Link className="soft-btn" href="/claw">
+            <UiText k="backMachine" />
+          </Link>
+        </DataStatusNotice>
         <p>
           <UiText k="sourceLine" />
         </p>

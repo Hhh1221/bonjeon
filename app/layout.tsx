@@ -7,11 +7,11 @@ import "./globals.css";
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "랭크빌리지 · AI가 미는 우리 동네 가게",
+    default: "랭크빌리지 · AI 지오게서",
     template: "%s · 랭크빌리지",
   },
   description:
-    "전국 84개 지역에서 AI가 자주 부르는 동네 가게와 실제 인용 글, 전국 프랜차이즈 비율을 바로 확인하세요.",
+    "가게 이름, 지금 날씨, 아파트 매매가, 풍경 사진으로 숨겨진 동네를 지도에 찍는 다섯 라운드 게임입니다.",
   robots: { index: true, follow: true },
   alternates: { canonical: SITE_URL },
   openGraph: {
@@ -19,10 +19,10 @@ export const metadata: Metadata = {
     locale: "ko_KR",
     url: SITE_URL,
     siteName: "랭크빌리지",
-    title: "랭크빌리지 · AI가 미는 우리 동네 가게",
+    title: "랭크빌리지 · AI 지오게서",
     description:
-      "전국 84개 지역에서 AI가 자주 부르는 동네 가게와 실제 인용 글, 전국 프랜차이즈 비율을 바로 확인하세요.",
-    images: [{ url: "/opengraph-image.png", width: 1280, height: 720, alt: "랭크빌리지 · AI가 미는 우리 동네 가게" }],
+      "가게 이름, 지금 날씨, 아파트 매매가, 풍경 사진으로 숨겨진 동네를 지도에 찍는 다섯 라운드 게임입니다.",
+    images: [{ url: "/opengraph-image.png", width: 1280, height: 720, alt: "랭크빌리지 · AI 지오게서" }],
   },
 };
 

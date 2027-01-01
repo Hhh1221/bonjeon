@@ -3,6 +3,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { DataStatusNotice } from "@/components/DataStatusNotice";
 import { GenrankOut } from "@/components/GenrankOut";
 import { useLocale } from "@/components/LocaleProvider";
 import { paybackMonths, type BonjeonBrand, type BonjeonPayload } from "@/lib/bonjeonCalc";
@@ -197,22 +198,18 @@ export function BonjeonBoard({ data }: { data: BonjeonPayload }) {
 
   if (!category || !left || !right) {
     return (
-      <div className="empty-note">
-        <p className="bonjeon-empty">{t("bonjeonEmpty")}</p>
-        <div className="next-actions">
-          {data.categories
-            .filter((item) => item.brands.length)
-            .map((item) => (
-              <button key={item.key} className="soft-btn" type="button" onClick={() => chooseCategory(item.key)}>
-                {categoryTab(locale, item.key, item.tab)}
-              </button>
-            ))}
-          <Link className="primary-btn" href="/claw">
-            {t("backMachine")}
-          </Link>
-        </div>
-        <p className="fine">{t("sourceLine")}</p>
-      </div>
+      <DataStatusNotice status="empty" message={t("bonjeonEmpty")}>
+        {data.categories
+          .filter((item) => item.brands.length)
+          .map((item) => (
+            <button key={item.key} className="soft-btn" type="button" onClick={() => chooseCategory(item.key)}>
+              {categoryTab(locale, item.key, item.tab)}
+            </button>
+          ))}
+        <Link className="primary-btn" href="/claw">
+          {t("backMachine")}
+        </Link>
+      </DataStatusNotice>
     );
   }
 
@@ -230,7 +227,7 @@ export function BonjeonBoard({ data }: { data: BonjeonPayload }) {
       <p className="bonjeon-lead">
         {shownName}
         <GenrankOut href={genrankCategoryUrl(category.key)} label={t("ariaCategory", { name: shownName })} /> ·{" "}
-        {t("bonjeonLead", { edition: formatEdition(locale, data.weekStart), year: data.year })}
+        {t("bonjeonLead", { edition: `${formatEdition(locale, data.weekStart)} ${t("edition")}`, year: data.year })}
       </p>
       {data.staleAt ? <p className="stale-line">{t("staleMachine")}</p> : null}
       {!category.live ? <p className="stale-line">{t("staleBonjeon")}</p> : null}
@@ -311,7 +308,9 @@ export function BonjeonBoard({ data }: { data: BonjeonPayload }) {
         <div className="bonjeon-alert-grid">
           {[left, right].map((brand) => (
             <article key={brand.id}>
-              <h2>{brand.name}</h2>
+              <h2>
+                {brand.name} <GenrankOut href={brand.genrankUrl} label={t("ariaPage", { name: brand.name })} />
+              </h2>
               <p className="bonjeon-badge stat">{t("transferBadge", { closed: brand.closed, changed: brand.nameChanged })}</p>
               <p className="stat">
                 {t("exitExplain", {
@@ -449,7 +448,7 @@ export function BonjeonBoard({ data }: { data: BonjeonPayload }) {
       <section id="bonjeon-budget" className="bonjeon-budget">
         <p>
           {budgetFree ? t("allBrands") : t("budgetList")} · {shownName}
-          <GenrankOut href={genrankCategoryUrl(category.key)} label={t("ariaCategory", { name: shownName })} /> · {formatEdition(locale, data.weekStart)}
+          <GenrankOut href={genrankCategoryUrl(category.key)} label={t("ariaCategory", { name: shownName })} /> · {formatEdition(locale, data.weekStart)} {t("edition")}
         </p>
         {affordable.length ? (
           <ul>
@@ -461,12 +460,11 @@ export function BonjeonBoard({ data }: { data: BonjeonPayload }) {
             ))}
           </ul>
         ) : (
-          <div className="empty-note">
-            <p>{t("budgetNone")}</p>
+          <DataStatusNotice status="empty" message={t("budgetNone")}>
             <button className="soft-btn" type="button" onClick={() => setBudgetFree(true)}>
               {t("budgetFree")}
             </button>
-          </div>
+          </DataStatusNotice>
         )}
       </section>
 
@@ -550,7 +548,8 @@ export function BonjeonBoard({ data }: { data: BonjeonPayload }) {
       <p className="fine">
         <a href={genrankCategoryUrl(category.key)} {...GENRANK_LINK}>
           GenRank.com {shownName}
-        </a>
+        </a>{" "}
+        <GenrankOut href={genrankCategoryUrl(category.key)} label={t("ariaCategory", { name: shownName })} />
         {" · "}
         {t("ftcDoc", { year: data.year })} · {t("sourceLine")}
       </p>

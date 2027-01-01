@@ -1,16 +1,29 @@
 export interface Booth {
-  id: "local" | "claw" | "vs" | "roulette" | "updown" | "gap" | "rumor" | "bonjeon";
-  href: "/" | "/claw" | "/vs" | "/roulette" | "/updown" | "/gap" | "/rumor" | "/bonjeon";
+  id: "local" | "marble" | "auction" | "claw" | "vs" | "roulette" | "updown" | "gap" | "rumor" | "bonjeon";
+  href: "/" | "/marble" | "/auction" | "/claw" | "/vs" | "/roulette" | "/updown" | "/gap" | "/rumor" | "/bonjeon";
   name: string;
   summary: string;
 }
 
+/** 최종 5탭 내비게이션. */
 export const BOOTHS: Booth[] = [
   {
     id: "local",
     href: "/",
-    name: "AI가 미는 우리 동네 가게",
-    summary: "이 동네에서 AI가 어떤 가게를 자주 부르는지, 인용한 글과 함께 보여드려요.",
+    name: "AI 지오게서",
+    summary: "가게 이름, 날씨, 집값, 풍경 사진으로 숨겨진 동네를 맞혀 보세요.",
+  },
+  {
+    id: "marble",
+    href: "/marble",
+    name: "AI 부루마블",
+    summary: "주사위를 굴려 동네에 도착하면 가게·집값·창업 기록을 보고 땅을 고릅니다.",
+  },
+  {
+    id: "auction",
+    href: "/auction",
+    name: "블라인드 경매장",
+    summary: "이름을 가린 매물의 순위와 출처만 보고 입찰한 뒤 실제 창업비를 엽니다.",
   },
   {
     id: "claw",
@@ -18,6 +31,15 @@ export const BOOTHS: Booth[] = [
     name: "순위뽑기",
     summary: "AI가 많이 부른 1위는 묵직해서 집게에서 자꾸 미끄러집니다.",
   },
+  {
+    id: "bonjeon",
+    href: "/bonjeon",
+    name: "창업 본전",
+    summary: "문 닫은 가게보다 남에게 넘긴 가게가 몇 배나 많은지 열어보세요.",
+  },
+];
+
+const HIDDEN_BOOTHS: Booth[] = [
   {
     id: "vs",
     href: "/vs",
@@ -48,14 +70,9 @@ export const BOOTHS: Booth[] = [
     name: "AI 소문방",
     summary: "AI가 뭘 읽고 1위로 뽑았는지, 내 매장 출처가 얼마나 남았는지 봅니다.",
   },
-  {
-    id: "bonjeon",
-    href: "/bonjeon",
-    name: "창업 본전",
-    summary: "문 닫은 가게보다 남에게 넘긴 가게가 몇 배나 많은지 열어보세요.",
-  },
 ];
 
 export function boothForPath(path: string): Booth {
-  return BOOTHS.find((item) => item.href !== "/" && path.startsWith(item.href)) || BOOTHS[0];
+  const hit = [...BOOTHS, ...HIDDEN_BOOTHS].find((item) => item.href !== "/" && path.startsWith(item.href));
+  return hit || BOOTHS[0];
 }

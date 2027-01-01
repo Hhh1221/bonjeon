@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { CopyQuestionsButton } from "@/components/CopyQuestionsButton";
+import { DataStatusNotice } from "@/components/DataStatusNotice";
 import { GenrankOut } from "@/components/GenrankOut";
 import { useLocale } from "@/components/LocaleProvider";
 import type { BonjeonBrand } from "@/lib/bonjeonCalc";
@@ -187,12 +188,11 @@ export function HomeReviewSections({
             })}
           </ul>
         ) : (
-          <div className="empty-note">
-            <p>{t("homeEmptyCat")}</p>
+          <DataStatusNotice status="empty" message={t("homeEmptyCat")}>
             <Link className="soft-btn" href={machinePath("places-cafes")}>
               {t("homeBackCafe")}
             </Link>
-          </div>
+          </DataStatusNotice>
         )}
       </section>
 
@@ -219,12 +219,11 @@ export function HomeReviewSections({
             </div>
           </>
         ) : (
-          <div className="empty-note">
-            <p>{hasFtcCategory ? t("homeNoMatch") : t("homeNoFtcCat", { name: shownName })}</p>
+          <DataStatusNotice status="empty" message={hasFtcCategory ? t("homeNoMatch") : t("homeNoFtcCat", { name: shownName })}>
             <Link className="soft-btn" href="/bonjeon">
               {t("homeCompareCafe")}
             </Link>
-          </div>
+          </DataStatusNotice>
         )}
       </section>
     </div>

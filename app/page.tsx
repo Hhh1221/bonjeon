@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
-import { LocalBiasBoard } from "@/components/LocalBiasBoard";
-import { loadLocalHome } from "@/lib/localBias";
+import { DataStatusNotice } from "@/components/DataStatusNotice";
+import { GeoGuessrGame } from "@/components/GeoGuessrGame";
+import { kstDateSeed, loadGeoRound } from "@/lib/geoguessr";
+import { publicPins } from "@/lib/regionGeo";
 import { pageMetadata } from "@/lib/seo";
 
 export const revalidate = 3600;
 
 export const metadata: Metadata = pageMetadata({
-  title: "AI가 미는 우리 동네 가게",
+  title: "AI 지오게서",
   description:
-    "전국 84개 지역에서 AI가 자주 부르는 동네 가게와 실제 인용 글, 전국 프랜차이즈 비율을 바로 확인하세요.",
+    "가게 이름, 지금 날씨, 아파트 매매가, 풍경 사진으로 숨겨진 동네를 지도에 찍는 다섯 라운드 게임입니다. 출처: GenRank.com",
   path: "/",
   imagePath: "/opengraph-image.png",
   imageWidth: 1280,
@@ -16,6 +18,16 @@ export const metadata: Metadata = pageMetadata({
 });
 
 export default async function HomePage() {
-  const home = await loadLocalHome();
-  return <LocalBiasBoard regions={home.regions} initial={home.payload} initialNote={home.note} />;
+  try {
+    const initial = await loadGeoRound({ round: 1, seed: kstDateSeed() });
+    return <GeoGuessrGame initial={initial} pins={publicPins()} />;
+  } catch {
+    return (
+      <main className="bonjeon-page geo-page">
+        <h1>AI 지오게서</h1>
+        <DataStatusNotice status="error" message="이번 라운드 기록을 받지 못했습니다. 다시 시도해 주세요." />
+        <p>출처: GenRank.com</p>
+      </main>
+    );
+  }
 }

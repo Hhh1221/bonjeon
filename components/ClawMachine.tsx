@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { DataStatusNotice, useSlowFlag } from "@/components/DataStatusNotice";
 import { GenrankOut } from "@/components/GenrankOut";
 import { VillageLogList } from "@/components/VillageLogList";
 import { useLocale } from "@/components/LocaleProvider";
@@ -29,9 +30,11 @@ import {
   type Body,
 } from "@/lib/physics";
 import { isMuted, playChute, playClose, playCoin, playHit, playSlip, playTap, playToggleClick, playWin, setMotor, setMuted, silenceHits, unlockAudio } from "@/lib/sounds";
+import { copyText } from "@/components/CopyQuestionsButton";
 import { useModalPresence } from "@/components/modalPresence";
+import type { ClawLocalPack } from "@/lib/clawLocal";
 import { readVillageLog, saveVillageLog, VILLAGE_LOG_EVENT, type VillageLogItem } from "@/lib/villageLog";
-import { bonjeonPairPath, bonjeonPath, brandPath, GENRANK_LINK, machinePath, naverSearchUrl, vsPairPath } from "@/lib/urls";
+import { bonjeonPairPath, bonjeonPath, brandPath, GENRANK_LINK, machinePath, naverMapUrl, naverSearchUrl, vsPairPath } from "@/lib/urls";
 
 const SOUND_KEY = "ai-claw.muted";
 const CHUTE_AIM = (CHUTE_X + CHUTE_RIGHT) / 2;
@@ -129,6 +132,7 @@ export function ClawMachine({
   catalog,
   initialDetails = null,
   bonjeonIds = [],
+  localScene = null,
 }: {
   categoryKey: string;
   categoryTab: string;
@@ -142,6 +146,7 @@ export function ClawMachine({
   catalog: CatalogCategory[];
   initialDetails?: CapsuleDetailPayload | null;
   bonjeonIds?: string[];
+  localScene?: ClawLocalPack | null;
 }) {
   const bonjeonIdSet = new Set(bonjeonIds);
   const router = useRouter();
@@ -150,7 +155,7 @@ export function ClawMachine({
   const tRef = useRef(t);
   localeRef.current = locale;
   tRef.current = t;
-  const shownCategory = localizedCategoryName(locale, categoryKey, categoryName);
+  const shownCategory = localScene ? localScene.regionName : localizedCategoryName(locale, categoryKey, categoryName);
   const [isPending, startTransition] = useTransition();
   const [switching, setSwitching] = useState(false);
   const [switchTimedOut, setSwitchTimedOut] = useState(false);
@@ -230,6 +235,7 @@ export function ClawMachine({
   detailStateRef.current = detailState;
 
   const loadDetails = useCallback(async () => {
+    if (localScene) return;
     if (detailsRef.current || detailStateRef.current === "loading" || detailStateRef.current === "ready") return;
     const requestId = detailRequest.current;
     detailStateRef.current = "loading";
@@ -254,7 +260,7 @@ export function ClawMachine({
       detailStateRef.current = "error";
       setDetailState("error");
     }
-  }, [categoryKey, weekStart]);
+  }, [categoryKey, weekStart, localScene]);
 
   function goMachine(key: string) {
     if (!key || key === categoryKey) return;
@@ -293,6 +299,8 @@ export function ClawMachine({
   const shownCitations = details?.citations.length ? details.citations : citations;
   const detailPending = detailState === "loading" || detailState === "idle";
   const machineBusy = switching || isPending;
+  const switchSlow = useSlowFlag(machineBusy);
+  const detailSlow = useSlowFlag(detailState === "loading");
 
   useEffect(() => {
     const refresh = () => {
@@ -836,6 +844,9 @@ export function ClawMachine({
         </div>
         <div className="paper-tabs">
           <div className="cat-picker">
+            {localScene ? (
+              <p className="cat-display local-scene-name">{localScene.weatherBadge}</p>
+            ) : (
             <button
               ref={catalogBtnRef}
               className="cat-display"
@@ -848,7 +859,10 @@ export function ClawMachine({
               <span>{shownCategory}</span>
               <b aria-hidden="true">▾</b>
             </button>
+            )}
           </div>
+          {localScene ? null : (
+            <>
           <button
             className="mini-key"
             type="button"
@@ -871,8 +885,31 @@ export function ClawMachine({
           >
             {t("popular5")}
           </button>
+            </>
+          )}
         </div>
         {staleAt ? <p className="stale-line">{t("staleMachine")}</p> : null}
+        {switchSlow ? <DataStatusNotice status="slow" /> : null}
+        {switchTimedOut ? <DataStatusNotice status="error" message={t("switchTimeout")} onRetry={retrySwitch} /> : null}
+        {detailSlow ? <DataStatusNotice status="slow" /> : null}
+        {detailState === "error" ? (
+          <DataStatusNotice
+            status="error"
+            message={t("aiFail")}
+            onRetry={() => {
+              detailStateRef.current = "idle";
+              setDetailState("idle");
+              void loadDetails();
+            }}
+          />
+        ) : null}
+        {!dolls.length ? (
+          <DataStatusNotice status="empty">
+            <Link className="soft-btn" href={machinePath("places-cafes")}>
+              {t("machineCafe")}
+            </Link>
+          </DataStatusNotice>
+        ) : null}
         <div className="glass">
           <canvas
             ref={canvasRef}
@@ -1061,6 +1098,10 @@ export function ClawMachine({
                     </a>
                     <GenrankOut short href={prizeCard.genrankUrl} label={`${prizeCard.name} ${t("rank", { rank: prizeCard.rank })}`} /> · {formatEditionDot(weekStart)}
                   </p>
+                  {localScene ? (
+                    <p className="blind-line">{prizeCard.blindLine}</p>
+                  ) : (
+                    <>
                   <div className="ai-row">
                     <p className="stat">
                       {detailPending && prizeCard.aiTotal == null
@@ -1095,7 +1136,7 @@ export function ClawMachine({
                       {prizeCard.partners.length ? (
                         prizeCard.partners.map((item) => (
                           <a className="chip" key={item.id} href={item.genrankUrl} {...GENRANK_LINK} aria-label={t("ariaPage", { name: item.name })}>
-                            {item.name} {item.answers} · GenRank ↗
+                            {item.name} {item.answers} · {t("grRecord")} ↗
                           </a>
                         ))
                       ) : (
@@ -1115,8 +1156,39 @@ export function ClawMachine({
                       </>
                     ) : null}
                   </div>
-                  <p className="saved-note">{t("savedDex")}</p>
-                  {previous ? (
+                    </>
+                  )}
+                  {localScene ? (
+                    <div className="local-prize">
+                      {localScene.photoUrl ? (
+                        <img className="geo-photo is-sharp" src={localScene.photoUrl} alt={localScene.photoTitle} width={640} height={168} />
+                      ) : (
+                        <p>{localScene.photoLabel}</p>
+                      )}
+                      <p>
+                        {localScene.regionName} · {prizeCard.name} <GenrankOut href={prizeCard.genrankUrl} label={prizeCard.name} />{" "}
+                        <GenrankOut href={localScene.questionUrl} label={localScene.regionName} />
+                      </p>
+                      <div className="next-actions">
+                        <a className="soft-btn" href={naverMapUrl(`${localScene.mapQuery} ${prizeCard.name}`)} target="_blank" rel="noopener noreferrer">
+                          {t("clawMapSearch")}
+                        </a>
+                        <button
+                          className="soft-btn"
+                          type="button"
+                          onClick={() => {
+                            const shop = localScene.shops.find((item) => item.id === prizeCard.id);
+                            const text = `${localScene.weatherBadge}\n${localScene.regionName} · ${prizeCard.name}${shop ? ` · ${shop.share}%` : ""}\n${localScene.photoTitle}\n출처: GenRank.com`;
+                            void copyText(text).then((ok) => setCopied(ok));
+                          }}
+                        >
+                          {copied ? t("copied") : t("clawCopyCourse")}
+                        </button>
+                      </div>
+                    </div>
+                  ) : null}
+                  <p className="saved-note">{localScene ? t("clawLocalSaved") : t("savedDex")}</p>
+                  {localScene ? null : previous ? (
                     <div className="prize-compare">
                       <p>
                         {t("prizeVsLine", {
@@ -1136,11 +1208,11 @@ export function ClawMachine({
                         </p>
                       ) : null}
                     </div>
-                  ) : (
+                  ) : localScene ? null : (
                     <p className="prize-hint">{t("prizeNeedOne", { brand: brandWithParticle(prizeCard.name, locale) })}</p>
                   )}
                   <div className="next-actions">
-                    {previous && bonjeonIdSet.has(prizeCard.id) && bonjeonIdSet.has(previous.id) ? (
+                    {localScene ? null : previous && bonjeonIdSet.has(prizeCard.id) && bonjeonIdSet.has(previous.id) ? (
                       <Link className="primary-btn" href={bonjeonPairPath(prizeCard.id, previous.id)}>
                         {t("prizeCompareBonjeon")}
                       </Link>
@@ -1160,7 +1232,7 @@ export function ClawMachine({
                         {t("prizeVsMore")}
                       </Link>
                     ) : null}
-                    {bonjeonIdSet.has(prizeCard.id) ? (
+                    {!localScene && bonjeonIdSet.has(prizeCard.id) ? (
                       <Link
                         className={previous && bonjeonIdSet.has(previous.id) ? "soft-btn" : "primary-btn"}
                         href={bonjeonPath(prizeCard.id)}
@@ -1179,6 +1251,7 @@ export function ClawMachine({
                       {t("playAgain")}
                     </button>
                   </div>
+                  {localScene ? null : (
                   <div className="text-links">
                     <button type="button" onClick={() => copyBoast(prizeCard)}>
                       {copied ? t("copied") : t("copyBoast")}
@@ -1188,6 +1261,7 @@ export function ClawMachine({
                       {t("naverSearch")}
                     </a>
                   </div>
+                  )}
                   <p className="fine">
                     <a href={prizeCard.genrankUrl} {...GENRANK_LINK}>
                       {t("genrankOriginal")}

@@ -1,8 +1,7 @@
 import { Suspense } from "react";
 import { ClawMachine } from "@/components/ClawMachine";
+import { DataStatusNotice } from "@/components/DataStatusNotice";
 import { HomeReviewSections } from "@/components/HomeReviewSections";
-import { RetryButton } from "@/components/RetryButton";
-import { NoteText } from "@/components/NoteText";
 import { UiText } from "@/components/UiText";
 import { BONJEON_CATEGORIES, ftcGenrankIds, loadBonjeonBrands } from "@/lib/bonjeon";
 import { brandKey, loadCapsuleDetails, loadCatalog, loadMachine, within, type CapsuleDetailPayload, type MachinePayload } from "@/lib/machine";
@@ -79,39 +78,29 @@ export async function MachineScreen({ categoryKey, week, prerendered = false }: 
           <h1>
             <UiText k="boothMachine" />
           </h1>
-          <p>
-            {empty || noDolls ? (
-              <UiText k="machineEmpty" />
-            ) : !loaded.ok && loaded.code !== "NOT_FOUND" ? (
-              <NoteText message={loaded.message} />
-            ) : (
-              <UiText k="machineMissing" />
-            )}
-          </p>
+          {empty || noDolls ? (
+            <DataStatusNotice status="empty" message="">
+              <Link className="soft-btn" href={machinePath("places-cafes")}>
+                <UiText k="machineCafe" />
+              </Link>
+              <Link className="soft-btn" href={machinePath("services-restaurant-brands")}>
+                <UiText k="machineRestaurants" />
+              </Link>
+              <Link className="soft-btn" href={machinePath("places-dining")}>
+                <UiText k="machineDining" />
+              </Link>
+            </DataStatusNotice>
+          ) : (
+            <DataStatusNotice
+              status="error"
+              message={!loaded.ok ? loaded.message : undefined}
+            />
+          )}
           {!loaded.ok && loaded.retryAfterSeconds ? (
             <p>
               <UiText k="retryAfter" vars={{ seconds: loaded.retryAfterSeconds }} />
             </p>
           ) : null}
-          <div className="next-actions">
-            <Link className="primary-btn" href="/claw">
-              <UiText k="backMachine" />
-            </Link>
-            <RetryButton />
-          </div>
-          <p>
-            <Link href={machinePath("places-cafes")}>
-              <UiText k="machineCafe" />
-            </Link>
-            {" · "}
-            <Link href={machinePath("services-restaurant-brands")}>
-              <UiText k="machineRestaurants" />
-            </Link>
-            {" · "}
-            <Link href={machinePath("places-dining")}>
-              <UiText k="machineDining" />
-            </Link>
-          </p>
           <p>
             <UiText k="sourceLine" />
           </p>

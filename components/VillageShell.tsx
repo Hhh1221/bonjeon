@@ -51,8 +51,12 @@ export function VillageShell({ children }: { children: React.ReactNode }) {
               : booth.id === "updown"
                 ? [t("guideUpdown1"), t("guideUpdown2"), t("guideUpdown3")]
                 : booth.id === "local"
-                  ? [t("guideLocal1"), t("guideLocal2"), t("guideLocal3")]
-                  : [t("guideMachine1"), t("guideMachine2"), t("guideMachine3")];
+                  ? [t("guideGeo1"), t("guideGeo2"), t("guideGeo3")]
+                  : booth.id === "marble"
+                    ? [t("guideMarble1"), t("guideMarble2"), t("guideMarble3")]
+                    : booth.id === "auction"
+                      ? [t("guideAuction1"), t("guideAuction2"), t("guideAuction3")]
+                      : [t("guideMachine1"), t("guideMachine2"), t("guideMachine3")];
 
   // 페이지를 옮기면 열려 있던 창이 새 화면을 덮지 않게 모두 닫는다.
   useEffect(() => {
@@ -167,7 +171,13 @@ export function VillageShell({ children }: { children: React.ReactNode }) {
           </a>
         </div>
         <div className="village-subbar">
-          <span className="village-subbar-name">{boothName(locale, booth.id, booth.name)}</span>
+          <nav className="village-tabs" aria-label={t("boothAria")}>
+            {BOOTHS.map((item) => (
+              <Link key={item.id} className={booth.id === item.id ? "on" : ""} href={item.href}>
+                {boothName(locale, item.id, item.name)}
+              </Link>
+            ))}
+          </nav>
           <a href={genrankHomeUrl()} target="_blank" rel="noopener noreferrer">
             {t("sourceLine")}
           </a>

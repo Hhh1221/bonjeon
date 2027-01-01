@@ -200,6 +200,9 @@ h3,
 .village-brand,
 .village-current,
 .village-booths strong,
+.geo-page h1,
+.geo-page h2,
+.geo-big,
 .vs-mark,
 .vs-badge,
 .log-sticky h2 {
@@ -1015,13 +1018,16 @@ html[lang="my"] .vs-next {
 
   .village-subbar {
     display: flex;
-    flex: 0 0 calc(100% + 20px);
+    flex: 0 0 100%;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 6px;
+    width: 100%;
+    max-width: 100%;
     height: 30px;
-    margin: 0 -10px;
-    padding: 0 14px;
+    margin: 0;
+    padding: 0 8px;
+    box-sizing: border-box;
     background: #f7f2e7;
     color: #1f4d3e;
     font-size: 12px;
@@ -1029,14 +1035,43 @@ html[lang="my"] .vs-next {
     white-space: nowrap;
   }
 
-  .village-subbar-name {
-    font-family: "Gmarket Sans", var(--font-display);
-    font-size: 13px;
+  .village-tabs {
+    display: flex;
+    flex: 1 1 0;
+    gap: 6px;
+    min-width: 0;
+    max-width: calc(100% - 108px);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
   }
 
-  .village-subbar a {
+  .village-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .village-tabs a {
+    flex: 0 0 auto;
+    scroll-snap-align: start;
+    padding: 2px 6px;
+    border-radius: 999px;
     color: #1f4d3e;
     text-decoration: none;
+    font-family: "Gmarket Sans", var(--font-display);
+    font-size: 11px;
+  }
+
+  .village-tabs a.on {
+    background: #1f4d3e;
+    color: #ffffff;
+  }
+
+  .village-subbar > a {
+    flex: 0 0 auto;
+    color: #1f4d3e;
+    text-decoration: none;
+    white-space: nowrap;
   }
 }
 
@@ -3677,3 +3712,313 @@ button:active,
     opacity: 1;
   }
 }
+
+.geo-page h1 {
+  margin: 0 0 8px;
+  font-size: 28px;
+}
+
+.geo-edition,
+.geo-meta,
+.geo-note,
+.geo-pick-name {
+  margin: 0 0 10px;
+  color: #5c564c;
+  font-size: 13px;
+}
+
+.geo-round-label {
+  margin: 0 0 8px;
+  color: #1f4d3e;
+  font-weight: 800;
+}
+
+.geo-clues {
+  display: grid;
+  gap: 12px;
+}
+
+.geo-card,
+.geo-result,
+.geo-finish,
+.geo-map-wrap {
+  padding: 16px;
+  border-radius: 16px;
+  background: #ffffff;
+}
+
+.geo-card h2,
+.geo-result h2,
+.geo-finish h2 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+
+.geo-card ol {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.geo-card li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 6px;
+}
+
+.geo-big {
+  margin: 0;
+  color: #1f4d3e;
+  font-size: 22px;
+}
+
+.geo-photo {
+  display: block;
+  width: 100%;
+  height: 168px;
+  object-fit: cover;
+  border-radius: 12px;
+  filter: blur(10px);
+  transform: scale(1.04);
+}
+
+.geo-photo.is-sharp {
+  filter: none;
+  transform: none;
+}
+
+.geo-map-wrap {
+  margin-top: 12px;
+}
+
+.geo-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.geo-map {
+  display: block;
+  width: 100%;
+  max-width: 360px;
+  margin: 0 auto;
+  touch-action: manipulation;
+}
+
+.geo-land {
+  fill: #dce8df;
+  stroke: #1f4d3e;
+  stroke-width: 1.4;
+}
+
+.geo-pin-hit {
+  fill: transparent;
+  cursor: pointer;
+}
+
+.geo-pin {
+  fill: #b84a39;
+  stroke: #ffffff;
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+
+.geo-pin.on {
+  fill: #1f4d3e;
+}
+
+.geo-pin-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.geo-confirm {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.geo-result,
+.geo-finish {
+  margin-top: 12px;
+}
+
+.data-status {
+  margin: 10px 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #1f4d3e;
+}
+
+.data-status p {
+  margin: 0 0 8px;
+}
+
+.data-status-detail {
+  color: #5c564c;
+  font-size: 13px;
+}
+
+.data-status .retry-btn,
+.data-status .next-actions {
+  margin-top: 4px;
+}
+
+.geo-result-shops {
+  margin: 8px 0;
+  padding-left: 18px;
+}
+
+@media (min-width: 768px) {
+  .village-tabs {
+    display: none;
+  }
+}
+
+.marble-cash,
+.marble-here,
+.marble-fact,
+.claw-weather {
+  margin: 0 0 10px;
+  color: #1f4d3e;
+  font-weight: 700;
+}
+
+.marble-board {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-rows: repeat(5, minmax(52px, auto));
+  gap: 4px;
+  margin: 0 0 14px;
+  padding: 8px;
+  border-radius: 16px;
+  background: #f7f2e7;
+}
+
+.marble-tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 4px;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #1f4d3e;
+  font-size: 12px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.marble-tile.is-here {
+  outline: 2px solid #b84a39;
+}
+
+.marble-tile.is-owned {
+  background: #dceadf;
+}
+
+.marble-tile.is-key {
+  background: #f3e2b3;
+}
+
+.marble-center {
+  grid-column: 2 / 5;
+  grid-row: 2 / 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 14px;
+  background: #ffffff;
+}
+
+.marble-dice {
+  margin: 0;
+  font-family: "Gmarket Sans", var(--font-display);
+  font-size: 36px;
+  color: #1f4d3e;
+}
+
+.marble-card,
+.auction-card {
+  margin-top: 8px;
+}
+
+.auction-blind {
+  margin: 0 0 8px;
+  font-family: "Gmarket Sans", var(--font-display);
+  font-size: 22px;
+  color: #1f4d3e;
+}
+
+.auction-bids {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+
+.auction-bids .on {
+  background: #1f4d3e;
+  color: #ffffff;
+}
+
+.claw-mode {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+
+.claw-mode button {
+  flex: 1 1 0;
+  min-height: 40px;
+  border: 0;
+  border-radius: 12px;
+  background: #f7f2e7;
+  color: #1f4d3e;
+  font: inherit;
+  font-weight: 800;
+}
+
+.claw-mode button.on {
+  background: #1f4d3e;
+  color: #ffffff;
+}
+
+.claw-local-bar {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+
+.claw-local-bar select {
+  width: 100%;
+  margin-top: 4px;
+  min-height: 40px;
+}
+
+.local-scene-name {
+  margin: 0;
+  font-size: 12px;
+}
+
+.local-prize {
+  margin: 10px 0;
+}
+
+@media (max-width: 390px) {
+  .marble-tile {
+    min-height: 46px;
+    font-size: 11px;
+  }
+
+  .marble-dice {
+    font-size: 30px;
+  }
+}
+

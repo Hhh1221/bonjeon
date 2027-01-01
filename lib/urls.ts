@@ -78,6 +78,10 @@ export function naverSearchUrl(name: string): string {
   return `https://search.naver.com/search.naver?query=${encodeURIComponent(name)}`;
 }
 
+export function naverMapUrl(query: string): string {
+  return `https://map.naver.com/p/search/${encodeURIComponent(query)}`;
+}
+
 export function bonjeonUrl(): string {
   return "https://rank-village.vercel.app/";
 }

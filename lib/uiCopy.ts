@@ -8,6 +8,8 @@ import { findPaybackReversal } from "./discovery";
 
 const BOOTH_NAME: Record<string, MessageKey> = {
   local: "boothLocal",
+  marble: "boothMarble",
+  auction: "boothAuction",
   claw: "boothMachine",
   vs: "boothVs",
   roulette: "boothRoulette",
@@ -19,6 +21,8 @@ const BOOTH_NAME: Record<string, MessageKey> = {
 
 const BOOTH_SUMMARY: Record<string, MessageKey> = {
   local: "boothLocalSummary",
+  marble: "boothMarbleSummary",
+  auction: "boothAuctionSummary",
   claw: "boothClawSummary",
   vs: "boothVsSummary",
   roulette: "boothRouletteSummary",
