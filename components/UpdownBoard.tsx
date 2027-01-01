@@ -95,7 +95,7 @@ export function UpdownBoard({ data, note }: { data: GamePayload | null; note: st
                   창업 본전에서 자세히 계산하기 &gt;
                 </Link>
                 <Link className="soft-btn" href="/gap">
-                  AI 1위의 배신에서 실제 폐점·본전 격차 보기 &gt;
+                  폐점 기록 확인하기 &gt;
                 </Link>
               </div>
             </section>

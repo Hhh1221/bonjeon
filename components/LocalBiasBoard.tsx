@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { copyText } from "@/components/CopyQuestionsButton";
 import { GenrankOut } from "@/components/GenrankOut";
+import { leafLabel } from "@/lib/leafLabels";
 import type { LocalBiasPayload, LocalRegionOption } from "@/lib/localBias";
 import { bonjeonPath } from "@/lib/urls";
 
@@ -173,14 +174,14 @@ export function LocalBiasBoard({
 
   return (
     <main className="bonjeon-page rumor-page local-page">
-      <h1>우리 동네 AI 편식 경보</h1>
-      <p className="local-lead">전국 84개 지역에서 AI가 어떤 가게만 편식해 부르는지, 실제 인용 글과 전국 프랜차이즈 비율을 바로 까봅니다.</p>
+      <h1>AI가 미는 우리 동네 가게</h1>
+      <p className="local-lead">전국 84개 지역에서 AI가 어떤 가게를 자주 부르는지, 인용한 글과 함께 보여드려요.</p>
 
       {pin ? (
         <section className="local-pin">
           <p>
             저장한 동네: {regions.find((item) => item.slug === pin.region)?.name || pin.region} ·{" "}
-            {regions.find((item) => item.slug === pin.region)?.leaves.find((item) => item.key === pin.leaf)?.label || pin.leaf}
+            {regions.find((item) => item.slug === pin.region)?.leaves.find((item) => item.key === pin.leaf)?.label || leafLabel(pin.leaf)}
           </p>
           <p>매주 일요일 새 에디션이 나오면 저장한 동네의 신규 진입·이탈 가게를 첫 화면에서 바로 비교합니다.</p>
           {pin.region !== region || pin.leaf !== leaf ? (
@@ -234,7 +235,7 @@ export function LocalBiasBoard({
         <label>
           업종
           <select value={leaf} onChange={(event) => void load(region, event.target.value)}>
-            {(leaves.length ? leaves : [{ key: leaf, label: leaf, published: true }]).map((item) => (
+            {(leaves.length ? leaves : [{ key: leaf, label: "동네 업종", published: true }]).map((item) => (
               <option key={item.key} value={item.key}>
                 {item.label}
               </option>
@@ -296,7 +297,7 @@ export function LocalBiasBoard({
           </section>
 
           <section className="rumor-section">
-            <h2>AI가 실제로 베껴 쓴 동네 출처 글</h2>
+            <h2>AI 답변에 인용된 동네 출처 글</h2>
             {data.citations.length ? (
               <ol className="local-cites">
                 {data.citations.map((item) => (

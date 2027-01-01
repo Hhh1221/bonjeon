@@ -296,9 +296,9 @@ class Demo:
         self.hold(2.0)
 
     def gap(self):
-        self.log("AI 1위의 배신")
-        ready = self.page.get_by_role("heading", name=re.compile("업종별 대비|AI 1위의 배신"))
-        self.go_booth("AI 1위의 배신", "/gap", ready)
+        self.log("AI 1위, 실제로는?")
+        ready = self.page.get_by_role("heading", name=re.compile("업종별 대비|AI 1위, 실제로는\\?"))
+        self.go_booth("AI 1위, 실제로는?", "/gap", ready)
         cards = self.page.get_by_text(re.compile("이디야|삼송빵집|폐점·명의변경이 많은 곳|숨은 알짜"))
         if self.seen(cards, 8000):
             self.scroll_to(cards.first, at=0.35, ms=1100)

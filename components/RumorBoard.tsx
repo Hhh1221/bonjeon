@@ -214,7 +214,7 @@ export function RumorBoard({
           창업 본전에서 내 예산·질문지 확인하기 &gt;
         </Link>
         <Link className="soft-btn" href="/gap">
-          AI 1위의 배신에서 실제 폐점·본전 격차 보기 &gt;
+          폐점 기록 확인하기 &gt;
         </Link>
       </div>
     </main>

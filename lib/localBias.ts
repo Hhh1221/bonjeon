@@ -1,8 +1,8 @@
 import ftcFile from "@/data/ftc-franchises.json";
-import { MACHINE_CATEGORIES } from "./categories";
 import { formatEditionKo } from "./dates";
 import { getQuestionResults, getRankings, getRegions, latestCompletedWeekStart } from "./genrank";
 import { safeCitationTitle } from "./copy";
+import { leafLabel } from "./leafLabels";
 import { brandKey, within } from "./machine";
 import type { QuestionResultsResponse, RegionRow } from "./types";
 import { genrankBrandUrl, genrankQuestionUrl } from "./urls";
@@ -19,8 +19,6 @@ interface FtcBrand {
 }
 
 const ftc = ftcFile as { brands: FtcBrand[] };
-
-const LEAF_LABEL: Record<string, string> = Object.fromEntries(MACHINE_CATEGORIES.map((item) => [item.key, item.tab]));
 
 export interface LocalRegionOption {
   slug: string;
@@ -71,10 +69,6 @@ export interface LocalBiasHome {
   regions: LocalRegionOption[];
   payload: LocalBiasPayload | null;
   note: string;
-}
-
-function leafLabel(key: string) {
-  return LEAF_LABEL[key] || key;
 }
 
 function regionOptions(rows: RegionRow[]): LocalRegionOption[] {

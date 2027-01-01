@@ -140,8 +140,8 @@ export function GapBoard({
 
   return (
     <main className="bonjeon-page rumor-page">
-      <h1>AI 1위의 배신</h1>
-      <p className="rumor-sub">AI 순위와 실제 생존·본전 기록을 맞대 봅니다. 출처: GenRank.com</p>
+      <h1>AI 1위, 실제로는?</h1>
+      <p className="rumor-sub">AI 순위와 실제 폐점·본전이 얼마나 다른지 업종별로 비교해 보세요. 출처: GenRank.com</p>
       <div className="rumor-picker">
         <div className="rumor-tabs">
           {FTC_TABS.map((item) => (
@@ -215,7 +215,7 @@ export function GapBoard({
         </div>
       ) : null}
       <Link className="primary-btn" href="/rumor">
-        AI 소문방에서 AI가 믿은 출처 까보기 &gt;
+        출처 보기 &gt;
       </Link>
     </main>
   );

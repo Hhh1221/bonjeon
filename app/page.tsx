@@ -6,9 +6,9 @@ import { pageMetadata } from "@/lib/seo";
 export const revalidate = 3600;
 
 export const metadata: Metadata = pageMetadata({
-  title: "우리 동네 AI 편식 경보",
+  title: "AI가 미는 우리 동네 가게",
   description:
-    "전국 84개 지역에서 AI가 어떤 가게만 편식해 부르는지, 실제 인용 글과 전국 프랜차이즈 비율을 바로 까봅니다. 출처: GenRank.com",
+    "전국 84개 지역에서 AI가 자주 부르는 동네 가게와 실제 인용 글, 전국 프랜차이즈 비율을 바로 확인하세요.",
   path: "/",
   imagePath: "/opengraph-image.png",
   imageWidth: 1280,

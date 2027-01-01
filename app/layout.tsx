@@ -7,11 +7,11 @@ import "./globals.css";
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "랭크빌리지 · 우리 동네 AI 편식 경보",
+    default: "랭크빌리지 · AI가 미는 우리 동네 가게",
     template: "%s · 랭크빌리지",
   },
   description:
-    "전국 84개 지역에서 AI가 어떤 가게만 편식해 부르는지, 실제 인용 글과 전국 프랜차이즈 비율을 바로 까봅니다. 출처: GenRank.com",
+    "전국 84개 지역에서 AI가 자주 부르는 동네 가게와 실제 인용 글, 전국 프랜차이즈 비율을 바로 확인하세요.",
   robots: { index: true, follow: true },
   alternates: { canonical: SITE_URL },
   openGraph: {
@@ -19,10 +19,10 @@ export const metadata: Metadata = {
     locale: "ko_KR",
     url: SITE_URL,
     siteName: "랭크빌리지",
-    title: "랭크빌리지 · 우리 동네 AI 편식 경보",
+    title: "랭크빌리지 · AI가 미는 우리 동네 가게",
     description:
-      "전국 84개 지역에서 AI가 어떤 가게만 편식해 부르는지, 실제 인용 글과 전국 프랜차이즈 비율을 바로 까봅니다. 출처: GenRank.com",
-    images: [{ url: "/opengraph-image.png", width: 1280, height: 720, alt: "랭크빌리지 · 우리 동네 AI 편식 경보" }],
+      "전국 84개 지역에서 AI가 자주 부르는 동네 가게와 실제 인용 글, 전국 프랜차이즈 비율을 바로 확인하세요.",
+    images: [{ url: "/opengraph-image.png", width: 1280, height: 720, alt: "랭크빌리지 · AI가 미는 우리 동네 가게" }],
   },
 };
 

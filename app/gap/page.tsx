@@ -8,8 +8,8 @@ import { pageMetadata } from "@/lib/seo";
 export const revalidate = 3600;
 
 export const metadata: Metadata = pageMetadata({
-  title: "AI 1위의 배신",
-  description: "AI 순위와 실제 폐점·본전이 얼마나 다른지 업종마다 맞대 봅니다. GenRank.com 순위와 공정위 공시로 계산합니다. 출처: GenRank.com",
+  title: "AI 1위, 실제로는?",
+  description: "AI 순위와 실제 폐점·본전이 얼마나 다른지 업종별로 비교해 보세요. 출처: GenRank.com",
   path: "/gap",
   imagePath: "/gap/opengraph-image",
 });

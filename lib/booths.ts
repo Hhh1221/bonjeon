@@ -9,8 +9,8 @@ export const BOOTHS: Booth[] = [
   {
     id: "local",
     href: "/",
-    name: "우리 동네 AI 편식",
-    summary: "이 동네에서 AI가 어떤 가게만 부르는지, 실제 인용 글과 같이 까봅니다.",
+    name: "AI가 미는 우리 동네 가게",
+    summary: "이 동네에서 AI가 어떤 가게를 자주 부르는지, 인용한 글과 함께 보여드려요.",
   },
   {
     id: "claw",
@@ -39,8 +39,8 @@ export const BOOTHS: Booth[] = [
   {
     id: "gap",
     href: "/gap",
-    name: "AI 1위의 배신",
-    summary: "AI 순위와 실제 폐점·본전이 얼마나 다른지, 업종마다 직접 까봅니다.",
+    name: "AI 1위, 실제로는?",
+    summary: "AI 순위와 실제 폐점·본전이 얼마나 다른지 업종별로 비교해 보세요.",
   },
   {
     id: "rumor",
