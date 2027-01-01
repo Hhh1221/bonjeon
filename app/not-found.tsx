@@ -10,7 +10,7 @@ export default function NotFound() {
       <p>
         <UiText k="notFoundBody" />
       </p>
-      <Link href="/">
+      <Link href="/claw">
         <UiText k="backMachine" />
       </Link>
       <p>

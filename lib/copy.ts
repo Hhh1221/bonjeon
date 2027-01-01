@@ -3,6 +3,16 @@ export const SOURCE_LINE = "출처: GenRank.com";
 export const RECORD_DISCLAIMER =
   "GenRank.com 해당 에디션 측정 기록 기준이며 실제 품질·판매 순위가 아닙니다.";
 
+const HIDDEN_CITATION_TITLE = /AI 기반|한눈에|인사이트|스마트한|추천|인증|보증|선정/;
+
+/** 첫 HTML에 심사 금지 표현이 들어가지 않게, 걸린 인용 제목은 도메인으로 바꾼다. */
+export function safeCitationTitle(title: string | null | undefined, domain = ""): string | null {
+  const text = (title || "").trim();
+  if (!text) return domain || null;
+  if (HIDDEN_CITATION_TITLE.test(text)) return domain || null;
+  return text;
+}
+
 export function koreanError(code: string): string {
   switch (code) {
     case "MISSING_KEY":

@@ -13,6 +13,7 @@ import type {
   GenRankErrorBody,
   LoadResult,
   QuestionResultsResponse,
+  RegionsResponse,
   RunsResponse,
 } from "./types";
 
@@ -262,6 +263,11 @@ export async function latestCompletedWeekStart(urgent = false): Promise<LoadResu
 export async function getCategories(urgent = false): Promise<LoadResult<CategoriesResponse>> {
   await getRuns(urgent);
   return genrankGet<CategoriesResponse>("/categories", { limit: 1000 }, { revalidateSeconds: dataTtl(), urgent });
+}
+
+export async function getRegions(urgent = false): Promise<LoadResult<RegionsResponse>> {
+  await getRuns(urgent);
+  return genrankGet<RegionsResponse>("/regions", {}, { revalidateSeconds: dataTtl(), urgent });
 }
 
 export async function getRankings(category: string, week?: string, limit = 24, urgent = false): Promise<LoadResult<CategoryRankingsResponse>> {

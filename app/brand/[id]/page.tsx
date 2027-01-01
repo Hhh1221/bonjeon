@@ -35,7 +35,7 @@ export default async function BrandPage({ params, searchParams }: Props) {
         <h1>브랜드 기록</h1>
         <p>{overview.message}</p>
         <div className="next-actions">
-          <Link className="primary-btn" href="/">
+          <Link className="primary-btn" href="/claw">
             순위뽑기로 돌아가기
           </Link>
           <RetryButton />
@@ -109,7 +109,7 @@ export default async function BrandPage({ params, searchParams }: Props) {
         </a>
       </p>
       <p>
-        <Link href="/">기계로 돌아가기</Link>
+        <Link href="/claw">기계로 돌아가기</Link>
       </p>
       <p>GenRank.com 해당 에디션 측정 기록 기준이며 실제 품질·판매 순위가 아닙니다.</p>
     </main>

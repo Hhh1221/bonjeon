@@ -91,7 +91,7 @@ export async function MachineScreen({ categoryKey, week, prerendered = false }: 
             </p>
           ) : null}
           <div className="next-actions">
-            <Link className="primary-btn" href="/">
+            <Link className="primary-btn" href="/claw">
               <UiText k="backMachine" />
             </Link>
             <RetryButton />

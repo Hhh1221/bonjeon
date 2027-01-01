@@ -1,5 +1,6 @@
 import ftcFile from "@/data/ftc-franchises.json";
 import type { BonjeonBrand, BonjeonCitation, BonjeonPayload, ExitLabel } from "@/lib/bonjeonCalc";
+import { safeCitationTitle } from "@/lib/copy";
 import { getCategoryHistory, getCitations, getRankings, latestCompletedWeekStart } from "@/lib/genrank";
 import { brandKey } from "@/lib/machine";
 import type { CitationDomain, RankingRow } from "@/lib/types";
@@ -45,7 +46,7 @@ function citationPair(domains: CitationDomain[]): BonjeonCitation[] {
     const titled = domain.urls.find((item) => item.title) || domain.urls[0];
     picked.push({
       domain: domain.domain,
-      title: titled?.title || domain.domain,
+      title: safeCitationTitle(titled?.title, domain.domain) || domain.domain,
       url: titled?.url || null,
     });
     if (picked.length === 2) break;

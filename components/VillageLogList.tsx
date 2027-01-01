@@ -179,7 +179,7 @@ export function VillageLogList({ onClose }: { onClose?: () => void }) {
         {!items.length ? (
           <div className="log-empty empty-note">
             <p>아직 저장된 브랜드가 없습니다. 순위뽑기에서 뽑거나 순위 대결에서 고르면 여기에 자동으로 남습니다.</p>
-            <Link className="soft-btn" href="/" onClick={onClose}>
+            <Link className="soft-btn" href="/claw" onClick={onClose}>
               순위뽑기로 돌아가기
             </Link>
           </div>

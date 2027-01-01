@@ -43,7 +43,7 @@ export default async function CategoryPage({ params }: Props) {
         <h1>카테고리 순위</h1>
         <p>{latest.message}</p>
         <div className="next-actions">
-          <Link className="primary-btn" href="/">
+          <Link className="primary-btn" href="/claw">
             순위뽑기로 돌아가기
           </Link>
           <RetryButton />
@@ -58,7 +58,7 @@ export default async function CategoryPage({ params }: Props) {
         <h1>{found?.name_ko || key}</h1>
         <p>{rankings.message}</p>
         <div className="next-actions">
-          <Link className="primary-btn" href="/">
+          <Link className="primary-btn" href="/claw">
             순위뽑기로 돌아가기
           </Link>
           <RetryButton />

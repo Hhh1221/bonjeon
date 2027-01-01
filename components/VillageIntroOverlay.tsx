@@ -48,6 +48,7 @@ export function VillageIntroOverlay({ onDone }: { onDone: () => void }) {
   useEffect(() => {
     if (boothsPrefetched) return;
     boothsPrefetched = true;
+    router.prefetch("/claw");
     router.prefetch("/vs");
     router.prefetch("/roulette");
     router.prefetch("/updown");

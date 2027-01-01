@@ -49,7 +49,13 @@ export function VillageShell({ children }: { children: React.ReactNode }) {
               ? [t("guideRoulette1"), t("guideRoulette2"), t("guideRoulette3")]
               : booth.id === "updown"
                 ? [t("guideUpdown1"), t("guideUpdown2"), t("guideUpdown3")]
-                : [t("guideMachine1"), t("guideMachine2"), t("guideMachine3")];
+                : booth.id === "local"
+                  ? [
+                      "지역과 업종을 고르면 그 동네 AI 답변이 어떤 가게에 몰렸는지 바로 보여 줍니다.",
+                      "가게마다 전국 프랜차이즈인지 동네 로컬인지 나누고, 실제 인용 글을 같이 봅니다.",
+                      "내 동네 핀을 저장해 두면 다음 주 새 에디션에서 새로 들어온 가게와 빠진 가게를 비교합니다.",
+                    ]
+                  : [t("guideMachine1"), t("guideMachine2"), t("guideMachine3")];
 
   // 페이지를 옮기면 열려 있던 창이 새 화면을 덮지 않게 모두 닫는다.
   useEffect(() => {

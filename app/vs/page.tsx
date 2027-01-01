@@ -44,7 +44,7 @@ export default async function VsPage({
           <Link className="primary-btn" href="/vs?category=places-cafes">
             카페 대결로 돌아가기
           </Link>
-          <Link className="soft-btn" href="/">
+          <Link className="soft-btn" href="/claw">
             순위뽑기로 돌아가기
           </Link>
           <RetryButton />

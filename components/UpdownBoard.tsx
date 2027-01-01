@@ -64,7 +64,10 @@ export function UpdownBoard({ data, note }: { data: GamePayload | null; note: st
       ) : (
         <>
           <section className="rumor-section">
-            <h2>{question.text}</h2>
+            <h2>
+              {question.text}
+              <GenrankOut href={brand.genrankUrl} label={`${brand.name} GenRank.com 페이지`} />
+            </h2>
             <div className="updown-picks">
               <button className={`vs-card${picked === "higher" ? " is-picked" : ""}${picked && question.higher ? " is-correct" : ""}${picked === "higher" && !correct ? " is-wrong" : ""}`} type="button" onClick={() => choose("higher")}>
                 더 비싸다

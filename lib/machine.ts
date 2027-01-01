@@ -1,4 +1,5 @@
 import { categoryGroup, findMachineCategory, isCategoryKey, isRegulatedCategory, type CatalogCategory } from "./categories";
+import { safeCitationTitle } from "./copy";
 import { formatEditionKo, editionWeekLabel } from "./dates";
 import { getCategories, getCitations, getGraph, getMatrix, getRankings, latestCompletedWeekStart } from "./genrank";
 import type { CategoryGraphResponse, LoadFail } from "./types";
@@ -157,7 +158,7 @@ function citationFor(
   const chosen = named || found?.urls[0];
   return {
     domain,
-    title: named?.title || null,
+    title: named?.title ? safeCitationTitle(named.title, domain) : null,
     url: chosen?.url || null,
   };
 }
@@ -356,7 +357,7 @@ export async function loadCapsuleDetails(
   const citationRows: MachineCitation[] = citations?.ok
     ? citations.data.domains.slice(0, 4).map((domain) => ({
         domain: domain.domain,
-        title: domain.urls[0]?.title || null,
+        title: safeCitationTitle(domain.urls[0]?.title, domain.domain),
         url: domain.urls[0]?.url || null,
       }))
     : [];

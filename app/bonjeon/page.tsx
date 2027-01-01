@@ -30,7 +30,7 @@ export default async function BonjeonPage() {
         </h1>
         <p>{loaded.message}</p>
         <div className="next-actions">
-          <Link className="primary-btn" href="/">
+          <Link className="primary-btn" href="/claw">
             <UiText k="backMachine" />
           </Link>
           <RetryButton />

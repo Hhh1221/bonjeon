@@ -207,7 +207,7 @@ export function BonjeonBoard({ data }: { data: BonjeonPayload }) {
                 {categoryTab(locale, item.key, item.tab)}
               </button>
             ))}
-          <Link className="primary-btn" href="/">
+          <Link className="primary-btn" href="/claw">
             {t("backMachine")}
           </Link>
         </div>
@@ -269,7 +269,7 @@ export function BonjeonBoard({ data }: { data: BonjeonPayload }) {
         <div className="log-chips">
           <p>내 기록에는 공정위 공시와 맞는 브랜드가 아직 없습니다. 카페 기계에서 뽑으면 여기서 바로 비교할 수 있습니다.</p>
           <div>
-            <Link className="chip" href="/">
+            <Link className="chip" href="/claw">
               순위뽑기로 돌아가기
             </Link>
           </div>

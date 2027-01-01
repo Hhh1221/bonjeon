@@ -355,6 +355,7 @@ export interface QuestionResultsResponse {
       url: string;
       domain: string;
       title: string | null;
+      type?: string | null;
     }>;
     status: "ok" | "empty" | "failed";
   }>;

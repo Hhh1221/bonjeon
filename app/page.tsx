@@ -1,20 +1,21 @@
 import type { Metadata } from "next";
-import { MachineScreen } from "@/components/MachineScreen";
-import { DEFAULT_CATEGORY } from "@/lib/categories";
+import { LocalBiasBoard } from "@/components/LocalBiasBoard";
+import { loadLocalHome } from "@/lib/localBias";
 import { pageMetadata } from "@/lib/seo";
 
 export const revalidate = 3600;
 
 export const metadata: Metadata = pageMetadata({
-  title: "랭크빌리지 · 순위뽑기",
+  title: "우리 동네 AI 편식 경보",
   description:
-    "GenRank.com 카페 언급 기록으로 움직이는 순위뽑기입니다. AI 언급이 많을수록 캡슐이 무거워지고, 작은 캡슐이 희귀템입니다. 출처: GenRank.com",
+    "전국 84개 지역에서 AI가 어떤 가게만 편식해 부르는지, 실제 인용 글과 전국 프랜차이즈 비율을 바로 까봅니다. 출처: GenRank.com",
   path: "/",
   imagePath: "/opengraph-image.png",
   imageWidth: 1280,
   imageHeight: 720,
 });
 
-export default function HomePage() {
-  return <MachineScreen categoryKey={DEFAULT_CATEGORY} prerendered />;
+export default async function HomePage() {
+  const home = await loadLocalHome();
+  return <LocalBiasBoard regions={home.regions} initial={home.payload} initialNote={home.note} />;
 }

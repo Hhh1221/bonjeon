@@ -894,10 +894,96 @@ a.chip {
   }
 }
 
+.local-lead,
+.local-pin p {
+  margin: 0 0 10px;
+}
+
+.local-pin,
+.local-picks,
+.local-quick {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.local-quick {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.local-picks label {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.local-picks select {
+  min-height: 44px;
+  font: inherit;
+}
+
+.local-shops,
+.local-cites {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.local-shops li,
+.local-cites li {
+  padding: 12px;
+  border-radius: 16px;
+  background: #f7f2e7;
+}
+
+.local-badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e7f0eb;
+  color: #1f4d3e;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.local-badge.is-franchise {
+  background: #f3e0d8;
+  color: #b84a39;
+}
+
+.local-shops .soft-btn,
+.local-page .next-actions .soft-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin-top: 8px;
+  text-decoration: none;
+}
+
+@media (min-width: 640px) {
+  .local-quick {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .local-picks {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
 @media (max-width: 390px) {
 
   .village-top-actions {
     gap: 4px;
+  }
+
+  .local-picks,
+  .local-quick {
+    grid-template-columns: 1fr;
   }
 
   .vs-picks {

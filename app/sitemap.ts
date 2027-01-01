@@ -27,6 +27,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     entry("", 1),
+    entry("/claw", 0.9),
     entry("/vs", 0.9),
     entry("/roulette", 0.7),
     entry("/updown", 0.7),

@@ -1,14 +1,20 @@
 export interface Booth {
-  id: "claw" | "vs" | "roulette" | "updown" | "gap" | "rumor" | "bonjeon";
-  href: "/" | "/vs" | "/roulette" | "/updown" | "/gap" | "/rumor" | "/bonjeon";
+  id: "local" | "claw" | "vs" | "roulette" | "updown" | "gap" | "rumor" | "bonjeon";
+  href: "/" | "/claw" | "/vs" | "/roulette" | "/updown" | "/gap" | "/rumor" | "/bonjeon";
   name: string;
   summary: string;
 }
 
 export const BOOTHS: Booth[] = [
   {
-    id: "claw",
+    id: "local",
     href: "/",
+    name: "우리 동네 AI 편식",
+    summary: "이 동네에서 AI가 어떤 가게만 부르는지, 실제 인용 글과 같이 까봅니다.",
+  },
+  {
+    id: "claw",
+    href: "/claw",
     name: "순위뽑기",
     summary: "AI가 많이 부른 1위는 묵직해서 집게에서 자꾸 미끄러집니다.",
   },

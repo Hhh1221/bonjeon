@@ -32,7 +32,7 @@ export default async function QuestionPage({ params }: Props) {
         <h1>질문 기록</h1>
         <p>{result.message}</p>
         <div className="next-actions">
-          <Link className="primary-btn" href="/">
+          <Link className="primary-btn" href="/claw">
             순위뽑기로 돌아가기
           </Link>
           <RetryButton />
@@ -70,7 +70,7 @@ export default async function QuestionPage({ params }: Props) {
         ))}
       </ol>
       <p>
-        <Link href="/">기계로 돌아가기</Link>
+        <Link href="/claw">기계로 돌아가기</Link>
       </p>
       <p>출처: GenRank.com</p>
     </main>
