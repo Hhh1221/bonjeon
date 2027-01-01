@@ -70,7 +70,26 @@
 
 * {
   box-sizing: border-box;
+}
+
+html[lang="ko"],
+html[lang="ko"] * {
   word-break: keep-all;
+}
+
+html[lang="en"],
+html[lang="ja"],
+html[lang="zh"],
+html[lang="bn"],
+html[lang="my"],
+html[lang="en"] *,
+html[lang="ja"] *,
+html[lang="zh"] *,
+html[lang="bn"] *,
+html[lang="my"] * {
+  word-break: normal;
+  overflow-wrap: anywhere;
+  line-break: auto;
 }
 
 html,
@@ -78,6 +97,8 @@ body,
 body.rank-fonts {
   margin: 0;
   min-height: 100%;
+  max-width: 100%;
+  overflow-x: clip;
   background: var(--wall);
   color: var(--ink);
   font-family: "SUITE", var(--font-body);
@@ -420,8 +441,127 @@ a.chip {
   display: none;
 }
 
-.village-main {
+.village-main,
+main {
+  max-width: 100%;
   min-width: 0;
+  overflow-x: clip;
+}
+
+.village-pane,
+.bonjeon-page,
+.rumor-page,
+.local-page,
+.game-page,
+.vs-page,
+.plain-page,
+.arcade,
+.home-review,
+.receipt-card,
+.rumor-card,
+.rumor-section,
+.home-review-card,
+.home-discovery,
+.prize-card,
+.guide-card,
+.error-card,
+.vs-card,
+.log-panel,
+.slot-window {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+button,
+.primary-btn,
+.soft-btn,
+.home-copy-btn,
+.rumor-tab,
+.vs-card,
+.vs-next,
+.retry-btn,
+.paper-btn {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+select,
+.local-picks select,
+.bonjeon-picks select,
+.rumor-picker select,
+.vs-toolbar select {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+html[lang="en"] .machine-hint,
+html[lang="ja"] .machine-hint,
+html[lang="zh"] .machine-hint,
+html[lang="bn"] .machine-hint,
+html[lang="my"] .machine-hint,
+html[lang="en"] .home-discovery .discovery-line,
+html[lang="ja"] .home-discovery .discovery-line,
+html[lang="zh"] .home-discovery .discovery-line,
+html[lang="bn"] .home-discovery .discovery-line,
+html[lang="my"] .home-discovery .discovery-line,
+html[lang="en"] .home-review-card p,
+html[lang="ja"] .home-review-card p,
+html[lang="zh"] .home-review-card p,
+html[lang="bn"] .home-review-card p,
+html[lang="my"] .home-review-card p,
+html[lang="en"] .home-record-list p,
+html[lang="ja"] .home-record-list p,
+html[lang="zh"] .home-record-list p,
+html[lang="bn"] .home-record-list p,
+html[lang="my"] .home-record-list p,
+html[lang="en"] .pity-toast,
+html[lang="ja"] .pity-toast,
+html[lang="zh"] .pity-toast,
+html[lang="bn"] .pity-toast,
+html[lang="my"] .pity-toast,
+html[lang="en"] .switch-timeout p,
+html[lang="ja"] .switch-timeout p,
+html[lang="zh"] .switch-timeout p,
+html[lang="bn"] .switch-timeout p,
+html[lang="my"] .switch-timeout p {
+  word-break: normal;
+  overflow-wrap: anywhere;
+  line-break: auto;
+}
+
+html[lang="en"] .primary-btn,
+html[lang="ja"] .primary-btn,
+html[lang="zh"] .primary-btn,
+html[lang="bn"] .primary-btn,
+html[lang="my"] .primary-btn,
+html[lang="en"] .soft-btn,
+html[lang="ja"] .soft-btn,
+html[lang="zh"] .soft-btn,
+html[lang="bn"] .soft-btn,
+html[lang="my"] .soft-btn,
+html[lang="en"] .home-copy-btn,
+html[lang="ja"] .home-copy-btn,
+html[lang="zh"] .home-copy-btn,
+html[lang="bn"] .home-copy-btn,
+html[lang="my"] .home-copy-btn,
+html[lang="en"] .rumor-tab,
+html[lang="ja"] .rumor-tab,
+html[lang="zh"] .rumor-tab,
+html[lang="bn"] .rumor-tab,
+html[lang="my"] .rumor-tab,
+html[lang="en"] .vs-next,
+html[lang="ja"] .vs-next,
+html[lang="zh"] .vs-next,
+html[lang="bn"] .vs-next,
+html[lang="my"] .vs-next {
+  height: auto;
+  min-height: 44px;
+  padding-block: 8px;
+  white-space: normal;
+  flex-wrap: wrap;
 }
 
 /* 새 화면이 들어올 때 keyframe을 한 번만 재생한다. 채움(fill)도 지연도 쓰지 않아 끝나면 원래 상태(보임)로 돌아가고,
@@ -925,6 +1065,7 @@ a.chip {
 }
 
 .local-picks select {
+  width: 100%;
   min-height: 44px;
   font: inherit;
 }
@@ -3463,8 +3604,10 @@ button:active,
 
 .receipt-card dl div {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 12px;
+  min-width: 0;
 }
 
 .receipt-card dd {

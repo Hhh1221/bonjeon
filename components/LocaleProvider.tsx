@@ -25,6 +25,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
       locale,
       setLocale: (next) => {
         setLocaleState(next);
+        document.documentElement.lang = next;
         persistLocale(next);
       },
       t: (key, vars) => t(locale, key, vars),
