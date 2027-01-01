@@ -1,6 +1,6 @@
 import { maskRegionText, type RegionGeo } from "./regionGeo";
 
-const TIMEOUT_MS = 4000;
+const TIMEOUT_MS = 8000;
 const REVALIDATE = 3600;
 
 export interface KmaWeather {
@@ -25,6 +25,8 @@ export interface TourSpotPhoto {
 const WEATHER_FALLBACK: KmaWeather = { tempC: null, humidity: null, pty: "0", label: "날씨 기록 없음" };
 const PRICE_FALLBACK: MolitAptPrice = { avgEok: null, tradeCount: 0, dealYm: "" };
 const TOUR_FALLBACK: TourSpotPhoto = { imageUrl: null, typeLabel: "풍경", maskedTitle: "이 동네 풍경" };
+
+type KeyMode = "auto" | "encoded" | "raw";
 
 function publicKey(): string {
   return (process.env.FTC_DATA_API_KEY || process.env.DATA_GO_KR_API_KEY || "").trim();
@@ -56,23 +58,25 @@ function pad(value: number): string {
   return String(value).padStart(2, "0");
 }
 
-function kmaBase() {
+function kmaStamp(hoursBack: number) {
   const now = kstParts();
-  let hour = now.h;
   const stamp = new Date(Date.UTC(now.y, now.m - 1, now.d, now.h));
-  if (now.min < 45) stamp.setUTCHours(stamp.getUTCHours() - 1);
-  hour = stamp.getUTCHours();
+  stamp.setUTCHours(stamp.getUTCHours() - hoursBack);
   return {
     baseDate: `${stamp.getUTCFullYear()}${pad(stamp.getUTCMonth() + 1)}${pad(stamp.getUTCDate())}`,
-    baseTime: `${pad(hour)}00`,
+    baseTime: `${pad(stamp.getUTCHours())}00`,
   };
+}
+
+function kmaFirstHoursBack() {
+  return kstParts().min < 45 ? 1 : 0;
 }
 
 function recentDealMonths(): string[] {
   const now = kstParts();
   const months: string[] = [];
   const cursor = new Date(Date.UTC(now.y, now.m - 1, 1));
-  if (now.d < 12) cursor.setUTCMonth(cursor.getUTCMonth() - 1);
+  cursor.setUTCMonth(cursor.getUTCMonth() - 1);
   for (let i = 0; i < 3; i += 1) {
     months.push(`${cursor.getUTCFullYear()}${pad(cursor.getUTCMonth() + 1)}`);
     cursor.setUTCMonth(cursor.getUTCMonth() - 1);
@@ -80,7 +84,27 @@ function recentDealMonths(): string[] {
   return months;
 }
 
-async function fetchText(url: string): Promise<string | null> {
+function encodeServiceKey(key: string, mode: KeyMode): string {
+  if (mode === "raw") return key;
+  if (mode === "encoded") return encodeURIComponent(key);
+  return /%[0-9A-Fa-f]{2}/.test(key) ? key : encodeURIComponent(key);
+}
+
+function otherKeyMode(mode: KeyMode, key: string): KeyMode {
+  const usedEncoded = encodeServiceKey(key, mode) !== key;
+  return usedEncoded ? "raw" : "encoded";
+}
+
+function looksLikeAuthError(status: number, text: string): boolean {
+  if (status === 401 || status === 403) return true;
+  return /SERVICE_KEY_IS_NOT_REGISTERED_ERROR|SERVICE_ACCESS_DENIED|UNAUTHORIZED|NOT_REGISTERED|인증/i.test(text);
+}
+
+function looksLikeNoData(text: string): boolean {
+  return /NO_DATA|결과.?없음|"resultCode"\s*:\s*"03"|<resultCode>03<\/resultCode>/i.test(text);
+}
+
+async function fetchOnce(url: string): Promise<{ status: number; text: string } | null> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
@@ -89,8 +113,7 @@ async function fetchText(url: string): Promise<string | null> {
       next: { revalidate: REVALIDATE },
       headers: { Accept: "application/json, application/xml, text/xml" },
     });
-    if (!response.ok) return null;
-    return await response.text();
+    return { status: response.status, text: await response.text() };
   } catch {
     return null;
   } finally {
@@ -98,18 +121,32 @@ async function fetchText(url: string): Promise<string | null> {
   }
 }
 
-function withKey(base: string, params: Record<string, string>): string | null {
+function buildUrl(base: string, params: Record<string, string>, key: string, mode: KeyMode): string {
+  const query = new URLSearchParams(params);
+  return `${base}?serviceKey=${encodeServiceKey(key, mode)}&${query.toString()}`;
+}
+
+async function fetchPublic(base: string, params: Record<string, string>): Promise<string | null> {
   const key = publicKey();
   if (!key) return null;
-  const query = new URLSearchParams(params);
-  return `${base}?serviceKey=${encodeURIComponent(key)}&${query.toString()}`;
+  const first = await fetchOnce(buildUrl(base, params, key, "auto"));
+  if (first && first.status >= 200 && first.status < 300 && !looksLikeAuthError(first.status, first.text)) {
+    return first.text;
+  }
+  const retryMode = otherKeyMode("auto", key);
+  const second = await fetchOnce(buildUrl(base, params, key, retryMode));
+  if (!second || second.status < 200 || second.status >= 300) return first?.text || null;
+  if (looksLikeAuthError(second.status, second.text)) return first?.text || second.text;
+  return second.text;
 }
 
 function jsonItems(text: string): Array<Record<string, unknown>> {
   try {
     const parsed = JSON.parse(text) as {
-      response?: { body?: { items?: { item?: unknown } | string } };
+      response?: { header?: { resultCode?: string; resultMsg?: string }; body?: { items?: { item?: unknown } | string } };
     };
+    const code = String(parsed.response?.header?.resultCode || "");
+    if (code && code !== "00" && code !== "0000") return [];
     const items = parsed.response?.body?.items;
     const item = items && typeof items !== "string" ? items.item : null;
     if (!item) return [];
@@ -120,7 +157,7 @@ function jsonItems(text: string): Array<Record<string, unknown>> {
 }
 
 function xmlTag(block: string, tag: string): string {
-  const match = block.match(new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`));
+  const match = block.match(new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)</${tag}>`, "i"));
   return match ? match[1].replace(/<!\[CDATA\[|\]\]>/g, "").trim() : "";
 }
 
@@ -136,9 +173,31 @@ function contentTypeLabel(code: string): string {
   return "풍경";
 }
 
-export async function fetchKmaWeather(nx: number, ny: number): Promise<KmaWeather> {
-  const base = kmaBase();
-  const url = withKey("https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getUltraSrtNcst", {
+function parseKma(text: string): KmaWeather | null {
+  if (!text || looksLikeNoData(text) || looksLikeAuthError(200, text)) return null;
+  const items = jsonItems(text);
+  if (!items.length) return null;
+  const read = (category: string) => {
+    const hit = items.find((row) => String(row.category || "") === category);
+    const value = hit ? String(hit.obsrValue ?? "") : "";
+    const num = Number(value);
+    return Number.isFinite(num) ? num : null;
+  };
+  const tempC = read("T1H");
+  if (tempC == null) return null;
+  const ptyHit = items.find((row) => String(row.category || "") === "PTY");
+  const pty = ptyHit ? String(ptyHit.obsrValue ?? "0") : "0";
+  return {
+    tempC,
+    humidity: read("REH"),
+    pty,
+    label: weatherLabel(pty),
+  };
+}
+
+async function fetchKmaAt(nx: number, ny: number, hoursBack: number): Promise<KmaWeather | null> {
+  const base = kmaStamp(hoursBack);
+  const text = await fetchPublic("https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getUltraSrtNcst", {
     pageNo: "1",
     numOfRows: "20",
     dataType: "JSON",
@@ -147,107 +206,85 @@ export async function fetchKmaWeather(nx: number, ny: number): Promise<KmaWeathe
     nx: String(nx),
     ny: String(ny),
   });
-  if (!url) return WEATHER_FALLBACK;
-  const text = await fetchText(url);
-  if (!text) return WEATHER_FALLBACK;
-  const items = jsonItems(text);
-  if (!items.length) return WEATHER_FALLBACK;
-  const read = (category: string) => {
-    const hit = items.find((row) => String(row.category || "") === category);
-    const value = hit ? String(hit.obsrValue ?? "") : "";
-    const num = Number(value);
-    return Number.isFinite(num) ? num : null;
-  };
-  const ptyHit = items.find((row) => String(row.category || "") === "PTY");
-  const pty = ptyHit ? String(ptyHit.obsrValue ?? "0") : "0";
-  return {
-    tempC: read("T1H"),
-    humidity: read("REH"),
-    pty,
-    label: weatherLabel(pty),
-  };
+  return text ? parseKma(text) : null;
+}
+
+export async function fetchKmaWeather(nx: number, ny: number): Promise<KmaWeather> {
+  const first = await fetchKmaAt(nx, ny, kmaFirstHoursBack());
+  if (first) return first;
+  const retry = await fetchKmaAt(nx, ny, 2);
+  return retry || WEATHER_FALLBACK;
+}
+
+function parseDealAmounts(text: string): number[] {
+  const blocks = text.split(/<item[\s>]/i).slice(1);
+  const amounts: number[] = [];
+  for (const block of blocks) {
+    const raw = xmlTag(block, "dealAmount").replace(/,/g, "").replace(/\s+/g, "");
+    const manwon = Number(raw);
+    if (Number.isFinite(manwon) && manwon > 0) amounts.push(manwon);
+  }
+  return amounts;
 }
 
 export async function fetchMolitAptPrice(lawdCd: string): Promise<MolitAptPrice> {
   for (const dealYm of recentDealMonths()) {
-    const url = withKey("https://apis.data.go.kr/1613000/RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade", {
+    const text = await fetchPublic("https://apis.data.go.kr/1613000/RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade", {
       LAWD_CD: lawdCd,
       DEAL_YMD: dealYm,
       pageNo: "1",
-      numOfRows: "100",
+      numOfRows: "999",
     });
-    if (!url) return PRICE_FALLBACK;
-    const text = await fetchText(url);
-    if (!text || text.includes("SERVICE_KEY_IS_NOT_REGISTERED_ERROR")) return PRICE_FALLBACK;
-    const blocks = text.split(/<item>/i).slice(1);
-    const amounts: number[] = [];
-    for (const block of blocks) {
-      const raw = xmlTag(block, "dealAmount").replace(/,/g, "").trim();
-      const manwon = Number(raw);
-      if (Number.isFinite(manwon) && manwon > 0) amounts.push(manwon);
-    }
+    if (!text || looksLikeAuthError(200, text)) continue;
+    const amounts = parseDealAmounts(text);
     if (!amounts.length) continue;
+    const total = Number(xmlTag(text, "totalCount"));
     const avgManwon = amounts.reduce((sum, value) => sum + value, 0) / amounts.length;
     return {
       avgEok: Math.round((avgManwon / 10000) * 10) / 10,
-      tradeCount: amounts.length,
+      tradeCount: Number.isFinite(total) && total > 0 ? total : amounts.length,
       dealYm,
     };
   }
   return PRICE_FALLBACK;
 }
 
-async function tourList(path: string, params: Record<string, string>): Promise<Array<Record<string, unknown>>> {
-  const url = withKey(`https://apis.data.go.kr/${path}`, {
+async function tourList(params: Record<string, string>): Promise<Array<Record<string, unknown>>> {
+  const text = await fetchPublic("https://apis.data.go.kr/B551011/KorService2/areaBasedList2", {
     MobileOS: "ETC",
     MobileApp: "RankVillage",
     _type: "json",
-    numOfRows: "20",
+    numOfRows: "30",
     pageNo: "1",
+    arrange: "Q",
     ...params,
   });
-  if (!url) return [];
-  const text = await fetchText(url);
-  if (!text) return [];
+  if (!text || looksLikeAuthError(200, text)) return [];
   return jsonItems(text);
 }
 
-function tourImageUrl(row: Record<string, unknown>): string {
-  const raw = String(row.firstimage || row.firstimage2 || "").trim();
-  if (raw.startsWith("//")) return `https:${raw}`;
+function firstHttpImage(row: Record<string, unknown>): string {
+  const raw = String(row.firstimage || "").trim();
+  if (!raw.startsWith("http")) return "";
   if (raw.startsWith("http://")) return `https://${raw.slice("http://".length)}`;
   return raw;
 }
 
-function tourHit(items: Array<Record<string, unknown>>): Record<string, unknown> | undefined {
-  return items.find((row) => tourImageUrl(row).startsWith("http")) || items[0];
+function tourPhotoHit(items: Array<Record<string, unknown>>): Record<string, unknown> | undefined {
+  return items.find((row) => firstHttpImage(row));
 }
 
 export async function fetchTourSpotPhoto(areaCode: string, sigunguCode: string, region?: RegionGeo): Promise<TourSpotPhoto> {
-  let items: Array<Record<string, unknown>> = [];
-  if (region) {
-    items = await tourList("B551011/KorService2/locationBasedList2", {
-      mapX: String(region.lng),
-      mapY: String(region.lat),
-      radius: "5000",
-      contentTypeId: "12",
-      arrange: "E",
-    });
+  let items = await tourList({ areaCode, sigunguCode });
+  let hit = tourPhotoHit(items);
+  if (!hit) {
+    items = await tourList({ areaCode });
+    hit = tourPhotoHit(items);
   }
-  if (!tourHit(items) || !tourImageUrl(tourHit(items) || {}).startsWith("http")) {
-    items = await tourList("B551011/KorService2/areaBasedList2", { areaCode, sigunguCode, arrange: "Q" });
-  }
-  if (!items.length) items = await tourList("B551011/KorService1/areaBasedList1", { areaCode, sigunguCode, arrange: "Q" });
-  if (!tourImageUrl(tourHit(items) || {}).startsWith("http")) {
-    const wider = await tourList("B551011/KorService2/areaBasedList2", { areaCode, arrange: "Q" });
-    if (wider.length) items = wider;
-  }
-  const hit = tourHit(items);
   if (!hit) return TOUR_FALLBACK;
   const title = String(hit.title || "이 동네 풍경");
-  const image = tourImageUrl(hit);
   return {
-    imageUrl: image.startsWith("http") ? image : null,
+    imageUrl: firstHttpImage(hit),
     typeLabel: contentTypeLabel(String(hit.contenttypeid || "")),
     maskedTitle: region ? maskRegionText(title, region) : title.replace(/.+/g, "이 동네 명소"),
   };

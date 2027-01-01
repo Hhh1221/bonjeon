@@ -3910,8 +3910,8 @@ body:has(.geo-page.is-play) .village-source {
 
 .geo-page.is-play .geo-map-stage,
 .geo-page.is-play .geo-map {
-  height: calc(100dvh - 350px);
-  min-height: 420px;
+  height: calc(100dvh - 398px);
+  min-height: 360px;
 }
 
 .geo-land {
@@ -3947,12 +3947,9 @@ body:has(.geo-page.is-play) .village-source {
 }
 
 .geo-confirm {
-  position: absolute;
-  right: 8px;
-  bottom: 8px;
-  left: 8px;
-  width: auto;
-  margin: 0;
+  position: static;
+  width: 100%;
+  margin: 8px 0 0;
 }
 
 .geo-confirm:disabled {
@@ -4011,6 +4008,102 @@ body:has(.geo-page.is-play) .village-source {
 .geo-receipt,
 .geo-finish {
   margin-top: 8px;
+}
+
+.geo-finish-banner {
+  margin: 0 0 12px;
+  padding: 14px 12px;
+  border-radius: 14px;
+  background: #1f4d3e;
+  color: #ffffff;
+}
+
+.geo-finish-score {
+  margin: 0;
+  font-family: "Gmarket Sans", var(--font-display);
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.geo-finish-near,
+.geo-finish-banner .geo-meta {
+  margin: 6px 0 0;
+  color: #f7f2e7;
+  font-size: 13px;
+}
+
+.geo-finish-badge {
+  display: inline-block;
+  margin: 10px 0 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f7f2e7;
+  color: #1f4d3e;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.geo-summary {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.geo-summary li {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #f7f2e7;
+  color: #1f4d3e;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.geo-summary strong {
+  font-size: 14px;
+}
+
+.geo-pick-card {
+  margin: 0 0 10px;
+  padding: 12px;
+  border: 2px solid #1f4d3e;
+  border-radius: 14px;
+  background: #ffffff;
+}
+
+.geo-pick-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+}
+
+.geo-discover {
+  margin: 0 0 10px;
+  color: #1f4d3e;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.geo-finish-actions {
+  display: grid;
+  gap: 8px;
+}
+
+.geo-finish-actions .soft-btn,
+.geo-finish-actions .primary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 42px;
+  text-align: center;
+  text-decoration: none;
 }
 
 .geo-fact {

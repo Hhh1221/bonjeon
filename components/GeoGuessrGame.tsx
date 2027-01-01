@@ -21,9 +21,28 @@ const FILTERS: Array<{ id: "all" | GeoZone; label: "geoFilterAll" | "geoFilterCa
 
 type HintId = "weather" | "price" | "photo";
 
-const HINT_MAX = 150;
-const HINT_COST = 50;
-const BEST_KEY = "rankvillage:geo-best:v1";
+const HINT_MAX = 3;
+const HINT_COST = 1;
+const DIST_MAX = 17;
+const NEAR_KM = 30;
+const BEST_KEY = "rankvillage:geo-best:v2";
+
+type RoundLog = {
+  round: number;
+  answerId: string;
+  answerName: string;
+  answerSido: string;
+  km: number;
+  score: number;
+  avgEok: number | null;
+  tempC: number | null;
+  topShop: string;
+  topShopUrl: string;
+  photoUrl: string | null;
+  photoType: string;
+  reviewPercent: number;
+  questionUrl: string;
+};
 
 function pinPoint(lat: number, lng: number) {
   const x = ((lng - 125.7) / (129.8 - 125.7)) * 248 + 26;
@@ -32,10 +51,14 @@ function pinPoint(lat: number, lng: number) {
 }
 
 function gradeKey(total: number): "geoGradeHigh" | "geoGradeMid" | "geoGradeLow" | "geoGradeStart" {
-  if (total >= 4000) return "geoGradeHigh";
-  if (total >= 2800) return "geoGradeMid";
-  if (total >= 1600) return "geoGradeLow";
+  if (total >= 90) return "geoGradeHigh";
+  if (total >= 70) return "geoGradeMid";
+  if (total >= 50) return "geoGradeLow";
   return "geoGradeStart";
+}
+
+function distanceScore(km: number) {
+  return Math.max(0, Math.min(DIST_MAX, Math.round(DIST_MAX * Math.exp(-km / 180))));
 }
 
 function placeLabel(sido: string, nameKo: string) {
@@ -78,6 +101,7 @@ export function GeoGuessrGame({
   const [roundScore, setRoundScore] = useState(0);
   const [used, setUsed] = useState<string[]>([]);
   const [scores, setScores] = useState<number[]>([]);
+  const [logs, setLogs] = useState<RoundLog[]>([]);
   const [openedHints, setOpenedHints] = useState<HintId[]>([]);
   const [shownHint, setShownHint] = useState<"weather" | "price" | null>(null);
   const [photoOpen, setPhotoOpen] = useState(false);
@@ -92,6 +116,11 @@ export function GeoGuessrGame({
   const total = scores.reduce((sum, value) => sum + value, 0);
   const liveBonus = hintBonusOf(openedHints);
   const liveScore = total;
+  const finished = Boolean(result && scores.length >= 5);
+  const nearCount = logs.filter((row) => row.km <= NEAR_KM).length;
+  const avgKm = logs.length ? Math.round((logs.reduce((sum, row) => sum + row.km, 0) / logs.length) * 10) / 10 : 0;
+  const avgReview = logs.length ? Math.round(logs.reduce((sum, row) => sum + row.reviewPercent, 0) / logs.length) : 0;
+  const pick = [...logs].sort((a, b) => a.km - b.km || b.score - a.score)[0];
   const guessPin = pins.find((pin) => pin.regionId === picked);
   const answerPoint = result ? pinPoint(result.lat, result.lng) : null;
   const guessPoint = guessPin ? pinPoint(guessPin.lat, guessPin.lng) : null;
@@ -99,7 +128,7 @@ export function GeoGuessrGame({
   useEffect(() => {
     setPortalReady(true);
     const saved = Number(window.localStorage.getItem(BEST_KEY) || "0");
-    if (Number.isFinite(saved) && saved > 0) setBest(saved);
+    if (Number.isFinite(saved) && saved > 0 && saved <= 100) setBest(saved);
   }, []);
 
   useEffect(() => {
@@ -149,11 +178,30 @@ export function GeoGuessrGame({
         setFetchError(data.message || t("geoGuessFail"));
         return;
       }
-      const scored = data.data.score + hintBonusOf(openedHints);
+      const scored = distanceScore(data.data.km) + hintBonusOf(openedHints);
       setResult(data.data);
       setRoundScore(scored);
       setUsed((prev) => [...prev, data.data!.answerId]);
       setScores((prev) => [...prev, scored]);
+      setLogs((prev) => [
+        ...prev,
+        {
+          round: clues.round,
+          answerId: data.data!.answerId,
+          answerName: data.data!.answerName,
+          answerSido: data.data!.answerSido,
+          km: data.data!.km,
+          score: scored,
+          avgEok: clues.apt.avgEok,
+          tempC: clues.weather.tempC,
+          topShop: data.data!.shops[0]?.name || "",
+          topShopUrl: data.data!.shops[0]?.genrankUrl || data.data!.questionUrl,
+          photoUrl: clues.photo.imageUrl,
+          photoType: clues.photo.typeLabel,
+          reviewPercent: clues.reviewPercent,
+          questionUrl: data.data!.questionUrl,
+        },
+      ]);
       setPhotoOpen(false);
       setShownHint(null);
     } catch {
@@ -197,7 +245,7 @@ export function GeoGuessrGame({
   }
 
   async function copyResult() {
-    const text = `${t("geoCopyTitle")}\n${t("geoDailyChallenge", monthDay(dailySeed))}\n${t("geoTotal", { score: total })}\n${t(gradeKey(total))}\n출처: GenRank.com`;
+    const text = `${t("geoCopyTitle")}\n${t("geoDailyChallenge", monthDay(dailySeed))}\n${t("geoTotal", { score: total })}\n${t("geoFinishNear", { n: nearCount, km: avgKm })}\n${t(gradeKey(total))}\n출처: GenRank.com`;
     const ok = await copyText(text);
     setCopyNote(ok ? t("geoCopyDone") : t("geoCopyFail"));
   }
@@ -228,6 +276,7 @@ export function GeoGuessrGame({
       setRoundScore(0);
       setUsed([]);
       setScores([]);
+      setLogs([]);
       setOpenedHints([]);
       setShownHint(null);
       setPhotoOpen(false);
@@ -295,6 +344,7 @@ export function GeoGuessrGame({
         </section>
       ) : null}
 
+      {!finished ? (
       <section className="geo-map-wrap">
         {!result ? (
           <div className="geo-filters" role="tablist" aria-label={t("geoMapAria")}>
@@ -314,9 +364,12 @@ export function GeoGuessrGame({
           <svg className="geo-map" viewBox="0 0 300 380" role="img" aria-label={t("geoMapAria")}>
             <path
               className="geo-land"
-              d="M78 78c18-22 48-28 78-18 22 8 40 6 62 18 28 16 42 40 38 68-2 22 16 40 18 64 2 28-10 52-8 78 8 16 4 36-12 46-18 12-28 8-46 20-16 10-28 8-48 16-22 8-48 2-62-16-12-16-8-34-22-48-16-16-28-28-24-50 4-20 18-30 16-50-6-20 2-40 18-52 12-10 10-28 12-46 2-16 0-24-10-30z"
+              d="M120.0 40.0 C130.7 35.7 153.3 34.7 168.0 36.0 C182.7 37.3 198.0 42.7 208.0 48.0 C218.0 53.3 225.0 60.7 228.0 68.0 C231.0 75.3 224.0 83.7 226.0 92.0 C228.0 100.3 235.7 108.3 240.0 118.0 C244.3 127.7 249.0 140.0 252.0 150.0 C255.0 160.0 257.3 168.3 258.0 178.0 C258.7 187.7 258.0 198.7 256.0 208.0 C254.0 217.3 250.3 227.0 246.0 234.0 C241.7 241.0 237.7 246.7 230.0 250.0 C222.3 253.3 210.3 252.0 200.0 254.0 C189.7 256.0 178.3 260.0 168.0 262.0 C157.7 264.0 148.0 266.0 138.0 266.0 C128.0 266.0 118.0 263.3 108.0 262.0 C98.0 260.7 86.3 260.0 78.0 258.0 C69.7 256.0 60.7 255.3 58.0 250.0 C55.3 244.7 60.0 234.7 62.0 226.0 C64.0 217.3 68.0 207.7 70.0 198.0 C72.0 188.3 72.7 178.0 74.0 168.0 C75.3 158.0 78.3 147.3 78.0 138.0 C77.7 128.7 72.3 119.0 72.0 112.0 C71.7 105.0 73.3 101.0 76.0 96.0 C78.7 91.0 83.3 87.7 88.0 82.0 C92.7 76.3 98.7 69.0 104.0 62.0 C109.3 55.0 109.3 44.3 120.0 40.0 Z"
             />
-            <ellipse className="geo-land" cx="76" cy="326" rx="30" ry="18" />
+            <path
+              className="geo-land"
+              d="M48 326c10-14 30-18 50-14 16 4 24 14 20 26-4 12-20 20-42 20-20 0-34-8-38-20-2-8 4-12 10-12z"
+            />
             {result && answerPoint && guessPoint ? (
               <line className="geo-gap-line" x1={guessPoint.x} y1={guessPoint.y} x2={answerPoint.x} y2={answerPoint.y} />
             ) : null}
@@ -351,15 +404,15 @@ export function GeoGuessrGame({
               );
             })}
           </svg>
-          {result ? (
-            <p className="geo-badge">{t("geoRoundBadge", { km: result.km, score: roundScore })}</p>
-          ) : (
-            <button className="primary-btn geo-confirm" type="button" onClick={confirmPin} disabled={!picked || busy}>
-              {t("geoPick")}
-            </button>
-          )}
+          {result ? <p className="geo-badge">{t("geoRoundBadge", { km: result.km, score: roundScore })}</p> : null}
         </div>
+        {!result ? (
+          <button className="primary-btn geo-confirm" type="button" onClick={confirmPin} disabled={!picked || busy}>
+            {t("geoPick")}
+          </button>
+        ) : null}
       </section>
+      ) : null}
 
       {!result ? (
         <section className="geo-hints">
@@ -402,7 +455,7 @@ export function GeoGuessrGame({
       {slow ? <DataStatusNotice status="slow" /> : null}
       {fetchError ? <DataStatusNotice status="error" message={fetchError} onRetry={result ? nextRound : confirmPin} /> : null}
 
-      {result ? (
+      {result && !finished ? (
         <section className="geo-receipt">
           <h2>{placeLabel(result.answerSido, result.answerName)}</h2>
           <p className="geo-fact">{result.fact}</p>
@@ -441,37 +494,83 @@ export function GeoGuessrGame({
             </DataStatusNotice>
           )}
           <p className="geo-edition">
-            {result.editionLabel} · {t("geoReceiptSource")}{" "}
-            <GenrankOut href={result.questionUrl} label={result.answerName} />{" "}
-            <GenrankOut href={result.categoryUrl} label={t("geoTitle")} />
+            {result.editionLabel} · {t("geoReceiptSource")} <GenrankOut href={result.questionUrl} label={result.answerName} />
           </p>
-          {scores.length < 5 ? (
-            <button className="primary-btn geo-next" type="button" onClick={nextRound} disabled={busy}>
-              {t("geoNextTown", { n: clues.round + 1 })}
-            </button>
-          ) : (
-            <div className="geo-finish">
-              <h2>{t("geoTotal", { score: total })}</h2>
-              <p>{t(gradeKey(total))}</p>
-              <p>
-                {t("geoBest")} {best}
-              </p>
+          <button className="primary-btn geo-next" type="button" onClick={nextRound} disabled={busy}>
+            {t("geoNextTown", { n: clues.round + 1 })}
+          </button>
+        </section>
+      ) : null}
+
+      {finished && pick ? (
+        <section className="geo-finish">
+          <div className="geo-finish-banner">
+            <p className="geo-finish-score">{t("geoTotal", { score: total })}</p>
+            <p className="geo-finish-near">{t("geoFinishNear", { n: nearCount, km: avgKm })}</p>
+            <p className="geo-finish-badge">{t(gradeKey(total))}</p>
+            <p className="geo-meta">
+              {t("geoBest")} {best}
+            </p>
+          </div>
+          <h2>{t("geoSummaryTitle")}</h2>
+          <ol className="geo-summary">
+            {logs.map((row) => (
+              <li key={`${row.round}-${row.answerId}`}>
+                <strong>
+                  {t("geoSummaryRound", { n: row.round })} · {placeLabel(row.answerSido, row.answerName)}
+                </strong>
+                <span>
+                  {t("geoSummaryKm", { km: row.km })} ·{" "}
+                  {row.avgEok == null ? t("geoNoRecord") : t("geoSummaryPrice", { price: row.avgEok })} ·{" "}
+                  {row.tempC == null ? t("geoNoRecord") : t("geoSummaryTemp", { temp: row.tempC })}
+                </span>
+                <span>
+                  {row.topShop || t("geoNoShop")} {row.topShop ? <GenrankOut href={row.topShopUrl} label={row.topShop} /> : null}
+                </span>
+              </li>
+            ))}
+          </ol>
+          <article className="geo-pick-card">
+            <h2>{t("geoPickTitle")}</h2>
+            <p className="geo-pick-name">{placeLabel(pick.answerSido, pick.answerName)}</p>
+            {pick.photoUrl ? (
+              // 관광공사 원본 주소는 도메인이 여러 개라 img로 바로 보여 준다.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img className="geo-receipt-photo" src={pick.photoUrl} alt={pick.photoType} />
+            ) : (
+              <p className="geo-meta">{t("geoPhotoEmpty")}</p>
+            )}
+            <p className="geo-fact">
+              {pick.tempC == null ? t("geoNoRecord") : t("geoSummaryTemp", { temp: pick.tempC })}
+              {pick.topShop ? ` · ${pick.topShop}` : ""}
+            </p>
+            <div className="geo-pick-links">
+              {pick.topShop ? (
+                <a
+                  className="geo-map-open"
+                  href={naverMapHref(placeLabel(pick.answerSido, pick.answerName), pick.topShop)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {t("geoNaverMap")}
+                </a>
+              ) : null}
+              <GenrankOut href={pick.questionUrl} label={pick.answerName} />
             </div>
-          )}
-          <div className="geo-receipt-actions">
-            <Link className="soft-btn" href="/marble">
-              {t("geoGoMarble")}
-            </Link>
+          </article>
+          <p className="geo-discover">{t("geoDiscover", { n: avgReview })}</p>
+          <div className="geo-finish-actions">
             <button className="soft-btn" type="button" onClick={copyResult}>
               {t("geoCopyToday")}
             </button>
-          </div>
-          {copyNote ? <p className="geo-meta">{copyNote}</p> : null}
-          {scores.length >= 5 ? (
-            <button className="primary-btn geo-next" type="button" onClick={startPractice} disabled={busy}>
+            <Link className="soft-btn" href="/marble">
+              {t("geoGoMarble")}
+            </Link>
+            <button className="primary-btn" type="button" onClick={startPractice} disabled={busy}>
               {t("geoPractice")}
             </button>
-          ) : null}
+          </div>
+          {copyNote ? <p className="geo-meta">{copyNote}</p> : null}
         </section>
       ) : null}
 
