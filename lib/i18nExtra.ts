@@ -19,7 +19,7 @@ export const EXTRA_KO = {
   copyQuestions: "본사 상담 질문 5개 복사",
   copyQuestionsDone: "질문지를 복사했습니다",
   localTitle: "AI가 미는 우리 동네 가게",
-  localLead: "전국 84개 지역에서 AI가 어떤 가게를 자주 부르는지, 인용한 글과 함께 보여드려요.",
+  localLead: "계약 전날 밤, AI가 이 동네에서 가장 많이 부른 가게와 그 근거를 30초 만에 확인합니다. 전국 84개 지역 · 91개 업종.",
   localPinSaved: "저장한 동네: {region} · {leaf}",
   localPinReturn: "매주 일요일 새 에디션이 나오면 저장한 동네의 신규 진입·이탈 가게를 첫 화면에서 바로 비교합니다.",
   localPinAgain: "저장한 동네 다시 보기",
@@ -315,6 +315,8 @@ export const EXTRA_KO = {
   aiRankShort: "AI {rank}위",
   vsLeadSource: "최근 {weeks}주 기록, 보기 중 비교 · 출처: GenRank.com",
   vsLeadEdition: "{edition} 에디션 · 출처: GenRank.com",
+  localKicker: "가맹 계약 전날 밤 · 예비 창업자용",
+  localTodoTitle: "지금 할 일 — 계약 전날 밤, 세 가지 확인",
 } as const;
 
 export type ExtraKey = keyof typeof EXTRA_KO;
@@ -341,7 +343,7 @@ export const EXTRA_EN: ExtraDict = {
   copyQuestions: "Copy 5 HQ consult questions",
   copyQuestionsDone: "Question list copied",
   localTitle: "Shops AI names in my neighborhood",
-  localLead: "See which shops AI names often across 84 regions, together with the cited pages.",
+  localLead: "On the night before you sign, see in 30 seconds which shops AI names most in this neighborhood and the sources behind them. 84 regions · 91 local categories.",
   localPinSaved: "Saved neighborhood: {region} · {leaf}",
   localPinReturn: "When the Sunday edition arrives, this screen compares shops that entered or left your saved neighborhood.",
   localPinAgain: "Open saved neighborhood",
@@ -637,6 +639,8 @@ export const EXTRA_EN: ExtraDict = {
   aiRankShort: "AI No. {rank}",
   vsLeadSource: "Last {weeks} weeks, compared among the choices · 출처: GenRank.com",
   vsLeadEdition: "{edition} edition · 출처: GenRank.com",
+  localKicker: "The night before a franchise contract · for first-time owners",
+  localTodoTitle: "What to do now — three checks before you sign",
 };
 
 export const EXTRA_JA: ExtraDict = {
@@ -659,7 +663,7 @@ export const EXTRA_JA: ExtraDict = {
   copyQuestions: "本部相談の質問5つをコピー",
   copyQuestionsDone: "質問リストをコピーしました",
   localTitle: "AIがよく呼ぶわが町の店",
-  localLead: "全国84地域でAIがどの店をよく呼ぶか、引用した文章と一緒に見せます。",
+  localLead: "契約の前の晩に、AIがこの町で最も多く呼んだ店とその根拠を30秒で確認します。全国84地域・91業種。",
   localPinSaved: "保存した町: {region} · {leaf}",
   localPinReturn: "毎週日曜に新しいエディションが出ると、保存した町の新規入場・離脱した店を最初の画面で比べます。",
   localPinAgain: "保存した町をもう一度見る",
@@ -955,6 +959,8 @@ export const EXTRA_JA: ExtraDict = {
   aiRankShort: "AI {rank}位",
   vsLeadSource: "直近{weeks}週の記録、選択肢の比較 · 출처: GenRank.com",
   vsLeadEdition: "{edition} エディション · 출처: GenRank.com",
+  localKicker: "加盟契約の前の晩・初めての開業者へ",
+  localTodoTitle: "いまやること — 契約前夜の3つの確認",
 };
 
 export const EXTRA_ZH: ExtraDict = {
@@ -977,7 +983,7 @@ export const EXTRA_ZH: ExtraDict = {
   copyQuestions: "复制5个总部咨询问题",
   copyQuestionsDone: "问题清单已复制",
   localTitle: "AI常点名的我们小区店铺",
-  localLead: "查看全国84个地区里AI经常点名哪些店，并附上引用文章。",
+  localLead: "签约前一晚，30秒看清AI在这个小区最常点名的店和其引用依据。全国84个地区 · 91个本地行业。",
   localPinSaved: "已保存小区: {region} · {leaf}",
   localPinReturn: "每周日新版本发布后，会在首页比较已保存小区的新进和离开店铺。",
   localPinAgain: "再看已保存小区",
@@ -1273,6 +1279,8 @@ export const EXTRA_ZH: ExtraDict = {
   aiRankShort: "AI第{rank}名",
   vsLeadSource: "近{weeks}周记录，在选项中比较 · 출처: GenRank.com",
   vsLeadEdition: "{edition} 版本 · 출처: GenRank.com",
+  localKicker: "加盟签约前一晚 · 给第一次创业的人",
+  localTodoTitle: "现在要做的事 — 签约前一晚的三项确认",
 };
 
 export const EXTRA_BN: ExtraDict = {
@@ -1295,7 +1303,7 @@ export const EXTRA_BN: ExtraDict = {
   copyQuestions: "সদর দপ্তরের ৫টি প্রশ্ন কপি করুন",
   copyQuestionsDone: "প্রশ্ন তালিকা কপি হয়েছে",
   localTitle: "AI যে দোকানের নাম বেশি বলে",
-  localLead: "দেশের ৮৪টি অঞ্চলে AI কোন দোকানের নাম বেশি বলে, উদ্ধৃত লেখাসহ দেখায়।",
+  localLead: "চুক্তির আগের রাতে, এই এলাকায় AI সবচেয়ে বেশি যে দোকানের নাম বলেছে ও তার ভিত্তি ৩০ সেকেন্ডে দেখুন। দেশের ৮৪টি অঞ্চল · ৯১টি স্থানীয় খাত।",
   localPinSaved: "রাখা এলাকা: {region} · {leaf}",
   localPinReturn: "প্রতি রবিবার নতুন সংস্করণ এলে রাখা এলাকায় নতুন ও বাদ পড়া দোকান প্রথম পর্দায় তুলনা হয়।",
   localPinAgain: "রাখা এলাকা আবার দেখুন",
@@ -1591,6 +1599,8 @@ export const EXTRA_BN: ExtraDict = {
   aiRankShort: "AI {rank} নম্বর",
   vsLeadSource: "সাম্প্রতিক {weeks} সপ্তাহের রেকর্ড, বিকল্পের তুলনা · 출처: GenRank.com",
   vsLeadEdition: "{edition} সংস্করণ · 출처: GenRank.com",
+  localKicker: "ফ্র্যাঞ্চাইজি চুক্তির আগের রাত · প্রথম উদ্যোক্তার জন্য",
+  localTodoTitle: "এখন যা করবেন — চুক্তির আগের রাতে তিনটি যাচাই",
 };
 
 export const EXTRA_MY: ExtraDict = {
@@ -1613,7 +1623,7 @@ export const EXTRA_MY: ExtraDict = {
   copyQuestions: "ရုံးချုပ် မေးခွန်း ၅ ခု ကူးမည်",
   copyQuestionsDone: "မေးခွန်းစာရင်း ကူးပြီးပါပြီ",
   localTitle: "AI အမည်များများခေါ်သော ရပ်ကွက်ဆိုင်များ",
-  localLead: "နိုင်ငံတစ်ဝန်း ဒေသ ၈၄ ခုတွင် AI က မည်သည့်ဆိုင်ကို မကြာခဏ ခေါ်သည်ကို ကိုးကားစာနှင့်အတူ ပြသည်။",
+  localLead: "စာချုပ်မချုပ်မီ ညတွင် ဤရပ်ကွက်တွင် AI အမည်များများခေါ်သော ဆိုင်နှင့် ၎င်း၏ အထောက်အထားကို စက္ကန့် ၃၀ အတွင်း ကြည့်ပါ။ ဒေသ ၈၄ ခု · ဒေသခံ လုပ်ငန်းအမျိုးအစား ၉၁ ခု။",
   localPinSaved: "သိမ်းထားသော ရပ်ကွက်: {region} · {leaf}",
   localPinReturn: "တနင်္ဂနွေတိုင်း ထုတ်ဝေမှုအသစ် ထွက်လျှင် သိမ်းထားသော ရပ်ကွက်၏ အသစ်ဝင်နှင့် ထွက်သွားသော ဆိုင်ကို ပထမစာမျက်နှာတွင် နှိုင်းသည်။",
   localPinAgain: "သိမ်းထားသော ရပ်ကွက် ပြန်ကြည့်မည်",
@@ -1909,4 +1919,6 @@ export const EXTRA_MY: ExtraDict = {
   aiRankShort: "AI {rank} နေရာ",
   vsLeadSource: "လွန်ခဲ့သော {weeks} ပတ် မှတ်တမ်း၊ ရွေးချယ်စရာများ နှိုင်းယှဉ် · 출처: GenRank.com",
   vsLeadEdition: "{edition} ထုတ်ဝေမှု · 출처: GenRank.com",
+  localKicker: "ဖရန်ချိုက်စ် စာချုပ်မတိုင်မီ ည · ပထမဆုံး လုပ်ငန်းရှင်အတွက်",
+  localTodoTitle: "အခုလုပ်ရမည့်အရာ — စာချုပ်မတိုင်မီ ည၏ စစ်ဆေးမှု ၃ ခု",
 };

@@ -185,6 +185,7 @@ export function LocalBiasBoard({
 
   return (
     <main className="bonjeon-page rumor-page local-page">
+      <p className="local-kicker">{t("localKicker")}</p>
       <h1>{t("localTitle")}</h1>
       <p className="local-lead">{t("localLead")}</p>
 
@@ -286,6 +287,26 @@ export function LocalBiasBoard({
             {data.staleAt ? <p className="stale-line">{t("staleMachine")}</p> : null}
           </section>
 
+          <section className="local-todo" aria-labelledby="local-todo-title">
+            <h2 id="local-todo-title">{t("localTodoTitle")}</h2>
+            <ul className="local-todo-list">
+              <li>{t("localCopyQ1")}</li>
+              <li>{t("localCopyQ2")}</li>
+              <li>{t("localCopyQ3")}</li>
+            </ul>
+            <div className="next-actions">
+              <button className="primary-btn" type="button" onClick={() => void copyChecklist()}>
+                {copied ? t("localCopied") : t("localCopy")}
+              </button>
+              <Link className="soft-btn" href="/claw">
+                {t("localGoClaw")}
+              </Link>
+              <Link className="soft-btn" href="/bonjeon">
+                {t("localGoBonjeon")}
+              </Link>
+            </div>
+          </section>
+
           <section className="rumor-section">
             <h2>{t("localShopsTitle")}</h2>
             <ol className="local-shops">
@@ -339,17 +360,6 @@ export function LocalBiasBoard({
             )}
           </section>
 
-          <div className="next-actions">
-            <button className="primary-btn" type="button" onClick={() => void copyChecklist()}>
-              {copied ? t("localCopied") : t("localCopy")}
-            </button>
-            <Link className="soft-btn" href="/claw">
-              {t("localGoClaw")}
-            </Link>
-            <Link className="soft-btn" href="/bonjeon">
-              {t("localGoBonjeon")}
-            </Link>
-          </div>
         </>
       )}
     </main>

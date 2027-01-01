@@ -1045,6 +1045,40 @@ html[lang="my"] .vs-next {
   margin: 0 0 10px;
 }
 
+.local-kicker {
+  margin: 0 0 6px;
+  color: #b84a39;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.local-todo {
+  margin: 12px 0;
+  padding: 16px;
+  border-radius: 16px;
+  background: #ffffff;
+}
+
+.local-todo h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+.local-todo-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.local-todo .next-actions {
+  margin-top: 12px;
+}
+
 .local-pin,
 .local-picks,
 .local-quick {
