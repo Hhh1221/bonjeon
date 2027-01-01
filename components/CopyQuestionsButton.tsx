@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useLocale } from "@/components/LocaleProvider";
 
 function copyWithFallback(text: string) {
   const area = document.createElement("textarea");
@@ -28,6 +29,7 @@ export async function copyText(text: string): Promise<boolean> {
 }
 
 export function CopyQuestionsButton({ questions }: { questions: string[] }) {
+  const { t } = useLocale();
   const [copied, setCopied] = useState(false);
 
   function copyQuestions() {
@@ -37,7 +39,7 @@ export function CopyQuestionsButton({ questions }: { questions: string[] }) {
 
   return (
     <button className="home-copy-btn" type="button" onClick={copyQuestions}>
-      {copied ? "질문지를 복사했습니다" : "본사 상담 질문 5개 복사"}
+      {copied ? t("copyQuestionsDone") : t("copyQuestions")}
     </button>
   );
 }

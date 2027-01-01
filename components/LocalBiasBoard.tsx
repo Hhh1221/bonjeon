@@ -4,8 +4,16 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { copyText } from "@/components/CopyQuestionsButton";
 import { GenrankOut } from "@/components/GenrankOut";
-import { leafLabel } from "@/lib/leafLabels";
+import { useLocale } from "@/components/LocaleProvider";
+import { formatEdition } from "@/lib/i18n";
 import type { LocalBiasPayload, LocalRegionOption } from "@/lib/localBias";
+import {
+  citationTitleText,
+  citeKindLabel,
+  localDiscoveryText,
+  localLeafLabel,
+  noteText,
+} from "@/lib/uiCopy";
 import { bonjeonPath } from "@/lib/urls";
 
 const PIN_KEY = "rankvillage:local-pin:v1";
@@ -13,10 +21,10 @@ const SHOPS_KEY = "rankvillage:local-shops:v1";
 const TIMEOUT_MS = 10_000;
 
 const QUICK = [
-  { slug: "seoul-gangnam", label: "서울 강남" },
-  { slug: "busan-seomyeon", label: "부산 서면" },
-  { slug: "daegu", label: "대구" },
-  { slug: "jeju", label: "제주" },
+  { slug: "seoul-gangnam", label: "localQuickGangnam" as const },
+  { slug: "busan-seomyeon", label: "localQuickSeomyeon" as const },
+  { slug: "daegu", label: "localQuickDaegu" as const },
+  { slug: "jeju", label: "localQuickJeju" as const },
 ];
 
 interface PinState {
@@ -57,6 +65,7 @@ export function LocalBiasBoard({
   initial: LocalBiasPayload | null;
   initialNote: string;
 }) {
+  const { locale, t } = useLocale();
   const [region, setRegion] = useState(initial?.regionSlug || "seoul-gangnam");
   const [leaf, setLeaf] = useState(initial?.leaf || "places-cafes");
   const [data, setData] = useState(initial);
@@ -71,6 +80,8 @@ export function LocalBiasBoard({
   const leaves = (current?.leaves || []).filter((item) => item.published);
   const sido = regions.filter((item) => item.level === "sido");
   const regionChoices = regions.filter((item) => item.slug === sidoSlug || item.parentSlug === sidoSlug);
+  const shownLeaf = localLeafLabel(locale, data?.leaf || leaf, data?.leafLabel);
+  const edition = data ? t("vsEdition", { edition: formatEdition(locale, data.weekStart) }) : "";
 
   function firstPublishedLeaf(item: LocalRegionOption | undefined, preferred: string) {
     if (item?.leaves.some((leafItem) => leafItem.key === preferred && leafItem.published)) return preferred;
@@ -114,11 +125,11 @@ export function LocalBiasBoard({
       if (body.ok) setData(body.data);
       else {
         setData(null);
-        setNote(body.message || "이 동네 기록을 받지 못했습니다.");
+        setNote(body.message || t("localFail"));
       }
     } catch {
       setData(null);
-      setNote("이 동네 기록을 받지 못했습니다. 다른 지역을 골라 다시 열어 주세요.");
+      setNote(t("localFailRetry"));
     } finally {
       window.clearTimeout(timer);
       setPending(false);
@@ -158,15 +169,15 @@ export function LocalBiasBoard({
     const tops = data.shops.slice(0, 5).map((shop) => `${shop.name} ${shop.mentions}/${shop.answers}`);
     const domains = [...new Set(data.citations.map((item) => item.domain).filter(Boolean))].slice(0, 5);
     const text = [
-      "[이 동네 답사·계약 전 확인표]",
-      `${data.regionName} · ${data.leafLabel} · ${data.editionLabel}`,
-      `AI가 많이 부른 가게: ${tops.join(", ") || "없음"}`,
-      `로컬 후보: ${locals.join(", ") || "이번 기록에는 없음"}`,
-      `주요 출처 도메인: ${domains.join(", ") || "없음"}`,
-      "현장 확인 질문:",
-      "1. AI가 부른 가게가 실제로 그 동네에 있고 지금 영업하는가",
-      "2. 인용된 글의 날짜와 메뉴·가격이 현장과 같은가",
-      "3. 전국 프랜차이즈와 동네 가게 중 계약 전에 직접 볼 곳은 어디인가",
+      t("localCopyTitle"),
+      `${data.regionName} · ${localLeafLabel(locale, data.leaf, data.leafLabel)} · ${t("vsEdition", { edition: formatEdition(locale, data.weekStart) })}`,
+      t("localCopyTops", { list: tops.join(", ") || t("localNone") }),
+      t("localCopyLocals", { list: locals.join(", ") || t("localCopyNoLocal") }),
+      t("localCopyDomains", { list: domains.join(", ") || t("localNone") }),
+      t("localCopyQuestions"),
+      t("localCopyQ1"),
+      t("localCopyQ2"),
+      t("localCopyQ3"),
       "출처: GenRank.com",
     ].join("\n");
     setCopied(await copyText(text));
@@ -174,43 +185,47 @@ export function LocalBiasBoard({
 
   return (
     <main className="bonjeon-page rumor-page local-page">
-      <h1>AI가 미는 우리 동네 가게</h1>
-      <p className="local-lead">전국 84개 지역에서 AI가 어떤 가게를 자주 부르는지, 인용한 글과 함께 보여드려요.</p>
+      <h1>{t("localTitle")}</h1>
+      <p className="local-lead">{t("localLead")}</p>
 
       {pin ? (
         <section className="local-pin">
           <p>
-            저장한 동네: {regions.find((item) => item.slug === pin.region)?.name || pin.region} ·{" "}
-            {regions.find((item) => item.slug === pin.region)?.leaves.find((item) => item.key === pin.leaf)?.label || leafLabel(pin.leaf)}
+            {t("localPinSaved", {
+              region: regions.find((item) => item.slug === pin.region)?.name || pin.region,
+              leaf: localLeafLabel(locale, pin.leaf),
+            })}
           </p>
-          <p>매주 일요일 새 에디션이 나오면 저장한 동네의 신규 진입·이탈 가게를 첫 화면에서 바로 비교합니다.</p>
+          <p>{t("localPinReturn")}</p>
           {pin.region !== region || pin.leaf !== leaf ? (
             <button className="soft-btn" type="button" onClick={() => chooseRegion(pin.region, pin.leaf)}>
-              저장한 동네 다시 보기
+              {t("localPinAgain")}
             </button>
           ) : null}
           {change ? (
             <p>
-              새 에디션 비교 · 새로 들어온 가게 {change.entered.length ? change.entered.join(", ") : "없음"} · 빠진 가게{" "}
-              {change.left.length ? change.left.join(", ") : "없음"}
+              {t("localChange", {
+                entered: change.entered.length ? change.entered.join(", ") : t("localNone"),
+                left: change.left.length ? change.left.join(", ") : t("localNone"),
+              })}
             </p>
           ) : null}
         </section>
       ) : (
-        <p className="rumor-sub">매주 일요일 새 에디션이 나오면 저장한 동네의 신규 진입·이탈 가게를 첫 화면에서 바로 비교합니다.</p>
+        <p className="rumor-sub">{t("localPinReturn")}</p>
       )}
 
       <div className="local-quick">
         {QUICK.map((item) => (
           <button key={item.slug} className={`rumor-tab${region === item.slug ? " on" : ""}`} type="button" onClick={() => chooseRegion(item.slug)}>
-            {item.label}
+            {t(item.label)}
           </button>
         ))}
       </div>
 
       <div className="local-picks">
         <label>
-          시도
+          {t("localSido")}
           <select
             value={sidoSlug}
             onChange={(event) => chooseSido(event.target.value)}
@@ -223,7 +238,7 @@ export function LocalBiasBoard({
           </select>
         </label>
         <label>
-          지역
+          {t("localRegion")}
           <select value={region} onChange={(event) => chooseRegion(event.target.value)}>
             {regionChoices.map((item) => (
               <option key={item.slug} value={item.slug}>
@@ -233,62 +248,62 @@ export function LocalBiasBoard({
           </select>
         </label>
         <label>
-          업종
+          {t("localLeaf")}
           <select value={leaf} onChange={(event) => void load(region, event.target.value)}>
-            {(leaves.length ? leaves : [{ key: leaf, label: "동네 업종", published: true }]).map((item) => (
+            {(leaves.length ? leaves : [{ key: leaf, label: t("localUnknownLeaf"), published: true }]).map((item) => (
               <option key={item.key} value={item.key}>
-                {item.label}
+                {localLeafLabel(locale, item.key, item.label)}
               </option>
             ))}
           </select>
         </label>
         <button className="soft-btn" type="button" onClick={savePin}>
-          내 동네 핀 저장
+          {t("localSavePin")}
         </button>
       </div>
 
-      {pending ? <p className="rumor-meta">이 동네 기록을 맞추고 있습니다.</p> : null}
+      {pending ? <p className="rumor-meta">{t("localPending")}</p> : null}
 
       {note || !data ? (
         <div className="rumor-section empty-note">
-          <p>{note || "이 지역·업종에서는 이번 주 AI가 부른 가게 기록이 없습니다."}</p>
+          <p>{noteText(locale, note) || t("localEmpty")}</p>
           <div className="local-quick">
             {QUICK.map((item) => (
               <button key={`empty-${item.slug}`} className="soft-btn" type="button" onClick={() => chooseRegion(item.slug)}>
-                {item.label} 보기
+                {t("localSeeRegion", { name: t(item.label) })}
               </button>
             ))}
           </div>
         </div>
       ) : (
         <>
-          <section className="home-discovery" aria-label="이번 주 발견">
-            <p className="discovery-line">{data.discovery}</p>
+          <section className="home-discovery" aria-label={t("localDiscoverAria")}>
+            <p className="discovery-line">{localDiscoveryText(locale, data)}</p>
             <p className="discovery-note">
-              {data.regionName} · {data.leafLabel} · {data.editionLabel}
-              <GenrankOut href={data.questionUrl} label={`${data.regionName} ${data.leafLabel} 질문 기록`} />
+              {data.regionName} · {shownLeaf} · {edition}
+              <GenrankOut href={data.questionUrl} label={t("localQuestionAria", { region: data.regionName, leaf: shownLeaf })} />
             </p>
-            {data.staleAt ? <p className="stale-line">이전 측정 기록을 보여 줍니다. 잠시 후 다시 열어 주세요.</p> : null}
+            {data.staleAt ? <p className="stale-line">{t("staleMachine")}</p> : null}
           </section>
 
           <section className="rumor-section">
-            <h2>이 동네에서 AI가 부른 가게</h2>
+            <h2>{t("localShopsTitle")}</h2>
             <ol className="local-shops">
               {data.shops.map((shop) => (
                 <li key={shop.id}>
                   <p className="rumor-name">
                     <strong>{shop.name}</strong>
                     <span className={`local-badge${shop.kind === "franchise" ? " is-franchise" : ""}`}>
-                      {shop.kind === "franchise" ? "전국 프랜차이즈" : "동네 로컬"}
+                      {shop.kind === "franchise" ? t("localFranchise") : t("localLocal")}
                     </span>
                   </p>
                   <p>
-                    {data.regionName} 답변 {shop.answers}개 중 {shop.mentions}회 언급 · {data.editionLabel}
-                    <GenrankOut href={shop.genrankUrl} label={`${shop.name} GenRank.com 페이지`} />
+                    {t("localMentions", { region: data.regionName, answers: shop.answers, mentions: shop.mentions, edition })}
+                    <GenrankOut href={shop.genrankUrl} label={t("ariaPage", { name: shop.name })} />
                   </p>
                   {shop.ftcId ? (
                     <Link className="soft-btn" href={`${bonjeonPath(shop.ftcId)}#bonjeon-budget`}>
-                      창업 본전에서 대조하기 &gt;
+                      {t("localCompareBonjeon")}
                     </Link>
                   ) : null}
                 </li>
@@ -297,42 +312,42 @@ export function LocalBiasBoard({
           </section>
 
           <section className="rumor-section">
-            <h2>AI 답변에 인용된 동네 출처 글</h2>
+            <h2>{t("localCiteTitle")}</h2>
             {data.citations.length ? (
               <ol className="local-cites">
                 {data.citations.map((item) => (
                   <li key={`${item.url}-${item.title}`}>
                     <p>
-                      {item.title}
+                      {citationTitleText(locale, item.title, item.domain)}
                       {item.url ? (
                         <>
                           {" "}
                           <a href={item.url} target="_blank" rel="noopener noreferrer">
-                            원문 보기
+                            {t("localCiteOpen")}
                           </a>
                         </>
                       ) : null}
                     </p>
                     <p className="rumor-meta">
-                      {item.domain} · {item.typeLabel} · {item.count}회 · {data.editionLabel}
+                      {t("localCiteMeta", { domain: item.domain, type: citeKindLabel(locale, item.typeLabel), count: item.count, edition })}
                     </p>
                   </li>
                 ))}
               </ol>
             ) : (
-              <p>이번 주 이 동네 답변에서 확인된 인용 글이 없습니다.</p>
+              <p>{t("localCiteEmpty")}</p>
             )}
           </section>
 
           <div className="next-actions">
             <button className="primary-btn" type="button" onClick={() => void copyChecklist()}>
-              {copied ? "확인표를 복사했습니다" : "이 동네 답사·계약 전 확인표 복사"}
+              {copied ? t("localCopied") : t("localCopy")}
             </button>
             <Link className="soft-btn" href="/claw">
-              순위뽑기에서 캡슐 뽑아보기 &gt;
+              {t("localGoClaw")}
             </Link>
             <Link className="soft-btn" href="/bonjeon">
-              창업 본전에서 예산 계산하기 &gt;
+              {t("localGoBonjeon")}
             </Link>
           </div>
         </>

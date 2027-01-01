@@ -34,6 +34,7 @@ export interface RumorPayload {
   categoryKey: string;
   categoryName: string;
   categoryUrl: string;
+  weekStart: string;
   editionLabel: string;
   sources: RumorSources | null;
   staleAt?: string;
@@ -104,6 +105,7 @@ export async function loadRumor(categoryKey: string): Promise<{ ok: true; data: 
       categoryKey,
       categoryName: listed?.name || featured?.name || categoryKey,
       categoryUrl: genrankCategoryUrl(categoryKey),
+      weekStart: latest.data,
       editionLabel: `${formatEditionKo(latest.data)} 에디션`,
       sources: buildSources(citations.data),
       staleAt: latest.staleAt || citations.staleAt,

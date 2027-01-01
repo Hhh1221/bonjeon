@@ -482,6 +482,9 @@ a.chip {
 
 .intro-overlay.is-on {
   opacity: 1;
+  filter: blur(0);
+  transform: scale(1);
+  transform-origin: center center;
   pointer-events: auto;
   transition: opacity 180ms ease-out;
 }
@@ -489,9 +492,12 @@ a.chip {
 .intro-overlay.is-leaving {
   opacity: 0;
   filter: blur(8px);
+  transform: scale(1.06);
+  transform-origin: center center;
   transition:
-    opacity 650ms ease-out,
-    filter 650ms ease-out;
+    opacity 1100ms ease-out,
+    filter 1100ms ease-out,
+    transform 1100ms ease-out;
 }
 
 .intro-video {

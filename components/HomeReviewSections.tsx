@@ -1,21 +1,17 @@
+"use client";
+
 import Link from "next/link";
 import { CopyQuestionsButton } from "@/components/CopyQuestionsButton";
 import { GenrankOut } from "@/components/GenrankOut";
+import { useLocale } from "@/components/LocaleProvider";
 import type { BonjeonBrand } from "@/lib/bonjeonCalc";
 import { paybackMonths } from "@/lib/bonjeonCalc";
-import { discoverySentence } from "@/lib/discovery";
-import { formatManwon, formatMonths, formatWon, t } from "@/lib/i18n";
+import { formatEdition, formatManwon, formatMonths, formatWon, stampLabel } from "@/lib/i18n";
 import type { CapsuleDetail, MachineDoll } from "@/lib/machine";
+import { discoveryText, mentionLine, uiCategoryName } from "@/lib/uiCopy";
 import { BONJEON_BUDGET_PATH, BONJEON_QUESTIONS_PATH, GENRANK_LINK, machinePath } from "@/lib/urls";
 
 const HOME_MARGIN = 0.15;
-
-function mentionText(doll: MachineDoll, detail?: CapsuleDetail) {
-  const total = detail?.aiTotal ?? doll.aiTotal;
-  const hit = detail?.aiMentioned.length ?? doll.aiMentioned.length;
-  if (total == null) return "언급 기록 없음";
-  return `언급한 AI ${total}개 중 ${hit}곳`;
-}
 
 function pickRecords(dolls: MachineDoll[], details: CapsuleDetail[]) {
   const byId = new Map(details.map((item) => [item.id, item]));
@@ -33,7 +29,12 @@ function pickRecords(dolls: MachineDoll[], details: CapsuleDetail[]) {
   return [...top, ...rare].map((doll) => ({ doll, detail: byId.get(doll.id) }));
 }
 
-function consultQuestions(left: BonjeonBrand, right: BonjeonBrand) {
+function consultQuestions(
+  locale: Parameters<typeof formatWon>[0],
+  t: ReturnType<typeof import("@/components/LocaleProvider").useLocale>["t"],
+  left: BonjeonBrand,
+  right: BonjeonBrand,
+) {
   const closedMore = left.closed + left.nameChanged >= right.closed + right.nameChanged ? left : right;
   const leftMonths = paybackMonths(left.startupThousand, left.avgSalesThousand, HOME_MARGIN);
   const rightMonths = paybackMonths(right.startupThousand, right.avgSalesThousand, HOME_MARGIN);
@@ -47,32 +48,42 @@ function consultQuestions(left: BonjeonBrand, right: BonjeonBrand) {
         : right;
   const faster = slower === left ? right : left;
   const monthGap = leftMonths != null && rightMonths != null ? Math.abs(Math.round(leftMonths) - Math.round(rightMonths)) : 0;
-  const costGap = formatWon("ko", Math.abs(left.startupThousand - right.startupThousand) * 1000);
+  const costGap = formatWon(locale, Math.abs(left.startupThousand - right.startupThousand) * 1000);
   const aiBetter = left.rank <= right.rank ? left : right;
-  const monthlySales = formatWon("ko", (left.avgSalesThousand * 1000) / 12);
+  const monthlySales = formatWon(locale, (left.avgSalesThousand * 1000) / 12);
   const code = slower.name.charCodeAt(slower.name.length - 1);
   const batchim = code >= 0xac00 && code <= 0xd7a3 && (code - 0xac00) % 28 !== 0;
-  const slowerTopic = t("ko", batchim ? "topicEun" : "topicNeun");
+  const slowerTopic = locale === "ko" ? t(batchim ? "topicEun" : "topicNeun") : "";
   const paybackQuestion =
     monthGap > 0
-      ? t("ko", "qGap", { slower: slower.name, slowerTopic, faster: faster.name, months: monthGap, cost: costGap })
-      : t("ko", "qSimilar", { slower: slower.name, faster: faster.name, cost: costGap });
+      ? t("qGap", { slower: slower.name, slowerTopic, faster: faster.name, months: monthGap, cost: costGap })
+      : t("qSimilar", { slower: slower.name, faster: faster.name, cost: costGap });
   return [
-    t("ko", "qCost", { name: left.name, cost: formatManwon("ko", left.startupThousand) }),
-    t("ko", "qSales", { name: left.name, sales: monthlySales }),
-    t("ko", "qExit", { name: closedMore.name, closed: closedMore.closed, changed: closedMore.nameChanged }),
+    t("qCost", { name: left.name, cost: formatManwon(locale, left.startupThousand) }),
+    t("qSales", { name: left.name, sales: monthlySales }),
+    t("qExit", { name: closedMore.name, closed: closedMore.closed, changed: closedMore.nameChanged }),
     paybackQuestion,
-    t("ko", "qReturn", { name: aiBetter.name }),
+    t("qReturn", { name: aiBetter.name }),
   ];
 }
 
-function brandLine(brand: BonjeonBrand) {
+function brandLine(locale: Parameters<typeof formatMonths>[0], t: ReturnType<typeof import("@/components/LocaleProvider").useLocale>["t"], brand: BonjeonBrand) {
   const months = paybackMonths(brand.startupThousand, brand.avgSalesThousand, HOME_MARGIN);
-  return `${brand.name} (AI ${brand.rank}위: 폐점 ${brand.closed} + 양도양수 ${brand.nameChanged} = ${brand.exitCount}곳, 폐점·명의변경 비율 ${(brand.exitRate * 100).toFixed(1)}%, 본전 ${formatMonths("ko", months)})`;
+  return t("homeBrandLine", {
+    name: brand.name,
+    rank: brand.rank,
+    closed: brand.closed,
+    changed: brand.nameChanged,
+    exits: brand.exitCount,
+    rate: (brand.exitRate * 100).toFixed(1),
+    months: formatMonths(locale, months),
+  });
 }
 
 export function HomeReviewSections({
+  categoryKey,
   categoryName,
+  weekStart,
   weekLabel,
   categoryUrl,
   dolls,
@@ -82,7 +93,9 @@ export function HomeReviewSections({
   right,
   hasFtcCategory,
 }: {
+  categoryKey: string;
   categoryName: string;
+  weekStart: string;
   weekLabel: string;
   categoryUrl: string;
   dolls: MachineDoll[];
@@ -90,67 +103,71 @@ export function HomeReviewSections({
   brands: BonjeonBrand[];
   left: BonjeonBrand | null;
   right: BonjeonBrand | null;
-  /** 공정위 공시와 맞춰 보는 업종(카페·외식·식당)이면 true */
   hasFtcCategory: boolean;
 }) {
+  const { locale, t } = useLocale();
+  const shownName = uiCategoryName(locale, categoryKey, categoryName);
   const records = pickRecords(dolls, details);
   const loadedIds = new Set(dolls.map((doll) => doll.id));
-  const discovery = discoverySentence(brands.filter((brand) => loadedIds.has(brand.id)));
-  const questions = left && right ? consultQuestions(left, right) : [];
+  const discovery = discoveryText(locale, brands.filter((brand) => loadedIds.has(brand.id)));
+  const questions = left && right ? consultQuestions(locale, t, left, right) : [];
+  const edition = weekStart ? t("vsEdition", { edition: formatEdition(locale, weekStart) }) : weekLabel;
 
   return (
     <div className="home-review">
       {discovery ? (
-        <section className="home-discovery" aria-label="이번 주 발견">
+        <section className="home-discovery" aria-label={t("localDiscoverAria")}>
           <p className="discovery-line">{discovery}</p>
           <p className="discovery-note">
-            {categoryName} 이번 주 순위
-            <GenrankOut href={categoryUrl} label={`${categoryName} GenRank.com 카테고리`} /> · 공정위 {brands[0].year}년 공시 · 남는 비율 15%로 계산
+            {t("homeWeekRank", { name: shownName })}
+            <GenrankOut href={categoryUrl} label={t("ariaCategory", { name: shownName })} /> · {t("homeFtcCalc", { year: brands[0].year })}
           </p>
           <div className="next-actions">
             <Link className="primary-btn" href={BONJEON_BUDGET_PATH}>
-              예산 맞춰 본전 계산하기 →
+              {t("homeBudgetCalc")}
             </Link>
             <Link className="soft-btn" href={BONJEON_QUESTIONS_PATH}>
-              본사 상담 질문지 복사하러 가기 →
+              {t("homeCopyQuestions")}
             </Link>
           </div>
         </section>
       ) : null}
       <section className="home-review-card" aria-labelledby="home-records-title">
-        <h2 id="home-records-title">이번 주 기계 속 실제 기록</h2>
+        <h2 id="home-records-title">{t("homeRecordsTitle")}</h2>
         <p>
-          {categoryName}
-          <GenrankOut href={categoryUrl} label={`${categoryName} GenRank.com 카테고리`} /> · {weekLabel} · 출처: GenRank.com
+          {shownName}
+          <GenrankOut href={categoryUrl} label={t("ariaCategory", { name: shownName })} /> · {edition} · 출처: GenRank.com
         </p>
         {records.length ? (
           <ul className="home-record-list">
             {records.map(({ doll, detail }) => {
               const partners = detail?.partners?.length ? detail.partners : doll.partners;
               const sources = detail?.sources?.length ? detail.sources : doll.sources;
+              const total = detail?.aiTotal ?? doll.aiTotal;
+              const hit = detail?.aiMentioned.length ?? doll.aiMentioned.length;
               return (
                 <li key={doll.id}>
                   <p>
                     <a href={doll.genrankUrl} {...GENRANK_LINK}>
                       {doll.name}
                     </a>
-                    <GenrankOut href={doll.genrankUrl} label={`${doll.name} GenRank.com 페이지`} /> · {doll.rank}위 · {mentionText(doll, detail)} · {detail?.stamp || doll.stamp}
+                    <GenrankOut href={doll.genrankUrl} label={t("ariaPage", { name: doll.name })} /> · {t("homeRankLine", { rank: doll.rank, mention: mentionLine(locale, total, hit), stamp: stampLabel(locale, detail?.stamp || doll.stamp) })}
                   </p>
                   <p>
-                    대표 동시 언급:{" "}
+                    {t("homePartners")}{" "}
                     {partners.length
                       ? partners.slice(0, 2).map((item, index) => (
                           <span key={item.id}>
                             {index ? ", " : ""}
                             {item.name} {item.answers}
-                            <GenrankOut short href={item.genrankUrl} label={`${item.name} GenRank.com 페이지`} />
+                            <GenrankOut short href={item.genrankUrl} label={t("ariaPage", { name: item.name })} />
                           </span>
                         ))
-                      : "이번 그래프에 단짝 기록이 없습니다"}
+                      : t("partnersEmpty")}
                   </p>
                   {sources.length ? (
                     <p>
-                      AI가 참고한 출처:{" "}
+                      {t("citationsLabel")}{" "}
                       {sources.slice(0, 2).map((item, index) => (
                         <span key={`${item.domain}-${item.url || "none"}`}>
                           {index ? ", " : ""}
@@ -171,45 +188,41 @@ export function HomeReviewSections({
           </ul>
         ) : (
           <div className="empty-note">
-            <p>이 카테고리는 이번 주 측정 기록이 비어 있습니다. 카페 기계에서는 바로 볼 수 있습니다.</p>
+            <p>{t("homeEmptyCat")}</p>
             <Link className="soft-btn" href={machinePath("places-cafes")}>
-              카페 기계로 돌아가기
+              {t("homeBackCafe")}
             </Link>
           </div>
         )}
       </section>
 
       <section className="home-review-card" aria-labelledby="home-bonjeon-title">
-        <h2 id="home-bonjeon-title">창업 본전: AI 1위와 실제 유지력</h2>
+        <h2 id="home-bonjeon-title">{t("homeBonjeonTitle")}</h2>
         {left && right ? (
           <>
             <p>
               <a href={left.genrankUrl} {...GENRANK_LINK}>
-                {brandLine(left)}
+                {brandLine(locale, t, left)}
               </a>
-              <GenrankOut href={left.genrankUrl} label={`${left.name} GenRank.com 페이지`} />
+              <GenrankOut href={left.genrankUrl} label={t("ariaPage", { name: left.name })} />
             </p>
             <p>
               <a href={right.genrankUrl} {...GENRANK_LINK}>
-                {brandLine(right)}
+                {brandLine(locale, t, right)}
               </a>
-              <GenrankOut href={right.genrankUrl} label={`${right.name} GenRank.com 페이지`} />
+              <GenrankOut href={right.genrankUrl} label={t("ariaPage", { name: right.name })} />
             </p>
-            <p>공정위 공시와 GenRank.com 순위로 계산했습니다. 마진 15% 기준이며 실제 품질·판매 순위가 아닙니다. 출처: GenRank.com</p>
+            <p>{t("homeBonjeonNote")} 출처: GenRank.com</p>
             <div className="home-review-actions">
               <CopyQuestionsButton questions={questions} />
-              <Link href="/bonjeon">두 브랜드 본전·폐점 자세히 비교하기 →</Link>
+              <Link href="/bonjeon">{t("homeCompareTwo")}</Link>
             </div>
           </>
         ) : (
           <div className="empty-note">
-            <p>
-              {hasFtcCategory
-                ? "이번 주 순위와 공정위 공시를 아직 맞추지 못했습니다. 창업 본전 부스에서 다시 확인해 주세요."
-                : `${categoryName}에는 공정위 가맹 공시와 맞춰 볼 브랜드가 없습니다. 본전 비교는 카페·외식·식당에서 됩니다.`}
-            </p>
+            <p>{hasFtcCategory ? t("homeNoMatch") : t("homeNoFtcCat", { name: shownName })}</p>
             <Link className="soft-btn" href="/bonjeon">
-              창업 본전에서 카페 브랜드 비교하기 →
+              {t("homeCompareCafe")}
             </Link>
           </div>
         )}

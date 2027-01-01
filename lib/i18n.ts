@@ -1,3 +1,5 @@
+import { EXTRA_BN, EXTRA_EN, EXTRA_JA, EXTRA_KO, EXTRA_MY, EXTRA_ZH, type ExtraKey } from "./i18nExtra";
+
 export const LOCALES = ["ko", "en", "ja", "zh", "bn", "my"] as const;
 export type Locale = (typeof LOCALES)[number];
 export const LOCALE_STORAGE_KEY = "bonjeon-locale";
@@ -230,9 +232,10 @@ const ko = {
   ariaThisWeek: "{name} 이번 주 순위",
 } as const;
 
-export type MessageKey = keyof typeof ko;
+type BaseKey = keyof typeof ko;
+export type MessageKey = BaseKey | ExtraKey;
 
-const en: Record<MessageKey, string> = {
+const en: Record<BaseKey, string> = {
   langAria: "Language",
   boothAria: "Booths",
   siteName: "Rank Village",
@@ -450,7 +453,7 @@ const en: Record<MessageKey, string> = {
   ariaThisWeek: "{name} this week rank",
 };
 
-const ja: Record<MessageKey, string> = {
+const ja: Record<BaseKey, string> = {
   ...en,
   langAria: "言語",
   boothAria: "ブース",
@@ -669,7 +672,7 @@ const ja: Record<MessageKey, string> = {
   ariaThisWeek: "{name} 今週の順位",
 };
 
-const zh: Record<MessageKey, string> = {
+const zh: Record<BaseKey, string> = {
   ...en,
   langAria: "语言",
   boothAria: "展位",
@@ -888,7 +891,7 @@ const zh: Record<MessageKey, string> = {
   ariaThisWeek: "{name} 本周排名",
 };
 
-const bn: Record<MessageKey, string> = {
+const bn: Record<BaseKey, string> = {
   ...en,
   langAria: "ভাষা",
   boothAria: "বুথ",
@@ -1107,7 +1110,7 @@ const bn: Record<MessageKey, string> = {
   ariaThisWeek: "{name} এই সপ্তাহের র‍্যাঙ্ক",
 };
 
-const my: Record<MessageKey, string> = {
+const my: Record<BaseKey, string> = {
   ...en,
   langAria: "ဘာသာစကား",
   boothAria: "ဘူးသ်",
@@ -1326,7 +1329,16 @@ const my: Record<MessageKey, string> = {
   ariaThisWeek: "{name} ဤအပတ် အဆင့်",
 };
 
-const DICTS: Record<Locale, Record<MessageKey, string>> = { ko, en, ja, zh, bn, my };
+const SOURCE_KEEP = "출처: GenRank.com";
+
+const DICTS: Record<Locale, Record<MessageKey, string>> = {
+  ko: { ...ko, ...EXTRA_KO, sourceLine: SOURCE_KEEP },
+  en: { ...en, ...EXTRA_EN, sourceLine: SOURCE_KEEP },
+  ja: { ...ja, ...EXTRA_JA, sourceLine: SOURCE_KEEP },
+  zh: { ...zh, ...EXTRA_ZH, sourceLine: SOURCE_KEEP },
+  bn: { ...bn, ...EXTRA_BN, sourceLine: SOURCE_KEEP },
+  my: { ...my, ...EXTRA_MY, sourceLine: SOURCE_KEEP },
+};
 
 export function isLocale(value: string | null): value is Locale {
   return LOCALES.includes(value as Locale);

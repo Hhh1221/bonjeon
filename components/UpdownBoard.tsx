@@ -3,27 +3,40 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { GenrankOut } from "@/components/GenrankOut";
-import { lineLabel, manWon, pickIndex, updownLine, type GameBrand, type GamePayload } from "@/lib/games";
+import { useLocale } from "@/components/LocaleProvider";
+import { formatEdition, formatWon } from "@/lib/i18n";
+import { pickIndex, updownLine, type GameBrand, type GamePayload } from "@/lib/games";
+import { noteText, uiCategoryName } from "@/lib/uiCopy";
 import { bonjeonPath } from "@/lib/urls";
 
 const COMBO_KEY = "rankvillage:updown-combo";
 
-function questionOf(brand: GameBrand) {
+function questionOf(
+  brand: GameBrand,
+  locale: Parameters<typeof formatWon>[0],
+  t: (key: "updownQuestion", vars?: Record<string, string | number>) => string,
+) {
   const line = updownLine(brand.startupThousand);
   return {
     line,
-    text: `${brand.categoryName} AI ${brand.rank}위 ${brand.name} — 공정위 실제 창업비는 ${lineLabel(line)}보다 비쌀까요, 쌀까요?`,
+    text: t("updownQuestion", {
+      category: uiCategoryName(locale, brand.categoryKey, brand.categoryName),
+      rank: brand.rank,
+      name: brand.name,
+      line: formatWon(locale, line * 1000),
+    }),
     higher: brand.startupThousand > line,
   };
 }
 
 export function UpdownBoard({ data, note }: { data: GamePayload | null; note: string }) {
+  const { locale, t } = useLocale();
   const brands = data?.brands || [];
   const first = brands.length ? brands[pickIndex(data?.weekStart || "week", brands.length)] : null;
   const [brand, setBrand] = useState<GameBrand | null>(first);
   const [picked, setPicked] = useState<"higher" | "lower" | null>(null);
   const [combo, setCombo] = useState(0);
-  const question = useMemo(() => (brand ? questionOf(brand) : null), [brand]);
+  const question = useMemo(() => (brand ? questionOf(brand, locale, t) : null), [brand, locale, t]);
 
   useEffect(() => {
     const stored = Number(window.sessionStorage.getItem(COMBO_KEY) || "0");
@@ -51,14 +64,14 @@ export function UpdownBoard({ data, note }: { data: GamePayload | null; note: st
 
   return (
     <main className="bonjeon-page rumor-page game-page">
-      <h1>창업비 업다운</h1>
-      <p className="rumor-sub">AI가 많이 부른 브랜드의 공정위 창업비가 기준보다 비싼지 싼지 맞힙니다. 출처: GenRank.com</p>
-      <p className="vs-badge">연속 정답 {combo}</p>
+      <h1>{t("updownTitle")}</h1>
+      <p className="rumor-sub">{t("updownLead")} 출처: GenRank.com</p>
+      <p className="vs-badge">{t("vsStreak", { n: combo })}</p>
       {note || !data || !brand || !question ? (
         <div className="rumor-section empty-note">
-          <p>{note || "이번 주 순위와 공정위 공시를 맞춘 브랜드가 없습니다."}</p>
+          <p>{noteText(locale, note) || t("updownEmpty")}</p>
           <Link className="soft-btn" href="/bonjeon">
-            창업 본전으로 돌아가기
+            {t("updownBackBonjeon")}
           </Link>
         </div>
       ) : (
@@ -66,36 +79,36 @@ export function UpdownBoard({ data, note }: { data: GamePayload | null; note: st
           <section className="rumor-section">
             <h2>
               {question.text}
-              <GenrankOut href={brand.genrankUrl} label={`${brand.name} GenRank.com 페이지`} />
+              <GenrankOut href={brand.genrankUrl} label={t("ariaPage", { name: brand.name })} />
             </h2>
             <div className="updown-picks">
               <button className={`vs-card${picked === "higher" ? " is-picked" : ""}${picked && question.higher ? " is-correct" : ""}${picked === "higher" && !correct ? " is-wrong" : ""}`} type="button" onClick={() => choose("higher")}>
-                더 비싸다
+                {t("updownHigher")}
               </button>
               <button className={`vs-card${picked === "lower" ? " is-picked" : ""}${picked && !question.higher ? " is-correct" : ""}${picked === "lower" && !correct ? " is-wrong" : ""}`} type="button" onClick={() => choose("lower")}>
-                더 싸다
+                {t("updownLower")}
               </button>
             </div>
           </section>
           {picked ? (
             <section className="rumor-section">
-              <p className={`vs-result${correct ? " is-correct" : " is-wrong"}`}>{correct ? "정답" : "오답"}</p>
+              <p className={`vs-result${correct ? " is-correct" : " is-wrong"}`}>{correct ? t("vsCorrect") : t("vsWrong")}</p>
               <p>
-                {brand.name} 공정위 {brand.year}년 창업비 {manWon(brand.startupThousand)}
-                <GenrankOut href={brand.genrankUrl} label={`${brand.name} GenRank.com 페이지`} />
+                {t("updownCost", { name: brand.name, year: brand.year, cost: formatWon(locale, brand.startupThousand * 1000) })}
+                <GenrankOut href={brand.genrankUrl} label={t("ariaPage", { name: brand.name })} />
               </p>
-              <p>예상 본전 약 {Math.round(brand.months)}개월 · 남는 비율 15% 기준</p>
-              <p>폐점·명의변경 비율 {(brand.exitRate * 100).toFixed(1)}%</p>
-              <p className="rumor-meta">{data.editionLabel}</p>
+              <p>{t("updownPayback", { months: Math.round(brand.months) })}</p>
+              <p>{t("updownExit", { rate: (brand.exitRate * 100).toFixed(1) })}</p>
+              <p className="rumor-meta">{formatEdition(locale, data.weekStart)}</p>
               <div className="next-actions">
                 <button className="primary-btn" type="button" onClick={nextBrand}>
-                  다음 브랜드
+                  {t("updownNext")}
                 </button>
                 <Link className="soft-btn" href={`${bonjeonPath(brand.id)}#bonjeon-budget`}>
-                  창업 본전에서 자세히 계산하기 &gt;
+                  {t("updownGoBonjeon")}
                 </Link>
                 <Link className="soft-btn" href="/gap">
-                  폐점 기록 확인하기 &gt;
+                  {t("updownGoGap")}
                 </Link>
               </div>
             </section>

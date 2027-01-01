@@ -10,6 +10,7 @@ import { VillageLogList } from "@/components/VillageLogList";
 import { useModalPresence } from "@/components/modalPresence";
 import { BOOTHS, boothForPath } from "@/lib/booths";
 import { feedbackText } from "@/lib/i18n";
+import { boothName, boothSummary } from "@/lib/uiCopy";
 import { genrankHomeUrl, kakaoOpenChatUrl } from "@/lib/urls";
 
 type PaneMove = "none" | "within" | "forward" | "back";
@@ -50,11 +51,7 @@ export function VillageShell({ children }: { children: React.ReactNode }) {
               : booth.id === "updown"
                 ? [t("guideUpdown1"), t("guideUpdown2"), t("guideUpdown3")]
                 : booth.id === "local"
-                  ? [
-                      "지역과 업종을 고르면 그 동네 AI 답변이 어떤 가게에 몰렸는지 바로 보여 줍니다.",
-                      "가게마다 전국 프랜차이즈인지 동네 로컬인지 나누고, 실제 인용 글을 같이 봅니다.",
-                      "내 동네 핀을 저장해 두면 다음 주 새 에디션에서 새로 들어온 가게와 빠진 가게를 비교합니다.",
-                    ]
+                  ? [t("guideLocal1"), t("guideLocal2"), t("guideLocal3")]
                   : [t("guideMachine1"), t("guideMachine2"), t("guideMachine3")];
 
   // 페이지를 옮기면 열려 있던 창이 새 화면을 덮지 않게 모두 닫는다.
@@ -129,8 +126,8 @@ export function VillageShell({ children }: { children: React.ReactNode }) {
       <nav className="village-booths">
         {BOOTHS.map((item) => (
           <Link key={item.id} className={booth.id === item.id ? "on" : ""} href={item.href}>
-            <strong>{item.name}</strong>
-            <span>{item.summary}</span>
+            <strong>{boothName(locale, item.id, item.name)}</strong>
+            <span>{boothSummary(locale, item.id, item.summary)}</span>
           </Link>
         ))}
       </nav>
@@ -158,7 +155,7 @@ export function VillageShell({ children }: { children: React.ReactNode }) {
         <Link className="village-brand" href="/">
           {t("siteName")}
         </Link>
-        <span className="village-current">{booth.name}</span>
+        <span className="village-current">{boothName(locale, booth.id, booth.name)}</span>
         <div className="village-top-actions">
           <LanguageSwitcher />
           <button className="village-top-guide" type="button" onClick={() => setGuideOpen(true)}>
@@ -170,7 +167,7 @@ export function VillageShell({ children }: { children: React.ReactNode }) {
           </a>
         </div>
         <div className="village-subbar">
-          <span className="village-subbar-name">{booth.name}</span>
+          <span className="village-subbar-name">{boothName(locale, booth.id, booth.name)}</span>
           <a href={genrankHomeUrl()} target="_blank" rel="noopener noreferrer">
             {t("sourceLine")}
           </a>

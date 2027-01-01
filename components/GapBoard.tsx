@@ -2,94 +2,100 @@
 
 import Link from "next/link";
 import { GenrankOut } from "@/components/GenrankOut";
+import { useLocale } from "@/components/LocaleProvider";
 import { useBoothPick, FTC_TABS } from "@/lib/boothPick";
 import type { GapBrand, GapPayload } from "@/lib/gap";
+import { categoryTab, formatEdition, formatWon } from "@/lib/i18n";
+import { noteText, uiCategoryName } from "@/lib/uiCopy";
 import { bonjeonPath } from "@/lib/urls";
 
 const DEFAULT_KEY = "places-cafes";
 const percent = (rate: number) => `${(rate * 100).toFixed(1)}%`;
-const manWon = (thousand: number) => `${Math.round(thousand / 10).toLocaleString("ko-KR")}만 원`;
 
 function CardFoot({ brand, edition }: { brand: GapBrand; edition: string }) {
+  const { t } = useLocale();
   return (
     <>
       <p className="rumor-meta">
-        {edition} · 공정위 {brand.year}년 공시
-        <GenrankOut href={brand.genrankUrl} label={`${brand.name} GenRank.com 페이지`} />
+        {t("gapYear", { edition, year: brand.year })}
+        <GenrankOut href={brand.genrankUrl} label={t("ariaPage", { name: brand.name })} />
       </p>
       <Link className="soft-btn" href={`${bonjeonPath(brand.id)}#bonjeon-budget`}>
-        창업 본전에서 내 예산으로 대조하기 &gt;
+        {t("gapCompareBonjeon")}
       </Link>
     </>
   );
 }
 
 function TwistCards({ data }: { data: GapPayload }) {
+  const { locale, t } = useLocale();
   if (!data.twist) return null;
   const { shaky, quick, lead, medianExitRate } = data.twist;
   const faster = quick?.months != null && lead.months != null ? Math.round(lead.months) - Math.round(quick.months) : 0;
+  const digits = locale === "ko" ? "ko-KR" : "en-US";
+  const edition = t("vsEdition", { edition: formatEdition(locale, data.weekStart) });
   return (
     <div className="rumor-cards">
       <article className="rumor-card is-shaky">
-        <h3>AI 언급은 높은데 폐점·명의변경이 많은 곳</h3>
+        <h3>{t("gapShakyTitle")}</h3>
         <p className="rumor-name">
-          <strong>{shaky.name}</strong> AI {shaky.rank}위
+          <strong>{shaky.name}</strong> {t("aiRankShort", { rank: shaky.rank })}
         </p>
         <dl>
           <div>
-            <dt>폐점</dt>
-            <dd>{shaky.closed.toLocaleString("ko-KR")}곳</dd>
+            <dt>{t("gapClosed")}</dt>
+            <dd>{t("countStores", { n: shaky.closed.toLocaleString(digits) })}</dd>
           </div>
           <div>
-            <dt>명의변경</dt>
-            <dd>{shaky.nameChanged.toLocaleString("ko-KR")}곳</dd>
+            <dt>{t("gapChanged")}</dt>
+            <dd>{t("countStores", { n: shaky.nameChanged.toLocaleString(digits) })}</dd>
           </div>
           <div>
-            <dt>폐점·명의변경 비율</dt>
+            <dt>{t("gapExitRate")}</dt>
             <dd>{percent(shaky.exitRate)}</dd>
           </div>
         </dl>
         <p>
           {shaky.exitRate > medianExitRate
-            ? `가맹점 ${shaky.franchiseCount.toLocaleString("ko-KR")}곳 기준입니다. 맞춰 본 브랜드의 중간값은 ${percent(medianExitRate)}입니다.`
-            : `AI 순위 앞쪽에서는 건수가 가장 많지만, 비율은 맞춰 본 브랜드의 중간값(${percent(medianExitRate)})을 넘지 않습니다.`}
+            ? t("gapMedianOver", { stores: shaky.franchiseCount.toLocaleString(digits), median: percent(medianExitRate) })
+            : t("gapMedianUnder", { median: percent(medianExitRate) })}
         </p>
-        <CardFoot brand={shaky} edition={data.editionLabel} />
+        <CardFoot brand={shaky} edition={edition} />
       </article>
 
       {quick && quick.months != null ? (
         <article className="rumor-card">
-          <h3>AI 순위는 낮지만 예상 본전이 빠른 숨은 알짜</h3>
+          <h3>{t("gapQuickTitle")}</h3>
           <p className="rumor-name">
-            <strong>{quick.name}</strong> AI {quick.rank}위
+            <strong>{quick.name}</strong> {t("aiRankShort", { rank: quick.rank })}
           </p>
           <dl>
             <div>
-              <dt>창업비</dt>
-              <dd>{manWon(quick.startupThousand)}</dd>
+              <dt>{t("gapCost")}</dt>
+              <dd>{formatWon(locale, quick.startupThousand * 1000)}</dd>
             </div>
             <div>
-              <dt>예상 본전</dt>
-              <dd>약 {Math.round(quick.months)}개월</dd>
+              <dt>{t("gapPayback")}</dt>
+              <dd>{t("gapAboutMonths", { months: Math.round(quick.months) })}</dd>
             </div>
             <div>
-              <dt>가맹점</dt>
-              <dd>{quick.franchiseCount.toLocaleString("ko-KR")}곳</dd>
+              <dt>{t("gapStores")}</dt>
+              <dd>{t("countStores", { n: quick.franchiseCount.toLocaleString(digits) })}</dd>
             </div>
           </dl>
           <p>
             {faster > 0 ? (
               <>
-                AI {lead.rank}위 {lead.name}
-                <GenrankOut short href={lead.genrankUrl} label={`${lead.name} GenRank.com 페이지`} />
-                보다 약 {faster}개월 빠릅니다.{" "}
+                {t("gapFaster", { rank: lead.rank, name: lead.name, months: faster })}
+                <GenrankOut short href={lead.genrankUrl} label={t("ariaPage", { name: lead.name })} />
+                {" "}
               </>
             ) : (
-              "AI 순위 뒤쪽 브랜드 중에서는 가장 빠릅니다. "
+              `${t("gapFastest")} `
             )}
-            평균 매출의 15%가 남는다고 본 값이며 보증금·권리금·월세는 빠져 있습니다.
+            {t("gapMarginNote")}
           </p>
-          <CardFoot brand={quick} edition={data.editionLabel} />
+          <CardFoot brand={quick} edition={edition} />
         </article>
       ) : null}
     </div>
@@ -97,29 +103,38 @@ function TwistCards({ data }: { data: GapPayload }) {
 }
 
 function GapList({ data }: { data: GapPayload }) {
+  const { locale, t } = useLocale();
+  const digits = locale === "ko" ? "ko-KR" : "en-US";
+  const edition = t("vsEdition", { edition: formatEdition(locale, data.weekStart) });
   if (!data.gaps.length) {
-    return <p className="rumor-meta">이번 주에는 순위와 폐점·본전이 뚜렷하게 어긋난 곳을 더 찾지 못했습니다.</p>;
+    return <p className="rumor-meta">{t("gapListEmpty")}</p>;
   }
   return (
     <ol className="gap-list">
       {data.gaps.map((item) => (
         <li key={`${item.kind}-${item.brand.id}`} className="gap-item">
-          <p className="gap-kind">{item.kind === "exit" ? "순위는 앞인데 폐점·명의변경이 많음" : "순위는 뒤인데 본전이 빠름"}</p>
+          <p className="gap-kind">{item.kind === "exit" ? t("gapKindExit") : t("gapKindPayback")}</p>
           <p className="rumor-name">
-            <strong>{item.brand.name}</strong> AI {item.brand.rank}위
+            <strong>{item.brand.name}</strong> {t("aiRankShort", { rank: item.brand.rank })}
           </p>
           {item.kind === "exit" ? (
             <p>
-              폐점 {item.brand.closed.toLocaleString("ko-KR")}곳 · 명의변경 {item.brand.nameChanged.toLocaleString("ko-KR")}곳 · 비율{" "}
-              {percent(item.brand.exitRate)}
+              {t("gapExitLine", {
+                closed: item.brand.closed.toLocaleString(digits),
+                changed: item.brand.nameChanged.toLocaleString(digits),
+                rate: percent(item.brand.exitRate),
+              })}
             </p>
           ) : (
             <p>
-              창업비 {manWon(item.brand.startupThousand)} · 예상 본전 약 {Math.round(item.brand.months || 0)}개월
-              {item.monthGap ? ` · AI ${data.twist?.lead.rank}위보다 약 ${item.monthGap}개월 빠름` : ""}
+              {t("gapPaybackLine", {
+                cost: formatWon(locale, item.brand.startupThousand * 1000),
+                months: Math.round(item.brand.months || 0),
+              })}
+              {item.monthGap ? t("gapFasterLead", { rank: data.twist?.lead.rank || "", months: item.monthGap }) : ""}
             </p>
           )}
-          <CardFoot brand={item.brand} edition={data.editionLabel} />
+          <CardFoot brand={item.brand} edition={edition} />
         </li>
       ))}
     </ol>
@@ -135,13 +150,15 @@ export function GapBoard({
   initialNote: string;
   categories: Array<{ key: string; name: string }>;
 }) {
+  const { locale, t } = useLocale();
   const incomplete = !initial || (initial.hasFtc && !initial.twist);
   const { data, pendingKey, failedKey, note, load, shownKey } = useBoothPick("/api/gap", initial, initialNote, DEFAULT_KEY, incomplete);
+  const shownCategory = data ? uiCategoryName(locale, data.categoryKey, data.categoryName) : "";
 
   return (
     <main className="bonjeon-page rumor-page">
-      <h1>AI 1위, 실제로는?</h1>
-      <p className="rumor-sub">AI 순위와 실제 폐점·본전이 얼마나 다른지 업종별로 비교해 보세요. 출처: GenRank.com</p>
+      <h1>{t("gapTitle")}</h1>
+      <p className="rumor-sub">{t("gapLead")} 출처: GenRank.com</p>
       <div className="rumor-picker">
         <div className="rumor-tabs">
           {FTC_TABS.map((item) => (
@@ -152,16 +169,16 @@ export function GapBoard({
               aria-pressed={shownKey === item.key}
               onClick={() => void load(item.key)}
             >
-              {item.name}
+              {categoryTab(locale, item.key, item.name)}
             </button>
           ))}
         </div>
         <label>
-          전체 업종
+          {t("gapAll")}
           <select value={shownKey} onChange={(event) => void load(event.target.value)}>
             {categories.map((item) => (
               <option key={item.key} value={item.key}>
-                {item.name}
+                {uiCategoryName(locale, item.key, item.name)}
               </option>
             ))}
           </select>
@@ -171,11 +188,11 @@ export function GapBoard({
       {note ? (
         <div className="rumor-section empty-note" role="status">
           <p>
-            {note}
-            {data ? ` 지금은 ${data.categoryName} 기록을 그대로 보여 줍니다.` : ""}
+            {noteText(locale, note)}
+            {data ? ` ${t("gapKeep", { name: shownCategory })}` : ""}
           </p>
           <button className="soft-btn" type="button" onClick={() => void load(failedKey || DEFAULT_KEY)}>
-            다시 시도
+            {t("gapRetry")}
           </button>
         </div>
       ) : null}
@@ -183,23 +200,19 @@ export function GapBoard({
       {data ? (
         <div className={`rumor-data${pendingKey ? " is-pending" : ""}`} aria-busy={pendingKey != null}>
           <section className="rumor-section">
-            <h2>업종별 대비</h2>
+            <h2>{t("gapCompareTitle")}</h2>
             <p className="rumor-sub">
-              {data.categoryName} · {data.editionLabel}
-              <GenrankOut href={data.categoryUrl} label={`${data.categoryName} GenRank.com 카테고리`} />
+              {shownCategory} · {t("vsEdition", { edition: formatEdition(locale, data.weekStart) })}
+              <GenrankOut href={data.categoryUrl} label={t("ariaCategory", { name: shownCategory })} />
             </p>
-            {data.staleAt ? <p className="rumor-meta">새 기록을 받지 못해 저장해 둔 기록을 보여 줍니다.</p> : null}
+            {data.staleAt ? <p className="rumor-meta">{t("gapStale")}</p> : null}
             {data.twist ? (
               <TwistCards data={data} />
             ) : (
               <div className="empty-note">
-                <p>
-                  {data.hasFtc
-                    ? "이번 주 순위와 공정위 공시를 아직 맞추지 못했습니다. 카페·외식·식당 중에서 다시 골라 주세요."
-                    : "이 업종은 공정위 가맹 데이터가 없어 폐점·본전 대조를 할 수 없습니다. 카페·외식·식당에서 볼 수 있습니다."}
-                </p>
+                <p>{data.hasFtc ? t("gapNoMatch") : t("gapNoFtc")}</p>
                 <button className="soft-btn" type="button" onClick={() => void load(data.hasFtc ? data.categoryKey : DEFAULT_KEY)}>
-                  {data.hasFtc ? "다시 시도" : "카페 업종으로 돌아가기"}
+                  {data.hasFtc ? t("gapRetry") : t("gapBackCafe")}
                 </button>
               </div>
             )}
@@ -207,15 +220,15 @@ export function GapBoard({
 
           {data.twist ? (
             <section className="rumor-section">
-              <h2>업종 내 반전</h2>
-              <p className="rumor-sub">순위와 실제 기록이 어긋난 곳을 최대 5곳까지 보여 줍니다.</p>
+              <h2>{t("gapTwistTitle")}</h2>
+              <p className="rumor-sub">{t("gapTwistLead")}</p>
               <GapList data={data} />
             </section>
           ) : null}
         </div>
       ) : null}
       <Link className="primary-btn" href="/rumor">
-        출처 보기 &gt;
+        {t("gapSeeSources")}
       </Link>
     </main>
   );

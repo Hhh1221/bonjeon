@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { NoteText } from "@/components/NoteText";
 import { RetryButton } from "@/components/RetryButton";
+import { UiText } from "@/components/UiText";
 import { VsBoard } from "@/components/VsBoard";
 import { BONJEON_CATEGORIES, loadBonjeonBrands } from "@/lib/bonjeon";
 import { loadCatalog, within } from "@/lib/machine";
@@ -38,18 +40,24 @@ export default async function VsPage({
   if (!loaded.ok) {
     return (
       <main className="plain-page">
-        <h1>순위 대결</h1>
-        <p>{loaded.message}</p>
+        <h1>
+          <UiText k="boothVs" />
+        </h1>
+        <p>
+          <NoteText message={loaded.message} />
+        </p>
         <div className="next-actions">
           <Link className="primary-btn" href="/vs?category=places-cafes">
-            카페 대결로 돌아가기
+            <UiText k="vsBackCafe" />
           </Link>
           <Link className="soft-btn" href="/claw">
-            순위뽑기로 돌아가기
+            <UiText k="backMachine" />
           </Link>
           <RetryButton />
         </div>
-        <p>출처: GenRank.com</p>
+        <p>
+          <UiText k="sourceLine" />
+        </p>
       </main>
     );
   }

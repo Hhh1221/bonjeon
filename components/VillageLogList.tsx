@@ -3,15 +3,16 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { GenrankOut } from "@/components/GenrankOut";
+import { useLocale } from "@/components/LocaleProvider";
 import { isCategoryKey } from "@/lib/categories";
 import {
   clearVillageLog,
-  rankDeltaLabel,
   readVillageLog,
   rewriteVillageLogCategories,
   VILLAGE_LOG_EVENT,
   type VillageLogItem,
 } from "@/lib/villageLog";
+import { rankDeltaText } from "@/lib/uiCopy";
 import { bonjeonPath, genrankBrandUrl } from "@/lib/urls";
 
 interface LiveRank {
@@ -26,7 +27,6 @@ const RANK_SYNC_LIMIT = 12;
 const SYNC_DELAY_MS = 600;
 const RANK_KEEP_MS = 10 * 60 * 1000;
 
-// 창을 여러 번 열어도 같은 카테고리는 한 번만 묻는다. 실패도 기억해 두고 되풀이하지 않는다.
 const rankMemo = new Map<string, { at: number; rows: LiveRank[] }>();
 let bonjeonIdsMemo: string[] | null = null;
 let aliasesAsked = false;
@@ -78,6 +78,7 @@ function readLogSafe() {
 }
 
 export function VillageLogList({ onClose }: { onClose?: () => void }) {
+  const { locale, t } = useLocale();
   const [items, setItems] = useState<VillageLogItem[]>(readLogSafe);
   const [live, setLive] = useState<Record<string, LiveRank>>({});
   const [bonjeonIds, setBonjeonIds] = useState<Set<string>>(new Set());
@@ -94,7 +95,6 @@ export function VillageLogList({ onClose }: { onClose?: () => void }) {
     };
     window.addEventListener(VILLAGE_LOG_EVENT, refresh);
 
-    /** 저장된 기록은 이미 화면에 있다. 여기서는 현재 순위만 뒤에서 하나씩 덧붙인다. */
     async function syncOnce() {
       let next = readLogSafe();
       if (!next.length) return;
@@ -153,19 +153,19 @@ export function VillageLogList({ onClose }: { onClose?: () => void }) {
   return (
     <div className="log-panel">
       <div className="log-sticky">
-        <h2>내 기록 {items.length}곳</h2>
-        <p className="log-lead">매주 새 에디션이 올라오면 저장한 브랜드의 순위 변동을 다시 확인하는 계약 전 확인 기록입니다.</p>
+        <h2>{t("logCount", { n: items.length })}</h2>
+        <p className="log-lead">{t("logLead")}</p>
         {onClose ? (
-          <button className="modal-x" type="button" aria-label="닫기" onClick={onClose}>
+          <button className="modal-x" type="button" aria-label={t("close")} onClick={onClose}>
             X
           </button>
         ) : null}
         <div className="log-filters">
           {(
             [
-              ["all", "전체"],
-              ["moved", "순위 변동"],
-              ["bonjeon", "본전 가능"],
+              ["all", t("logAll")],
+              ["moved", t("logMoved")],
+              ["bonjeon", t("logPayback")],
             ] as const
           ).map(([id, label]) => (
             <button key={id} className={`log-filter${filter === id ? " on" : ""}`} type="button" onClick={() => { setFilter(id); setVisible(10); }}>
@@ -178,21 +178,17 @@ export function VillageLogList({ onClose }: { onClose?: () => void }) {
       <div className="log-scroll">
         {!items.length ? (
           <div className="log-empty empty-note">
-            <p>아직 저장된 브랜드가 없습니다. 순위뽑기에서 뽑거나 순위 대결에서 고르면 여기에 자동으로 남습니다.</p>
+            <p>{t("logEmpty")}</p>
             <Link className="soft-btn" href="/claw" onClick={onClose}>
-              순위뽑기로 돌아가기
+              {t("logBackClaw")}
             </Link>
           </div>
         ) : null}
         {items.length && !rows.length ? (
           <div className="log-empty empty-note">
-            <p>
-              {filter === "moved"
-                ? "저장한 브랜드 중 지난주와 순위가 달라진 곳이 아직 없습니다. 다음 에디션이 올라오면 다시 확인해 주세요."
-                : "저장한 브랜드 중 공정위 공시와 맞춰 본전을 볼 수 있는 곳이 아직 없습니다."}
-            </p>
+            <p>{filter === "moved" ? t("logNoMoved") : t("logNoPayback")}</p>
             <button className="soft-btn" type="button" onClick={() => setFilter("all")}>
-              전체 기록으로 돌아가기
+              {t("logBackAll")}
             </button>
           </div>
         ) : null}
@@ -202,18 +198,18 @@ export function VillageLogList({ onClose }: { onClose?: () => void }) {
             {shown.map((item) => {
               const current = live[`${item.category}:${item.brandId}`];
               const rank = current?.rank ?? item.savedRank;
-              const delta = current ? rankDeltaLabel(current.previousRank, current.rank) : "";
+              const delta = current ? rankDeltaText(locale, current.previousRank, current.rank) : "";
               return (
                 <li key={`${item.category}:${item.brandId}`}>
                   <span className="log-name">
                     <span>{item.brandName}</span>
-                    <GenrankOut short href={genrankBrandUrl(item.brandId)} label={`${item.brandName} GenRank.com 페이지`} />
+                    <GenrankOut short href={genrankBrandUrl(item.brandId)} label={t("ariaPage", { name: item.brandName })} />
                   </span>
-                  <span className="log-rank">{rank}위</span>
+                  <span className="log-rank">{t("rank", { rank })}</span>
                   <span className="log-delta">{delta}</span>
                   {bonjeonIds.has(item.brandId) ? (
-                    <Link className="log-bonjeon" href={bonjeonPath(item.brandId)} aria-label={`${item.brandName} 본전·폐점 대조하기`} onClick={onClose}>
-                      본전 →
+                    <Link className="log-bonjeon" href={bonjeonPath(item.brandId)} aria-label={t("logPaybackAria", { name: item.brandName })} onClick={onClose}>
+                      {t("logPaybackShort")}
                     </Link>
                   ) : (
                     <span />
@@ -226,7 +222,7 @@ export function VillageLogList({ onClose }: { onClose?: () => void }) {
 
         {rows.length > visible ? (
           <button className="log-more" type="button" onClick={() => setVisible((count) => count + 10)}>
-            더 보기
+            {t("logMore")}
           </button>
         ) : null}
 
@@ -241,7 +237,7 @@ export function VillageLogList({ onClose }: { onClose?: () => void }) {
               setVisible(10);
             }}
           >
-            기록 비우기
+            {t("logClear")}
           </button>
         ) : null}
       </div>

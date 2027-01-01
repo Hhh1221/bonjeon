@@ -49,6 +49,7 @@ export interface GapPayload {
   categoryKey: string;
   categoryName: string;
   categoryUrl: string;
+  weekStart: string;
   editionLabel: string;
   hasFtc: boolean;
   twist: GapTwist | null;
@@ -162,6 +163,7 @@ export async function loadGap(categoryKey: string): Promise<{ ok: true; data: Ga
       categoryKey,
       categoryName: listed?.name || featured?.name || categoryKey,
       categoryUrl: genrankCategoryUrl(categoryKey),
+      weekStart: latest.data,
       editionLabel: `${formatEditionKo(latest.data)} 에디션`,
       hasFtc,
       twist: ranked?.twist || null,

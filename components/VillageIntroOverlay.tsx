@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import { useLocale } from "@/components/LocaleProvider";
 
 const INTRO_KEY = "rankvillage:intro-seen:v1";
-const FADE_AT_S = 3;
-const FADE_MS = 650;
+const FADE_AT_S = 1.8;
+const FADE_MS = 1100;
 const START_WAIT_MS = 3000;
 const PLAY_LIMIT_MS = 6000;
 const SCROLL_KEYS = [" ", "ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"];
@@ -82,6 +82,12 @@ export function VillageIntroOverlay({ onDone }: { onDone: () => void }) {
 
   useEffect(() => {
     if (phase !== "on") return;
+    const timer = window.setTimeout(() => setPhase((now) => (now === "on" ? "leaving" : now)), FADE_AT_S * 1000);
+    return () => window.clearTimeout(timer);
+  }, [phase]);
+
+  useEffect(() => {
+    if (phase !== "on") return;
     markSeen();
     const before = document.activeElement;
     rootRef.current?.focus({ preventScroll: true });
@@ -111,8 +117,7 @@ export function VillageIntroOverlay({ onDone }: { onDone: () => void }) {
   function onTimeUpdate() {
     const video = videoRef.current;
     if (!video) return;
-    const fadeAt = Number.isFinite(video.duration) ? Math.min(FADE_AT_S, video.duration - FADE_MS / 1000) : FADE_AT_S;
-    if (video.currentTime >= fadeAt) setPhase((now) => (now === "on" ? "leaving" : now));
+    if (video.currentTime >= FADE_AT_S) setPhase((now) => (now === "on" ? "leaving" : now));
   }
 
   return (

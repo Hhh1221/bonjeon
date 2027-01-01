@@ -3,42 +3,54 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { GenrankOut } from "@/components/GenrankOut";
-import { BUDGETS, budgetLine, manWon, type GameBrand, type GamePayload } from "@/lib/games";
+import { useLocale } from "@/components/LocaleProvider";
+import { formatEdition, formatWon } from "@/lib/i18n";
+import { BUDGETS, type GameBrand, type GamePayload } from "@/lib/games";
+import { noteText, uiCategoryName } from "@/lib/uiCopy";
 import { bonjeonPath } from "@/lib/urls";
 
 const SPIN_MS = 1200;
 
 function Receipt({ brand, budget, edition }: { brand: GameBrand; budget: number; edition: string }) {
+  const { locale, t } = useLocale();
+  const shownCategory = uiCategoryName(locale, brand.categoryKey, brand.categoryName);
+  const gap = budget - brand.startupThousand;
   return (
     <article className="receipt-card">
-      <p className="receipt-kicker">창업 영수증</p>
+      <p className="receipt-kicker">{t("receiptTitle")}</p>
       <h2>{brand.name}</h2>
       <p>
-        {brand.categoryName} · AI {brand.rank}위 · {edition}
-        <GenrankOut href={brand.genrankUrl} label={`${brand.name} GenRank.com 페이지`} />
+        {t("receiptRank", { category: shownCategory, rank: brand.rank, edition })}
+        <GenrankOut href={brand.genrankUrl} label={t("ariaPage", { name: brand.name })} />
       </p>
       <dl>
         <div>
-          <dt>공정위 {brand.year}년 창업비</dt>
-          <dd>{manWon(brand.startupThousand)}</dd>
+          <dt>{t("receiptFtc", { year: brand.year })}</dt>
+          <dd>{formatWon(locale, brand.startupThousand * 1000)}</dd>
         </div>
         <div>
-          <dt>내 예산</dt>
-          <dd>{BUDGETS.find((item) => item.thousand === budget)?.label}</dd>
+          <dt>{t("receiptBudget")}</dt>
+          <dd>{formatWon(locale, budget * 1000)}</dd>
         </div>
       </dl>
-      <p className="receipt-budget">{budgetLine(brand.startupThousand, budget)}</p>
-      <p>예상 본전 약 {Math.round(brand.months)}개월 · 남는 비율 15% 기준</p>
-      <p>
-        폐점·명의변경 비율 {(brand.exitRate * 100).toFixed(1)}% · 폐점 {brand.closed.toLocaleString("ko-KR")}곳 · 명의변경{" "}
-        {brand.nameChanged.toLocaleString("ko-KR")}곳
+      <p className="receipt-budget">
+        {gap >= 0 ? t("receiptBudgetIn", { amount: formatWon(locale, gap * 1000) }) : t("receiptBudgetOver", { amount: formatWon(locale, -gap * 1000) })}
       </p>
-      <p className="rumor-meta">창업비는 공정위 공시 기본 금액이며 월세와 권리금은 빠져 있습니다.</p>
+      <p>{t("receiptPayback", { months: Math.round(brand.months) })}</p>
+      <p>
+        {t("receiptExit", {
+          rate: (brand.exitRate * 100).toFixed(1),
+          closed: brand.closed.toLocaleString(locale === "ko" ? "ko-KR" : "en-US"),
+          changed: brand.nameChanged.toLocaleString(locale === "ko" ? "ko-KR" : "en-US"),
+        })}
+      </p>
+      <p className="rumor-meta">{t("receiptNote")}</p>
     </article>
   );
 }
 
 export function RouletteBoard({ data, note }: { data: GamePayload | null; note: string }) {
+  const { locale, t } = useLocale();
   const brands = data?.brands || [];
   const [budget, setBudget] = useState<(typeof BUDGETS)[number]["thousand"]>(100_000);
   const [brand, setBrand] = useState<GameBrand | null>(brands[0] || null);
@@ -77,18 +89,18 @@ export function RouletteBoard({ data, note }: { data: GamePayload | null; note: 
 
   return (
     <main className="bonjeon-page rumor-page game-page">
-      <h1>내 예산 룰렛</h1>
-      <p className="rumor-sub">예산을 고르고 룰렛을 돌리면, 이번 주 AI 순위와 공정위 공시가 맞는 브랜드의 창업 영수증이 나옵니다.</p>
+      <h1>{t("rouletteTitle")}</h1>
+      <p className="rumor-sub">{t("rouletteLead")}</p>
       {note || !data || !brand ? (
         <div className="rumor-section empty-note">
-          <p>{note || "이번 주 순위와 공정위 공시를 맞춘 브랜드가 없습니다."}</p>
+          <p>{noteText(locale, note) || t("rouletteEmpty")}</p>
           <Link className="soft-btn" href="/bonjeon">
-            창업 본전으로 돌아가기
+            {t("rouletteBackBonjeon")}
           </Link>
         </div>
       ) : (
         <>
-          <div className="budget-row" role="group" aria-label="내 예산">
+          <div className="budget-row" role="group" aria-label={t("rouletteBudgetAria")}>
             {BUDGETS.map((item) => (
               <button
                 key={item.thousand}
@@ -97,25 +109,25 @@ export function RouletteBoard({ data, note }: { data: GamePayload | null; note: 
                 aria-pressed={budget === item.thousand}
                 onClick={() => setBudget(item.thousand)}
               >
-                {item.label}
+                {formatWon(locale, item.thousand * 1000)}
               </button>
             ))}
           </div>
           <div className={`slot-window${spinning ? " is-spinning" : ""}`} aria-live="polite">
-            <p>{reel.category}</p>
+            <p>{uiCategoryName(locale, brands.find((item) => item.categoryName === reel.category)?.categoryKey || "", reel.category)}</p>
             <strong>{reel.name}</strong>
           </div>
           <button className="primary-btn" type="button" onClick={spin} disabled={spinning}>
-            {spinning ? "룰렛이 멈추는 중" : spun ? "다시 돌리기" : "룰렛 돌리기"}
+            {spinning ? t("rouletteSpinning") : spun ? t("rouletteSpinAgain") : t("rouletteSpin")}
           </button>
-          {spinning ? null : <Receipt brand={brand} budget={budget} edition={data.editionLabel} />}
+          {spinning ? null : <Receipt brand={brand} budget={budget} edition={formatEdition(locale, data.weekStart)} />}
           {spinning ? null : (
             <div className="next-actions">
               <Link className="primary-btn" href={`${bonjeonPath(brand.id)}#bonjeon-budget`}>
-                창업 본전에서 자세히 계산하기 &gt;
+                {t("rouletteGoBonjeon")}
               </Link>
               <Link className="soft-btn" href="/updown">
-                창업비 업다운으로 가격 감각 시험하기 &gt;
+                {t("rouletteGoUpdown")}
               </Link>
             </div>
           )}

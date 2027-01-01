@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { GenrankOut } from "@/components/GenrankOut";
 import { useLocale } from "@/components/LocaleProvider";
 import { paybackMonths, type BonjeonBrand, type BonjeonPayload } from "@/lib/bonjeonCalc";
-import { discoverySentence } from "@/lib/discovery";
+import { discoveryText } from "@/lib/uiCopy";
 import {
   categoryName,
   categoryTab,
@@ -217,7 +217,7 @@ export function BonjeonBoard({ data }: { data: BonjeonPayload }) {
   }
 
   const liveBrands = category.brands.filter((brand) => brand.rankLive);
-  const discovery = locale === "ko" ? discoverySentence(liveBrands.length ? liveBrands : category.brands, margin) : null;
+  const discovery = discoveryText(locale, liveBrands.length ? liveBrands : category.brands, margin);
   const logBrands = logBrandIds
     .map((id) => data.categories.flatMap((pack) => pack.brands).find((brand) => brand.id === id))
     .filter((brand): brand is BonjeonBrand => Boolean(brand));
@@ -244,19 +244,18 @@ export function BonjeonBoard({ data }: { data: BonjeonPayload }) {
       </div>
 
       {discovery ? (
-        <section className="home-discovery" aria-label="이번 주 발견">
+        <section className="home-discovery" aria-label={t("localDiscoverAria")}>
           <p className="discovery-line">{discovery}</p>
           <p className="discovery-note">
-            {shownName} 이번 주 순위
-            <GenrankOut href={genrankCategoryUrl(category.key)} label={t("ariaCategory", { name: shownName })} /> · 공정위 {data.year}년 공시 · 남는 비율{" "}
-            {Math.round(margin * 100)}%로 계산
+            {t("bonjeonWeekRank", { name: shownName })}
+            <GenrankOut href={genrankCategoryUrl(category.key)} label={t("ariaCategory", { name: shownName })} /> · {t("bonjeonFtcCalc", { year: data.year, rate: Math.round(margin * 100) })}
           </p>
         </section>
       ) : null}
 
       {logBrands.length ? (
         <div className="log-chips">
-          <p>내 기록에서 본 브랜드</p>
+          <p>{t("bonjeonLogBrands")}</p>
           <div>
             {logBrands.map((brand) => (
               <button key={brand.id} className="chip" type="button" onClick={() => pickBrand(brand.id)}>
@@ -267,10 +266,10 @@ export function BonjeonBoard({ data }: { data: BonjeonPayload }) {
         </div>
       ) : logBrandIds.length ? (
         <div className="log-chips">
-          <p>내 기록에는 공정위 공시와 맞는 브랜드가 아직 없습니다. 카페 기계에서 뽑으면 여기서 바로 비교할 수 있습니다.</p>
+          <p>{t("bonjeonLogEmpty")}</p>
           <div>
             <Link className="chip" href="/claw">
-              순위뽑기로 돌아가기
+              {t("bonjeonBackClaw")}
             </Link>
           </div>
         </div>

@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { ClawMachine } from "@/components/ClawMachine";
 import { HomeReviewSections } from "@/components/HomeReviewSections";
 import { RetryButton } from "@/components/RetryButton";
+import { NoteText } from "@/components/NoteText";
 import { UiText } from "@/components/UiText";
 import { BONJEON_CATEGORIES, ftcGenrankIds, loadBonjeonBrands } from "@/lib/bonjeon";
 import { brandKey, loadCapsuleDetails, loadCatalog, loadMachine, within, type CapsuleDetailPayload, type MachinePayload } from "@/lib/machine";
@@ -43,8 +44,10 @@ function ReviewSections({ data, extras }: { data: MachinePayload; extras: Awaite
   const right = brands.find((brand) => brandKey(brand.name) === "메가커피") || brands.find((brand) => brand.id !== left?.id) || null;
   return (
     <HomeReviewSections
+      categoryKey={data.categoryKey}
       categoryName={data.categoryName}
-      weekLabel={`${data.editionLabel} 에디션`}
+      weekStart={data.weekStart}
+      weekLabel={data.editionLabel}
       categoryUrl={data.genrankCategoryUrl}
       dolls={data.dolls}
       details={(extras.details || detailsFromMachine(data)).dolls}
@@ -80,7 +83,7 @@ export async function MachineScreen({ categoryKey, week, prerendered = false }: 
             {empty || noDolls ? (
               <UiText k="machineEmpty" />
             ) : !loaded.ok && loaded.code !== "NOT_FOUND" ? (
-              loaded.message
+              <NoteText message={loaded.message} />
             ) : (
               <UiText k="machineMissing" />
             )}
@@ -97,11 +100,17 @@ export async function MachineScreen({ categoryKey, week, prerendered = false }: 
             <RetryButton />
           </div>
           <p>
-            <Link href={machinePath("places-cafes")}>카페 기계</Link>
+            <Link href={machinePath("places-cafes")}>
+              <UiText k="machineCafe" />
+            </Link>
             {" · "}
-            <Link href={machinePath("services-restaurant-brands")}>외식 기계</Link>
+            <Link href={machinePath("services-restaurant-brands")}>
+              <UiText k="machineRestaurants" />
+            </Link>
             {" · "}
-            <Link href={machinePath("places-dining")}>식당 기계</Link>
+            <Link href={machinePath("places-dining")}>
+              <UiText k="machineDining" />
+            </Link>
           </p>
           <p>
             <UiText k="sourceLine" />
