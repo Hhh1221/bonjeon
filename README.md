@@ -33,9 +33,11 @@
 - **2단 헤더:** 767px 이하에서 윗줄 48px은 메뉴·언어·문의, 아랫줄 30px은 부스 이름과 `출처: GenRank.com`입니다. 390px에서도 글자가 겹치지 않고 어느 화면에서나 출처가 보입니다.
 - **브레이크포인트:** `globals.css`는 1024px에서 사이드바를 고정하고, 1023px 이하에서 서랍 메뉴로 바꿉니다. 767px 이하에서 상단을 2단으로 나누고, 390px에서 대결 카드를 한 줄로 쌓으며, 동네 가게 화면의 지역·업종 선택도 세로로 둡니다.
 
-| 순위뽑기 390px | 순위 대결 390px | 창업 본전 390px | 시연 |
+| 동네 가게 390px | 순위뽑기 390px | 순위 대결 390px | 창업 본전 390px |
 | --- | --- | --- | --- |
-| ![순위뽑기 메인](docs/mobile-claw.png) | ![순위 대결 정답 공개](docs/mobile-vs.png) | ![창업 본전 비교](docs/mobile-bonjeon.png) | ![순위뽑기 시연](docs/demo-claw.gif) |
+| ![동네 가게 메인](docs/mobile-local.png) | ![순위뽑기 메인](docs/mobile-claw.png) | ![순위 대결 정답 공개](docs/mobile-vs.png) | ![창업 본전 비교](docs/mobile-bonjeon.png) |
+
+![순위뽑기 시연](docs/demo-claw.gif)
 
 공개 시연 영상: [https://youtube.com/shorts/whePVj8T_Oc](https://youtube.com/shorts/whePVj8T_Oc)
 
