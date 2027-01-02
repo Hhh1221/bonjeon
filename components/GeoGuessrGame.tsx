@@ -7,6 +7,7 @@ import { copyText } from "@/components/CopyQuestionsButton";
 import { DataStatusNotice, useSlowFlag } from "@/components/DataStatusNotice";
 import { GenrankOut } from "@/components/GenrankOut";
 import { useLocale } from "@/components/LocaleProvider";
+import { TourPhotoCredit } from "@/components/TourPhotoCredit";
 import { useModalPresence } from "@/components/modalPresence";
 import type { GeoGuessResult, GeoRoundClues } from "@/lib/geoguessr";
 import type { GeoPin, GeoZone } from "@/lib/regionGeo";
@@ -80,6 +81,12 @@ function dailyRoundSeed(dailySeed: string, round: number) {
 
 function naverMapHref(place: string, shop: string) {
   return `https://map.naver.com/p/search/${encodeURIComponent(`${place} ${shop}`)}`;
+}
+
+function tourPhotoSrc(url: string | null | undefined) {
+  if (!url) return "";
+  const https = url.startsWith("http://") ? `https://${url.slice("http://".length)}` : url;
+  return `/api/tour-photo?url=${encodeURIComponent(https)}`;
 }
 
 export function GeoGuessrGame({
@@ -465,10 +472,11 @@ export function GeoGuessrGame({
           {clues.photo.imageUrl ? (
             // 관광공사 원본 주소는 도메인이 여러 개라 img로 바로 보여 준다.
             // eslint-disable-next-line @next/next/no-img-element
-            <img className="geo-receipt-photo" src={clues.photo.imageUrl} alt={clues.photo.typeLabel} />
+            <img className="geo-receipt-photo" src={tourPhotoSrc(clues.photo.imageUrl)} alt={clues.photo.typeLabel} referrerPolicy="no-referrer" />
           ) : (
             <p className="geo-meta">{t("geoPhotoEmpty")}</p>
           )}
+          {clues.photo.imageUrl ? <TourPhotoCredit /> : null}
           {result.shops.length ? (
             <ul className="geo-result-shops">
               {result.shops.map((shop) => (
@@ -536,10 +544,11 @@ export function GeoGuessrGame({
             {pick.photoUrl ? (
               // 관광공사 원본 주소는 도메인이 여러 개라 img로 바로 보여 준다.
               // eslint-disable-next-line @next/next/no-img-element
-              <img className="geo-receipt-photo" src={pick.photoUrl} alt={pick.photoType} />
+              <img className="geo-receipt-photo" src={tourPhotoSrc(pick.photoUrl)} alt={pick.photoType} referrerPolicy="no-referrer" />
             ) : (
               <p className="geo-meta">{t("geoPhotoEmpty")}</p>
             )}
+            {pick.photoUrl ? <TourPhotoCredit /> : null}
             <p className="geo-fact">
               {pick.tempC == null ? t("geoNoRecord") : t("geoSummaryTemp", { temp: pick.tempC })}
               {pick.topShop ? ` · ${pick.topShop}` : ""}
@@ -595,12 +604,13 @@ export function GeoGuessrGame({
                 <div className="modal-body">
                   {clues.photo.imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img className="geo-photo is-sharp" src={clues.photo.imageUrl} alt={clues.photo.typeLabel} />
+                    <img className="geo-photo is-sharp" src={tourPhotoSrc(clues.photo.imageUrl)} alt={clues.photo.typeLabel} referrerPolicy="no-referrer" />
                   ) : (
                     <p>{t("geoPhotoEmpty")}</p>
                   )}
+                  {clues.photo.imageUrl ? <TourPhotoCredit /> : null}
                   <p className="geo-meta">
-                    {clues.photo.typeLabel} · 출처: 한국관광공사 <GenrankOut href={clues.questionUrl} label={t("geoHintPhoto")} />
+                    {clues.photo.typeLabel} <GenrankOut href={clues.questionUrl} label={t("geoHintPhoto")} />
                   </p>
                 </div>
               </article>

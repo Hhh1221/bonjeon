@@ -249,6 +249,26 @@ export async function fetchMolitAptPrice(lawdCd: string): Promise<MolitAptPrice>
   return PRICE_FALLBACK;
 }
 
+const AREA_NEIGHBORS: Record<string, string[]> = {
+  "1": ["2", "31"],
+  "2": ["1", "31"],
+  "31": ["1", "2"],
+  "3": ["8", "34", "33"],
+  "8": ["3", "34", "33"],
+  "33": ["34", "3", "8"],
+  "34": ["3", "8", "33"],
+  "4": ["35", "6"],
+  "35": ["4", "7"],
+  "6": ["7", "36", "4"],
+  "7": ["6", "36", "35"],
+  "36": ["6", "7", "5"],
+  "5": ["37", "38", "3"],
+  "37": ["5", "38", "34"],
+  "38": ["5", "37", "39"],
+  "32": ["31", "1"],
+  "39": ["38", "5", "6"],
+};
+
 async function tourList(params: Record<string, string>): Promise<Array<Record<string, unknown>>> {
   const text = await fetchPublic("https://apis.data.go.kr/B551011/KorService2/areaBasedList2", {
     MobileOS: "ETC",
@@ -263,24 +283,38 @@ async function tourList(params: Record<string, string>): Promise<Array<Record<st
   return jsonItems(text);
 }
 
+function httpsImage(raw: string): string {
+  const value = raw.trim();
+  if (value.startsWith("//")) return `https:${value}`;
+  if (value.startsWith("http://")) return `https://${value.slice("http://".length)}`;
+  if (value.startsWith("https://")) return value;
+  return "";
+}
+
 function firstHttpImage(row: Record<string, unknown>): string {
-  const raw = String(row.firstimage || "").trim();
-  if (!raw.startsWith("http")) return "";
-  if (raw.startsWith("http://")) return `https://${raw.slice("http://".length)}`;
-  return raw;
+  return httpsImage(String(row.firstimage || "")) || httpsImage(String(row.firstimage2 || ""));
 }
 
 function tourPhotoHit(items: Array<Record<string, unknown>>): Record<string, unknown> | undefined {
   return items.find((row) => firstHttpImage(row));
 }
 
+async function tourHit(params: Record<string, string>): Promise<Record<string, unknown> | undefined> {
+  const first = tourPhotoHit(await tourList(params));
+  if (first) return first;
+  return tourPhotoHit(await tourList({ ...params, pageNo: "2" }));
+}
+
 export async function fetchTourSpotPhoto(areaCode: string, sigunguCode: string, region?: RegionGeo): Promise<TourSpotPhoto> {
-  let items = await tourList({ areaCode, sigunguCode });
-  let hit = tourPhotoHit(items);
+  let hit = sigunguCode ? await tourHit({ areaCode, sigunguCode }) : undefined;
+  if (!hit) hit = await tourHit({ areaCode });
   if (!hit) {
-    items = await tourList({ areaCode });
-    hit = tourPhotoHit(items);
+    for (const neighbor of AREA_NEIGHBORS[areaCode] || []) {
+      hit = await tourHit({ areaCode: neighbor });
+      if (hit) break;
+    }
   }
+  if (!hit) hit = await tourHit({ areaCode: "1" });
   if (!hit) return TOUR_FALLBACK;
   const title = String(hit.title || "이 동네 풍경");
   return {

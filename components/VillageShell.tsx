@@ -10,7 +10,7 @@ import { VillageLogList } from "@/components/VillageLogList";
 import { useModalPresence } from "@/components/modalPresence";
 import { BOOTHS, boothForPath } from "@/lib/booths";
 import { feedbackText } from "@/lib/i18n";
-import { boothName, boothSummary } from "@/lib/uiCopy";
+import { boothName } from "@/lib/uiCopy";
 import { genrankHomeUrl, kakaoOpenChatUrl } from "@/lib/urls";
 
 type PaneMove = "none" | "within" | "forward" | "back";
@@ -29,8 +29,6 @@ export function VillageShell({ children }: { children: React.ReactNode }) {
   if (trail.path !== path) setTrail({ path, boothId: booth.id, move: paneMove(trail.boothId, booth.id) });
   const [introOn, setIntroOn] = useState(false);
   const closeIntro = useCallback(() => setIntroOn(false), []);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [desktopOpen, setDesktopOpen] = useState(true);
   const [guideOpen, setGuideOpen] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
   const guideModal = useModalPresence(guideOpen);
@@ -58,9 +56,7 @@ export function VillageShell({ children }: { children: React.ReactNode }) {
                       ? [t("guideAuction1"), t("guideAuction2"), t("guideAuction3")]
                       : [t("guideMachine1"), t("guideMachine2"), t("guideMachine3")];
 
-  // 페이지를 옮기면 열려 있던 창이 새 화면을 덮지 않게 모두 닫는다.
   useEffect(() => {
-    setMenuOpen(false);
     setGuideOpen(false);
     setLogOpen(false);
   }, [path]);
@@ -74,16 +70,15 @@ export function VillageShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!menuOpen && !guideOpen && !logOpen) return;
+    if (!guideOpen && !logOpen) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      setMenuOpen(false);
       setGuideOpen(false);
       setLogOpen(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [menuOpen, guideOpen, logOpen]);
+  }, [guideOpen, logOpen]);
 
   async function sendFeedback() {
     const response = await fetch("/api/feedback", {
@@ -97,70 +92,20 @@ export function VillageShell({ children }: { children: React.ReactNode }) {
 
   function replayIntro() {
     setGuideOpen(false);
-    setMenuOpen(false);
     setIntroOn(true);
   }
 
-  function toggleMenu() {
-    if (window.matchMedia("(min-width: 1024px)").matches) {
-      setDesktopOpen((value) => !value);
-      return;
-    }
-    setMenuOpen((value) => !value);
-  }
-
-  const sidebar = (
-    <aside className={`village-sidebar${menuOpen ? " is-open" : ""}`} aria-label={t("boothAria")}>
-      <div className="village-sidebar-top">
-        <Link className="village-brand" href="/">
-          {t("siteName")}
-        </Link>
-        <button
-          className="village-close"
-          type="button"
-          aria-label={t("close")}
-          onClick={() => {
-            setMenuOpen(false);
-            setDesktopOpen(false);
-          }}
-        >
-          X
-        </button>
-      </div>
-      <nav className="village-booths">
-        {BOOTHS.map((item) => (
-          <Link key={item.id} className={booth.id === item.id ? "on" : ""} href={item.href}>
-            <strong>{boothName(locale, item.id, item.name)}</strong>
-            <span>{boothSummary(locale, item.id, item.summary)}</span>
-          </Link>
-        ))}
-      </nav>
-      <button className="village-log-btn" type="button" onClick={() => setLogOpen(true)}>
-        {t("logTitle")}
-      </button>
-      <div className="village-sidebar-foot">
-        <LanguageSwitcher />
-        <button className="guide-btn" type="button" onClick={() => setGuideOpen(true)}>
-          {t("guideOpen")}
-        </button>
-        <a href={genrankHomeUrl()} target="_blank" rel="noopener noreferrer">
-          {t("sourceLine")}
-        </a>
-      </div>
-    </aside>
-  );
-
   return (
-    <div className={`village-shell${desktopOpen ? "" : " is-collapsed"}`}>
+    <div className="village-shell">
       <header className="village-top">
-        <button className="village-menu" type="button" aria-label={t("menuOpen")} aria-expanded={menuOpen || desktopOpen} onClick={toggleMenu}>
-          ≡
-        </button>
         <Link className="village-brand" href="/">
           {t("siteName")}
         </Link>
         <span className="village-current">{boothName(locale, booth.id, booth.name)}</span>
         <div className="village-top-actions">
+          <button className="village-top-log" type="button" onClick={() => setLogOpen(true)}>
+            {t("logTitle")}
+          </button>
           <LanguageSwitcher />
           <button className="village-top-guide" type="button" onClick={() => setGuideOpen(true)}>
             <span className="guide-full">{t("guideOpen")}</span>
@@ -183,17 +128,16 @@ export function VillageShell({ children }: { children: React.ReactNode }) {
           </a>
         </div>
       </header>
-      {menuOpen ? <button className="village-backdrop" type="button" aria-label={t("close")} onClick={() => setMenuOpen(false)} /> : null}
-      {sidebar}
       <div className="village-main">
         <div className="village-pane" data-move={trail.move}>
           {children}
         </div>
-        <p className="village-source">
+        <div className="village-source">
+          <p>{t("publicDataNotice")}</p>
           <a href={genrankHomeUrl()} target="_blank" rel="noopener noreferrer">
             {t("sourceLine")}
           </a>
-        </p>
+        </div>
       </div>
 
       {guideModal.mounted ? (

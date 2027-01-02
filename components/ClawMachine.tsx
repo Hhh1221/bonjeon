@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DataStatusNotice, useSlowFlag } from "@/components/DataStatusNotice";
 import { GenrankOut } from "@/components/GenrankOut";
+import { TourPhotoCredit } from "@/components/TourPhotoCredit";
 import { VillageLogList } from "@/components/VillageLogList";
 import { useLocale } from "@/components/LocaleProvider";
 import { blindLineText, categoryName as localizedCategoryName, formatEdition, groupLabel, stampLabel, type Locale } from "@/lib/i18n";
@@ -1161,7 +1162,10 @@ export function ClawMachine({
                   {localScene ? (
                     <div className="local-prize">
                       {localScene.photoUrl ? (
-                        <img className="geo-photo is-sharp" src={localScene.photoUrl} alt={localScene.photoTitle} width={640} height={168} />
+                        <>
+                          <img className="geo-photo is-sharp" src={localScene.photoUrl} alt={localScene.photoTitle} width={640} height={168} />
+                          <TourPhotoCredit />
+                        </>
                       ) : (
                         <p>{localScene.photoLabel}</p>
                       )}
