@@ -55,6 +55,7 @@
 }
 
 :root {
+  --top-h: 48px;
   --wall: #f5eedb;
   --coral: #d1493e;
   --cream: #ffffff;
@@ -322,7 +323,7 @@ a.chip {
 }
 
 .village-shell {
-  --top-h: 78px;
+  --top-h: 48px;
   min-height: 100dvh;
   overflow-x: clip;
 }
@@ -330,17 +331,19 @@ a.chip {
 .village-top {
   position: sticky;
   top: 0;
-  z-index: 36;
+  z-index: 102;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 0 8px;
   min-height: var(--top-h);
+  height: var(--top-h);
   padding: 0 12px;
   background: #ffffff;
   box-shadow: 0 1px 0 rgba(31, 27, 24, 0.06);
 }
 
+.village-top > .village-menu,
 .village-top > .village-brand,
 .village-top > .village-top-actions {
   display: flex;
@@ -422,13 +425,13 @@ a.chip {
 
 .village-sidebar {
   position: fixed;
-  top: var(--top-h);
+  top: var(--top-h, 48px);
   left: 0;
-  z-index: 30;
+  z-index: 101;
   display: flex;
   flex-direction: column;
   width: 210px;
-  height: calc(100dvh - var(--top-h));
+  height: calc(100dvh - var(--top-h, 48px));
   padding: 16px 12px calc(20px + env(safe-area-inset-bottom, 0px));
   overflow-y: auto;
   background: #f7f2e7;
@@ -496,6 +499,49 @@ a.chip {
 .village-close,
 .village-backdrop {
   display: none;
+}
+
+@media (min-width: 1024px) {
+  .village-main {
+    margin-left: 210px;
+  }
+
+  .village-sidebar.is-collapsed {
+    transform: translateX(-105%);
+  }
+
+  .village-shell.is-collapsed .village-main {
+    margin-left: 0;
+  }
+
+  .village-sidebar {
+    transition: transform 180ms ease;
+  }
+}
+
+@media (max-width: 1023px) {
+  .village-sidebar {
+    transform: translateX(-105%);
+    transition: transform 160ms ease;
+  }
+
+  .village-sidebar.is-open {
+    transform: translateX(0);
+  }
+
+  .village-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    border: 0;
+    background: rgba(31, 27, 24, 0.28);
+  }
+
+  .village-backdrop.is-leaving {
+    opacity: 0;
+    transition: opacity 160ms ease;
+  }
 }
 
 .village-main,
@@ -1017,20 +1063,20 @@ html[lang="my"] .vs-next {
   }
 }
 
-/* 모바일 상단 바는 2단: 이름·기록·언어·문의 / 5탭·출처 */
+/* 모바일 상단 바는 1단: 메뉴·이름 / 기록·언어·문의 */
 @media (max-width: 767px) {
   .village-shell {
-    --top-h: 78px;
+    --top-h: 48px;
   }
 
   .village-top {
-    flex-wrap: wrap;
-    align-content: flex-start;
+    flex-wrap: nowrap;
     gap: 0 8px;
     height: var(--top-h);
     padding: 0 10px;
   }
 
+  .village-top > .village-menu,
   .village-top > .village-brand,
   .village-top > .village-top-actions {
     display: flex;
@@ -1038,7 +1084,6 @@ html[lang="my"] .vs-next {
     height: 48px;
   }
 
-  .village-top > .village-current,
   .village-top-source,
   .guide-full {
     display: none;
@@ -1046,40 +1091,6 @@ html[lang="my"] .vs-next {
 
   .guide-short {
     display: inline;
-  }
-
-  .village-subbar {
-    margin: 0 -10px;
-    padding: 0 10px;
-  }
-
-  .village-tabs {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    flex: 1 1 0;
-    gap: 2px;
-    min-width: 0;
-    max-width: 100%;
-    overflow: visible;
-  }
-
-  .village-tabs a {
-    padding: 2px 2px;
-    border-radius: 999px;
-    color: #1f4d3e;
-    text-decoration: none;
-    font-family: "Gmarket Sans", var(--font-display);
-    font-size: 11px;
-    white-space: nowrap;
-  }
-
-  .village-tabs a.on {
-    background: #1f4d3e;
-    color: #ffffff;
-  }
-
-  .village-subbar > a {
-    display: none;
   }
 }
 
@@ -3740,7 +3751,7 @@ button:active,
 .geo-page.is-play {
   display: flex;
   flex-direction: column;
-  min-height: calc(100dvh - var(--top-h, 78px));
+  min-height: calc(100dvh - var(--top-h, 48px));
   margin: 0 auto;
   padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
 }
