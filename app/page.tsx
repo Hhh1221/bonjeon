@@ -10,7 +10,7 @@ export const revalidate = 60;
 export const metadata: Metadata = pageMetadata({
   title: "AI 지오게서",
   description:
-    "가게 이름 세 곳을 보고 숨겨진 동네를 지도에 찍는 다섯 라운드 게임입니다. 출처: GenRank.com",
+    "풍경 사진과 단서를 보고 지도 위 네 동네 중 하나를 고르는 다섯 라운드 게임입니다. 출처: GenRank.com",
   path: "/",
   imagePath: "/opengraph-image.png",
   imageWidth: 1280,

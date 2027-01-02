@@ -3751,6 +3751,7 @@ button:active,
 .geo-page.is-play {
   display: flex;
   flex-direction: column;
+  gap: 8px;
   min-height: calc(100dvh - var(--top-h, 48px));
   margin: 0 auto;
   padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
@@ -3804,6 +3805,7 @@ body:has(.geo-page.is-play) .village-source {
 }
 
 .geo-ask,
+.geo-play-head,
 .geo-hints,
 .geo-receipt,
 .geo-finish,
@@ -3813,9 +3815,77 @@ body:has(.geo-page.is-play) .village-source {
   background: #ffffff;
 }
 
-.geo-ask {
+.geo-ask,
+.geo-play-head {
   padding: 4px 2px 2px;
   background: transparent;
+}
+
+.geo-photo-card {
+  position: relative;
+  margin: 0 0 8px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #d7eef8;
+  aspect-ratio: 16 / 9;
+}
+
+.geo-hero-photo,
+.geo-hero-empty {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.geo-hero-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #5c564c;
+  font-size: 13px;
+}
+
+.geo-photo-credit {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  margin: 0;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: rgba(20, 28, 24, 0.62);
+  color: #ffffff;
+  font-size: 10px;
+  line-height: 1.3;
+}
+
+.geo-trait {
+  margin: 0 0 8px;
+  color: #1f4d3e;
+  font-family: "Gmarket Sans", var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+}
+
+.geo-fact-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 8px;
+}
+
+.geo-fact-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f7f2e7;
+  color: #1f4d3e;
+  font-size: 13px;
+  font-weight: 800;
 }
 
 .geo-page.is-play .geo-edition {
@@ -3897,54 +3967,54 @@ body:has(.geo-page.is-play) .village-source {
   padding: 8px 8px 10px;
 }
 
-.geo-filters {
-  display: flex;
-  flex-wrap: nowrap;
-  gap: 4px;
-  margin-bottom: 6px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.geo-filters::-webkit-scrollbar {
-  display: none;
-}
-
-.geo-filters .chip {
-  flex: 0 0 auto;
-  padding: 3px 7px;
-  font-size: 11px;
-}
-
 .geo-map-stage {
   position: relative;
   flex: 1 1 auto;
-  min-height: 52dvh;
+  min-height: 280px;
 }
 
 .geo-map {
   display: block;
   width: 100%;
-  height: 52dvh;
-  min-height: 52dvh;
+  height: auto;
+  min-height: 280px;
   margin: 0 auto;
   touch-action: manipulation;
 }
 
 .geo-page.is-play .geo-map-stage,
 .geo-page.is-play .geo-map {
-  height: calc(100dvh - 398px);
-  min-height: 360px;
+  min-height: 280px;
 }
 
-.geo-land {
-  fill: #dce8df;
-  stroke: #1f4d3e;
+.geo-sea {
+  stroke: #8fb8cc;
+  stroke-width: 1;
+}
+
+.geo-wave {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.45);
   stroke-width: 1.4;
 }
 
-.geo-gap-line {
+.geo-land {
   stroke: #1f4d3e;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+
+.geo-zone-label {
+  fill: rgba(31, 77, 62, 0.42);
+  font-family: "Gmarket Sans", var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.geo-gap-line {
+  stroke: #b84a39;
   stroke-width: 2.4;
   stroke-dasharray: 5 3;
 }
@@ -3955,9 +4025,9 @@ body:has(.geo-page.is-play) .village-source {
 }
 
 .geo-pin {
-  fill: #b84a39;
+  fill: #c45a3a;
   stroke: #ffffff;
-  stroke-width: 1.5;
+  stroke-width: 2;
   pointer-events: none;
 }
 
@@ -3966,7 +4036,50 @@ body:has(.geo-page.is-play) .village-source {
 }
 
 .geo-pin.answer {
+  fill: #1f8a4c;
+}
+
+.geo-pin.miss {
   fill: #d63329;
+}
+
+.geo-pin-label {
+  fill: #1c2a24;
+  stroke: #ffffff;
+  stroke-width: 3px;
+  paint-order: stroke;
+  font-family: "Gmarket Sans", var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.geo-pin-label.on {
+  fill: #1f4d3e;
+}
+
+.geo-choice-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.geo-choice {
+  min-height: 44px;
+  border: 1px solid #d9d0c0;
+  border-radius: 12px;
+  background: #f7f2e7;
+  color: #1f4d3e;
+  font-family: "Gmarket Sans", var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.geo-choice.on {
+  border-color: #1f4d3e;
+  background: #1f4d3e;
+  color: #ffffff;
 }
 
 .geo-confirm {
@@ -4182,7 +4295,6 @@ body:has(.geo-page.is-play) .village-source {
   .geo-map-stage,
   .geo-map {
     min-height: 420px;
-    height: 420px;
   }
 }
 

@@ -295,8 +295,36 @@ function firstHttpImage(row: Record<string, unknown>): string {
   return httpsImage(String(row.firstimage || "")) || httpsImage(String(row.firstimage2 || ""));
 }
 
+const FOODISH_TITLE = /카페|베이커|빵|마카롱|맛집|식당|음식|퀴진|디저트|커피|레스토랑|치킨|고기|횟집|국수|보리밥|주식회사|㈜|\(주\)/;
+const INDOOR_TITLE = /박물관|기념관|전시|미술관|체험관|음악관|사진관|문화센터|사리탑|서원|향교|정려|생가|생가터/;
+const SCENIC_TITLE = /공원|해변|해수욕|바다|정원|전망|해안|대교|폭포|호수|계곡|항구|등대|둘레길|곶|습지|수목원|휴양림|해맞이/;
+
+function scenicScore(row: Record<string, unknown>): number {
+  const title = String(row.title || "");
+  if (!firstHttpImage(row) || FOODISH_TITLE.test(title) || INDOOR_TITLE.test(title)) return -1;
+  if (/대공원|국가정원|해변|해수욕|전망대|호수공원/.test(title)) return 3;
+  return SCENIC_TITLE.test(title) ? 2 : 1;
+}
+
 function tourPhotoHit(items: Array<Record<string, unknown>>): Record<string, unknown> | undefined {
-  return items.find((row) => firstHttpImage(row));
+  return [...items].sort((a, b) => scenicScore(b) - scenicScore(a)).find((row) => scenicScore(row) > 0);
+}
+
+async function tourLocationList(region: RegionGeo): Promise<Array<Record<string, unknown>>> {
+  const text = await fetchPublic("https://apis.data.go.kr/B551011/KorService2/locationBasedList2", {
+    MobileOS: "ETC",
+    MobileApp: "RankVillage",
+    _type: "json",
+    numOfRows: "30",
+    pageNo: "1",
+    arrange: "E",
+    contentTypeId: "12",
+    mapX: String(region.lng),
+    mapY: String(region.lat),
+    radius: "18000",
+  });
+  if (!text || looksLikeAuthError(200, text)) return [];
+  return jsonItems(text);
 }
 
 async function tourHit(params: Record<string, string>): Promise<Record<string, unknown> | undefined> {
@@ -305,16 +333,23 @@ async function tourHit(params: Record<string, string>): Promise<Record<string, u
   return tourPhotoHit(await tourList({ ...params, pageNo: "2" }));
 }
 
+async function tourScenicHit(params: Record<string, string>): Promise<Record<string, unknown> | undefined> {
+  return (await tourHit({ ...params, contentTypeId: "12" })) || (await tourHit({ ...params, contentTypeId: "28" }));
+}
+
 export async function fetchTourSpotPhoto(areaCode: string, sigunguCode: string, region?: RegionGeo): Promise<TourSpotPhoto> {
-  let hit = sigunguCode ? await tourHit({ areaCode, sigunguCode }) : undefined;
+  let hit = region ? tourPhotoHit(await tourLocationList(region)) : undefined;
+  if (!hit) hit = sigunguCode ? await tourScenicHit({ areaCode, sigunguCode }) : undefined;
+  if (!hit) hit = await tourScenicHit({ areaCode });
+  if (!hit) hit = sigunguCode ? await tourHit({ areaCode, sigunguCode }) : undefined;
   if (!hit) hit = await tourHit({ areaCode });
   if (!hit) {
     for (const neighbor of AREA_NEIGHBORS[areaCode] || []) {
-      hit = await tourHit({ areaCode: neighbor });
+      hit = (await tourScenicHit({ areaCode: neighbor })) || (await tourHit({ areaCode: neighbor }));
       if (hit) break;
     }
   }
-  if (!hit) hit = await tourHit({ areaCode: "1" });
+  if (!hit) hit = (await tourScenicHit({ areaCode: "1" })) || (await tourHit({ areaCode: "1" }));
   if (!hit) return TOUR_FALLBACK;
   const title = String(hit.title || "이 동네 풍경");
   return {

@@ -24,6 +24,8 @@ export interface GeoRoundClues {
   weather: { tempC: number | null; humidity: number | null; label: string };
   apt: { avgEok: number | null; tradeCount: number };
   photo: { imageUrl: string | null; typeLabel: string };
+  trait: string;
+  candidates: Array<{ regionId: string; shortName: string; lat: number; lng: number }>;
   editionLabel: string;
   weekStart: string;
   genrankHref: string;
@@ -101,6 +103,40 @@ export function pickRegion(seed: string, used: string[]): RegionGeo {
   return list[hashSeed(seed) % list.length];
 }
 
+export function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const toRad = (value: number) => (value * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return Math.round(6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) * 10) / 10;
+}
+
+export function pickCandidates(answer: RegionGeo, seed: string) {
+  const others = GEO_REGIONS.filter((row) => row.regionId !== answer.regionId).sort(
+    (a, b) => hashSeed(`${seed}-${a.regionId}`) - hashSeed(`${seed}-${b.regionId}`),
+  );
+  const decoys: RegionGeo[] = [];
+  const take = (row: RegionGeo | undefined) => {
+    if (!row || decoys.length >= 3) return;
+    if (decoys.some((item) => item.regionId === row.regionId)) return;
+    decoys.push(row);
+  };
+  take(others.find((row) => row.zone !== answer.zone && row.priceBand !== answer.priceBand && haversineKm(row.lat, row.lng, answer.lat, answer.lng) >= 80));
+  take(others.find((row) => row.zone !== answer.zone && !decoys.some((item) => item.zone === row.zone) && row.priceBand !== answer.priceBand));
+  take(others.find((row) => row.zone !== answer.zone && row.priceBand === answer.priceBand));
+  take(others.find((row) => row.priceBand !== answer.priceBand && !decoys.some((item) => item.priceBand === row.priceBand)));
+  for (const row of others) take(row);
+  return [answer, ...decoys]
+    .sort((a, b) => hashSeed(`${seed}-pin-${a.regionId}`) - hashSeed(`${seed}-pin-${b.regionId}`))
+    .map((row) => ({ regionId: row.regionId, shortName: row.shortName, lat: row.lat, lng: row.lng }));
+}
+
+export function roundScoreOf(guessId: string, answerId: string, km: number): number {
+  if (guessId === answerId) return 20;
+  return Math.max(0, Math.min(10, Math.round(10 * Math.exp(-km / 220))));
+}
+
 function citationKind(domain: string, type?: string | null) {
   if (/^(m\.)?blog\.|\.tistory\.com$|\.blogspot\.com$|^brunch\.co\.kr$/.test(domain) || type === "blog") return true;
   return type === "community" || type === "social" || type === "media";
@@ -150,15 +186,6 @@ async function loadShopClues(region: RegionGeo): Promise<{ shops: GeoShopClue[];
   };
 }
 
-export function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
-  const toRad = (value: number) => (value * Math.PI) / 180;
-  const dLat = toRad(lat2 - lat1);
-  const dLng = toRad(lng2 - lng1);
-  const a =
-    Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
-  return Math.round(6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) * 10) / 10;
-}
-
 export function scoreFromKm(km: number): number {
   return Math.max(0, Math.round(1000 * Math.exp(-km / 180)));
 }
@@ -189,6 +216,8 @@ export async function loadGeoRound(input: { round: number; seed: string; used?: 
     weather: { tempC: weather.tempC, humidity: weather.humidity, label: weather.label },
     apt: { avgEok: apt.avgEok, tradeCount: apt.tradeCount },
     photo: { imageUrl: photo.imageUrl, typeLabel: photo.typeLabel },
+    trait: maskRegionText(region.trait, region),
+    candidates: pickCandidates(region, input.seed),
     editionLabel: weekStart ? `${formatEditionKo(weekStart)} 에디션` : "2026년 12월 27일 에디션",
     weekStart,
     genrankHref: genrankCategoryUrl(DEFAULT_LEAF),
@@ -216,7 +245,7 @@ export async function revealGeoGuess(token: string, guessId: string): Promise<Ge
     lat: answer.lat,
     lng: answer.lng,
     km,
-    score: scoreFromKm(km),
+    score: roundScoreOf(guessId, answer.regionId, km),
     fact: factLine(answer, shopPack.shops, shopPack.reviewPercent, apt.avgEok, weather.tempC),
     questionUrl: genrankQuestionUrl(shopPack.questionSlug),
     categoryUrl: genrankCategoryUrl(DEFAULT_LEAF),
