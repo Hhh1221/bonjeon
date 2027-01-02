@@ -7,15 +7,17 @@ import { useLocale } from "@/components/LocaleProvider";
 import type { MarbleBoard, MarbleTownCard } from "@/lib/marbleShared";
 import { MARBLE_PASS_START, MARBLE_START_CASH } from "@/lib/marbleShared";
 
-const MAX_TURNS = 10;
+const MAX_TURNS = 15;
 const GANGNAM_INDEX = 1;
 const KEY_BONUS = 25_000_000;
 const KEY_CHECK = 25_000_000;
 const KEY_RENT = 20_000_000;
+const LEVEL_MULT = { 1: 1, 2: 2, 3: 3.5 } as const;
 
 type Owner = "me" | "ai";
-type Phase = "roll" | "decide" | "key" | "ai" | "over";
+type Phase = "PLAYER_ROLL" | "PLAYER_ACTION" | "AI_TURN" | "GAME_OVER";
 type KeyId = "surge" | "inspect" | "price" | "warp" | "rent" | "exempt";
+type Level = 1 | 2 | 3;
 
 const KEYS: KeyId[] = ["surge", "inspect", "price", "warp", "rent", "exempt"];
 
@@ -29,6 +31,7 @@ interface Side {
 interface GameState {
   me: Side;
   ai: Side;
+  levels: Record<string, Level>;
   doubled: Record<string, boolean>;
   turn: number;
   phase: Phase;
@@ -56,58 +59,107 @@ function freshSide(): Side {
   return { cash: MARBLE_START_CASH, pos: 0, owned: [], exempt: false };
 }
 
+function freshGame(towns: Record<string, MarbleTownCard>): GameState {
+  return {
+    me: freshSide(),
+    ai: freshSide(),
+    levels: {},
+    doubled: {},
+    turn: 1,
+    phase: "PLAYER_ROLL",
+    towns,
+  };
+}
+
 function ownerOf(game: GameState, regionId: string): Owner | null {
   if (game.me.owned.includes(regionId)) return "me";
   if (game.ai.owned.includes(regionId)) return "ai";
   return null;
 }
 
-function townValue(game: GameState, ids: string[]): number {
-  return ids.reduce((sum, id) => sum + (game.towns[id]?.buyPrice || 0), 0);
+function levelOf(game: GameState, regionId: string): Level {
+  return game.levels[regionId] || 1;
+}
+
+function upgradeCost(town: MarbleTownCard): number {
+  return Math.max(10_000_000, Math.round(town.buyPrice * 0.6));
+}
+
+function townWorth(game: GameState, regionId: string): number {
+  const town = game.towns[regionId];
+  if (!town) return 0;
+  const level = levelOf(game, regionId);
+  return town.buyPrice + (level - 1) * upgradeCost(town);
 }
 
 function assets(game: GameState, side: Side): number {
-  return side.cash + townValue(game, side.owned);
+  return side.cash + side.owned.reduce((sum, id) => sum + townWorth(game, id), 0);
 }
 
 function tollOf(game: GameState, town: MarbleTownCard): number {
-  return game.doubled[town.regionId] ? town.toll * 2 : town.toll;
+  const base = town.toll * LEVEL_MULT[levelOf(game, town.regionId)];
+  return Math.round(game.doubled[town.regionId] ? base * 2 : base);
+}
+
+function BuildingMark({ level, owner }: { level: Level; owner: Owner }) {
+  const fill = owner === "me" ? "#1f4d3e" : "#b84a39";
+  return (
+    <span className="marble-build">
+      <svg viewBox="0 0 18 16" width="18" height="16" aria-hidden="true">
+        <rect x="2" y="10" width="14" height="5" fill={fill} />
+        {level >= 2 ? <rect x="4" y="6" width="10" height="4" fill={fill} /> : null}
+        {level >= 3 ? <rect x="6" y="2" width="6" height="4" fill={fill} /> : null}
+      </svg>
+      <span className={`marble-lv${owner === "ai" ? " is-ai" : ""}`}>Lv.{level}</span>
+    </span>
+  );
 }
 
 export function MarbleGame({ board }: { board: MarbleBoard }) {
   const { t } = useLocale();
-  const [game, setGame] = useState<GameState>({
-    me: freshSide(),
-    ai: freshSide(),
-    doubled: {},
-    turn: 1,
-    phase: "roll",
-    towns: board.towns,
-  });
+  const [game, setGame] = useState<GameState>(() => freshGame(board.towns));
   const gameRef = useRef(game);
-  gameRef.current = game;
   const [dice, setDice] = useState(1);
   const [rolling, setRolling] = useState(false);
   const [card, setCard] = useState<MarbleTownCard | null>(board.startTown);
   const [note, setNote] = useState("");
   const [toast, setToast] = useState("");
   const [logs, setLogs] = useState<string[]>([]);
-  const [keyId, setKeyId] = useState<KeyId | null>(null);
   const [busy, setBusy] = useState(false);
   const [fetchError, setFetchError] = useState("");
   const slow = useSlowFlag(busy);
+  const moveTimer = useRef<number | null>(null);
+  const aiTimer = useRef<number | null>(null);
+  const watchdog = useRef<number | null>(null);
+  const watchdogRetry = useRef<number | null>(null);
+  const aiRunning = useRef(false);
+  const towns = useMemo(() => board.towns, [board.towns]);
   const tile = board.tiles[game.me.pos];
 
-  const towns = useMemo(() => board.towns, [board.towns]);
+  function commit(next: GameState) {
+    gameRef.current = next;
+    setGame(next);
+  }
 
   function pushLog(line: string) {
-    setLogs((prev) => [line, ...prev].slice(0, 8));
+    setLogs((prev) => [line, ...prev].slice(0, 10));
     setNote(line);
   }
 
   function showToast(line: string) {
     setToast(line);
     window.setTimeout(() => setToast(""), 2200);
+  }
+
+  function clearTimers() {
+    if (moveTimer.current != null) window.clearInterval(moveTimer.current);
+    if (aiTimer.current != null) window.clearTimeout(aiTimer.current);
+    if (watchdog.current != null) window.clearTimeout(watchdog.current);
+    if (watchdogRetry.current != null) window.clearTimeout(watchdogRetry.current);
+    moveTimer.current = null;
+    aiTimer.current = null;
+    watchdog.current = null;
+    watchdogRetry.current = null;
   }
 
   async function loadTown(regionId: string) {
@@ -125,7 +177,8 @@ export function MarbleGame({ board }: { board: MarbleBoard }) {
         setFetchError(data.message || t("marbleFail"));
         return null;
       }
-      setGame((prev) => ({ ...prev, towns: { ...prev.towns, [regionId]: data.data! } }));
+      const next = { ...gameRef.current, towns: { ...gameRef.current.towns, [regionId]: data.data } };
+      commit(next);
       setCard(data.data);
       return data.data;
     } catch {
@@ -138,16 +191,48 @@ export function MarbleGame({ board }: { board: MarbleBoard }) {
 
   function finishIfNeeded(next: GameState): GameState {
     if (next.me.cash < 0 || next.ai.cash < 0 || next.turn > MAX_TURNS) {
-      return { ...next, phase: "over", me: { ...next.me, cash: Math.max(0, next.me.cash) }, ai: { ...next.ai, cash: Math.max(0, next.ai.cash) } };
+      return {
+        ...next,
+        phase: "GAME_OVER",
+        me: { ...next.me, cash: Math.max(0, next.me.cash) },
+        ai: { ...next.ai, cash: Math.max(0, next.ai.cash) },
+      };
     }
     return next;
   }
 
-  function pay(side: Side, amount: number): Side {
-    return { ...side, cash: side.cash - amount };
+  function goAiTurn(next: GameState) {
+    const closed = finishIfNeeded(next);
+    if (closed.phase === "GAME_OVER") {
+      commit(closed);
+      return;
+    }
+    commit({ ...closed, phase: "AI_TURN" });
   }
 
-  async function settleLand(who: Owner, pos: number, passedStart: boolean, warped = false) {
+  function showPlayerCard(next: GameState) {
+    const regionId = board.tiles[next.me.pos]?.regionId;
+    if (regionId && next.towns[regionId]) setCard(next.towns[regionId]);
+    else setCard(board.startTown);
+  }
+
+  function finishAiTurn() {
+    const current = gameRef.current;
+    if (current.phase !== "AI_TURN") return;
+    const nextTurn = current.turn + 1;
+    if (nextTurn > MAX_TURNS) {
+      const over = finishIfNeeded({ ...current, turn: nextTurn, phase: "GAME_OVER" });
+      commit(over);
+      showPlayerCard(over);
+      return;
+    }
+    const ready = finishIfNeeded({ ...current, turn: nextTurn, phase: "PLAYER_ROLL" });
+    const next = ready.phase === "GAME_OVER" ? ready : { ...ready, phase: "PLAYER_ROLL" as const };
+    commit(next);
+    showPlayerCard(next);
+  }
+
+  async function settleLand(who: Owner, pos: number, passedStart: boolean): Promise<"action" | "done" | "over"> {
     const current = gameRef.current;
     const nextTile = board.tiles[pos];
     let next: GameState = {
@@ -162,21 +247,19 @@ export function MarbleGame({ board }: { board: MarbleBoard }) {
 
     if (nextTile.kind === "start") {
       pushLog(t("marbleStartNote"));
-      gameRef.current = next;
-      setGame(next);
-      return "done" as const;
+      commit(next);
+      return "done";
     }
 
     if (nextTile.kind === "key") {
       const drawn = KEYS[Math.floor(Math.random() * KEYS.length)];
-      setKeyId(drawn);
       const side = next[who];
       if (drawn === "surge") {
         const bonus = KEY_BONUS * side.owned.length;
         next = { ...next, [who]: { ...side, cash: side.cash + bonus } };
         pushLog(t("marbleKeySurge", { money: wonLabel(bonus) }));
       } else if (drawn === "inspect") {
-        next = { ...next, [who]: pay(side, KEY_CHECK) };
+        next = { ...next, [who]: { ...side, cash: side.cash - KEY_CHECK } };
         pushLog(t("marbleKeyInspect", { money: wonLabel(KEY_CHECK) }));
       } else if (drawn === "price") {
         const target = side.owned[0];
@@ -187,38 +270,30 @@ export function MarbleGame({ board }: { board: MarbleBoard }) {
           pushLog(t("marbleKeyPriceNone"));
         }
       } else if (drawn === "rent") {
-        next = { ...next, [who]: pay(side, KEY_RENT) };
+        next = { ...next, [who]: { ...side, cash: side.cash - KEY_RENT } };
         pushLog(t("marbleKeyRent", { money: wonLabel(KEY_RENT) }));
       } else if (drawn === "exempt") {
         next = { ...next, [who]: { ...side, exempt: true } };
         pushLog(t("marbleKeyExempt"));
       } else {
         pushLog(t("marbleKeyWarp"));
+        commit(next);
+        return settleLand(who, GANGNAM_INDEX, false);
       }
       next = finishIfNeeded(next);
-      gameRef.current = next;
-      if (who === "ai") {
-        setGame(next.phase === "over" ? next : { ...next, phase: "ai" });
-        if (next.phase === "over") return "over" as const;
-        return drawn === "warp" ? ("warp" as const) : ("done" as const);
-      }
-      setGame({ ...next, phase: next.phase === "over" ? "over" : "key" });
-      if (drawn === "warp" && next.phase !== "over") {
-        return "warp" as const;
-      }
-      return next.phase === "over" ? ("over" as const) : ("key" as const);
+      commit(next);
+      return next.phase === "GAME_OVER" ? "over" : "done";
     }
 
     if (!nextTile.regionId) {
-      gameRef.current = next;
-      setGame(next);
-      return "done" as const;
+      commit(next);
+      return "done";
     }
+
     const town = next.towns[nextTile.regionId] || (await loadTown(nextTile.regionId));
     if (!town) {
-      gameRef.current = next;
-      setGame(next);
-      return "done" as const;
+      commit(next);
+      return "done";
     }
     setCard(town);
     const owner = ownerOf(next, town.regionId);
@@ -229,11 +304,10 @@ export function MarbleGame({ board }: { board: MarbleBoard }) {
         pushLog(t("marbleExemptUsed", { place: town.place }));
       } else {
         const toll = tollOf(next, town);
-        const payer = pay(actor, toll);
         const other: Owner = who === "me" ? "ai" : "me";
         next = {
           ...next,
-          [who]: payer,
+          [who]: { ...actor, cash: actor.cash - toll },
           [other]: { ...next[other], cash: next[other].cash + toll },
         };
         if (who === "me") {
@@ -244,33 +318,43 @@ export function MarbleGame({ board }: { board: MarbleBoard }) {
           showToast(line);
         }
       }
-    } else if (!owner) {
+      if (town.crisis) {
+        next = { ...next, [who]: { ...next[who], cash: next[who].cash - 8_000_000 } };
+        pushLog(t("marbleCrisis", { place: town.place }));
+      }
+      next = finishIfNeeded(next);
+      commit(next);
+      return next.phase === "GAME_OVER" ? "over" : "done";
+    }
+
+    if (!owner) {
       pushLog(who === "me" ? t("marbleLandAsk", { place: town.place }) : t("marbleAiLand", { place: town.place }));
+    } else if (levelOf(next, town.regionId) >= 3) {
+      pushLog(t("marbleMaxLand", { place: town.place }));
     } else {
-      pushLog(t("marbleOwnLand", { place: town.place }));
+      pushLog(who === "me" ? t("marbleUpgradeAsk", { place: town.place, lv: levelOf(next, town.regionId) }) : t("marbleAiLand", { place: town.place }));
     }
     if (town.crisis) {
-      next = { ...next, [who]: pay(next[who], 8_000_000) };
+      next = { ...next, [who]: { ...next[who], cash: next[who].cash - 8_000_000 } };
       pushLog(t("marbleCrisis", { place: town.place }));
     }
     next = finishIfNeeded(next);
-    gameRef.current = next;
-    const needsDecide = who === "me" && next.phase !== "over" && ownerOf(next, town.regionId) !== "me";
-    setGame({ ...next, phase: next.phase === "over" ? "over" : needsDecide ? "decide" : who === "me" ? "ai" : next.phase });
-    void warped;
-    if (next.phase === "over") return "over" as const;
-    if (needsDecide) return "decide" as const;
-    return "done" as const;
+    commit(next);
+    if (next.phase === "GAME_OVER") return "over";
+    const canAct = who === "me" && (!owner || (owner === "me" && levelOf(next, town.regionId) < 3));
+    return canAct ? "action" : "done";
   }
 
   function animateMove(from: number, steps: number, done: (next: number, passed: boolean) => void) {
+    if (moveTimer.current != null) window.clearInterval(moveTimer.current);
     setRolling(true);
     let ticks = 0;
-    const timer = window.setInterval(() => {
+    moveTimer.current = window.setInterval(() => {
       setDice(1 + Math.floor(Math.random() * 6));
       ticks += 1;
       if (ticks < 8) return;
-      window.clearInterval(timer);
+      if (moveTimer.current != null) window.clearInterval(moveTimer.current);
+      moveTimer.current = null;
       setDice(steps);
       const next = (from + steps) % board.tiles.length;
       const passed = from + steps >= board.tiles.length;
@@ -280,141 +364,175 @@ export function MarbleGame({ board }: { board: MarbleBoard }) {
   }
 
   function roll() {
-    if (rolling || busy || game.phase !== "roll") return;
+    if (rolling || busy || gameRef.current.phase !== "PLAYER_ROLL") return;
     setFetchError("");
     const value = 1 + Math.floor(Math.random() * 6);
-    animateMove(game.me.pos, value, (next, passed) => {
+    animateMove(gameRef.current.me.pos, value, (next, passed) => {
       void settleLand("me", next, passed).then((status) => {
-        if (status === "done") endPlayerTurn();
+        if (status === "over") return;
+        if (status === "action") {
+          commit({ ...gameRef.current, phase: "PLAYER_ACTION" });
+          return;
+        }
+        goAiTurn(gameRef.current);
       });
     });
   }
 
-  function endPlayerTurn() {
+  function buyOrUpgrade() {
     const current = gameRef.current;
-    if (current.phase === "over") return;
-    const waiting = { ...current, phase: "ai" as const };
-    gameRef.current = waiting;
-    setGame(waiting);
-  }
-
-  function buy() {
-    const current = gameRef.current;
-    if (!card || current.phase !== "decide") return;
+    if (!card || current.phase !== "PLAYER_ACTION") return;
     const owner = ownerOf(current, card.regionId);
-    if (owner === "me") return;
-    if (current.me.cash < card.buyPrice) {
+    if (!owner) {
+      if (current.me.cash < card.buyPrice) {
+        setNote(t("marbleNoCash"));
+        return;
+      }
+      const next: GameState = {
+        ...current,
+        me: { ...current.me, cash: current.me.cash - card.buyPrice, owned: [...current.me.owned, card.regionId] },
+        levels: { ...current.levels, [card.regionId]: 1 },
+      };
+      pushLog(t("marbleBought", { place: card.place }));
+      goAiTurn(next);
+      return;
+    }
+    if (owner !== "me") return;
+    const level = levelOf(current, card.regionId);
+    if (level >= 3) return;
+    const cost = upgradeCost(card);
+    if (current.me.cash < cost) {
       setNote(t("marbleNoCash"));
       return;
     }
+    const nextLevel = (level + 1) as Level;
     const next: GameState = {
       ...current,
-      me: { ...current.me, cash: current.me.cash - card.buyPrice, owned: [...current.me.owned.filter((id) => id !== card.regionId), card.regionId] },
-      ai: { ...current.ai, owned: current.ai.owned.filter((id) => id !== card.regionId) },
+      me: { ...current.me, cash: current.me.cash - cost },
+      levels: { ...current.levels, [card.regionId]: nextLevel },
     };
-    pushLog(owner === "ai" ? t("marbleTook", { place: card.place }) : t("marbleBought", { place: card.place }));
-    gameRef.current = next;
-    setGame(next);
-    endPlayerTurn();
+    pushLog(t("marbleUpgraded", { place: card.place, lv: nextLevel }));
+    goAiTurn(next);
   }
 
   function pass() {
-    if (gameRef.current.phase !== "decide" && gameRef.current.phase !== "key") return;
+    if (gameRef.current.phase !== "PLAYER_ACTION") return;
     pushLog(t("marblePassed"));
-    endPlayerTurn();
+    goAiTurn(gameRef.current);
   }
 
-  async function confirmKey() {
-    const current = gameRef.current;
-    if (current.phase !== "key") return;
-    if (keyId === "warp") {
-      setKeyId(null);
-      const status = await settleLand("me", GANGNAM_INDEX, false, true);
-      if (status === "done") endPlayerTurn();
+  function applyAiBuild() {
+    const after = gameRef.current;
+    if (after.phase === "GAME_OVER") return;
+    const landed = board.tiles[after.ai.pos];
+    if (!landed.regionId) return;
+    const town = after.towns[landed.regionId];
+    if (!town) return;
+    const owner = ownerOf(after, town.regionId);
+    if (!owner && after.ai.cash >= town.buyPrice) {
+      commit({
+        ...after,
+        ai: { ...after.ai, cash: after.ai.cash - town.buyPrice, owned: [...after.ai.owned, town.regionId] },
+        levels: { ...after.levels, [town.regionId]: 1 },
+      });
+      pushLog(t("marbleAiBought", { place: town.place }));
       return;
     }
-    setKeyId(null);
-    endPlayerTurn();
+    if (owner === "ai") {
+      const level = levelOf(after, town.regionId);
+      const cost = upgradeCost(town);
+      if (level < 3 && after.ai.cash >= cost) {
+        const nextLevel = (level + 1) as Level;
+        commit({
+          ...after,
+          ai: { ...after.ai, cash: after.ai.cash - cost },
+          levels: { ...after.levels, [town.regionId]: nextLevel },
+        });
+        pushLog(t("marbleAiUpgraded", { place: town.place, lv: nextLevel }));
+      }
+    }
   }
 
   async function runAiTurn() {
-    const current = gameRef.current;
-    if (current.phase !== "ai") return;
-    const value = 1 + Math.floor(Math.random() * 6);
-    await new Promise<void>((resolve) => {
-      animateMove(current.ai.pos, value, (next, passed) => {
-        void settleLand("ai", next, passed).then(async (status) => {
-          if (status === "warp") {
-            await settleLand("ai", GANGNAM_INDEX, false, true);
-          }
-          const after = gameRef.current;
-          if (after.phase !== "over") {
-            const landed = board.tiles[after.ai.pos];
-            if (landed.regionId) {
-              const town = after.towns[landed.regionId];
-              if (town && !ownerOf(after, town.regionId) && after.ai.cash >= town.buyPrice) {
-                const bought: GameState = {
-                  ...after,
-                  ai: {
-                    ...after.ai,
-                    cash: after.ai.cash - town.buyPrice,
-                    owned: [...after.ai.owned, town.regionId],
-                  },
-                };
-                gameRef.current = bought;
-                setGame(bought);
-                pushLog(t("marbleAiBought", { place: town.place }));
-              }
-            }
-          }
-          const ready = gameRef.current;
-          if (ready.phase !== "over") {
-            const nextTurn = { ...ready, turn: ready.turn + 1, phase: ready.turn >= MAX_TURNS ? ("over" as const) : ("roll" as const) };
-            const closed = finishIfNeeded(nextTurn);
-            gameRef.current = closed.phase === "over" || nextTurn.phase === "over" ? { ...closed, phase: "over" } : nextTurn;
-            setGame(gameRef.current);
-          }
-          setKeyId(null);
-          resolve();
+    if (aiRunning.current) return;
+    if (gameRef.current.phase !== "AI_TURN") return;
+    aiRunning.current = true;
+    try {
+      const value = 1 + Math.floor(Math.random() * 6);
+      await new Promise<void>((resolve) => {
+        animateMove(gameRef.current.ai.pos, value, (next, passed) => {
+          void settleLand("ai", next, passed)
+            .then((status) => {
+              if (status !== "over") applyAiBuild();
+              if (gameRef.current.phase !== "GAME_OVER") finishAiTurn();
+            })
+            .catch(() => {
+              if (gameRef.current.phase !== "GAME_OVER") finishAiTurn();
+            })
+            .finally(() => resolve());
         });
       });
-    });
+    } catch {
+      if (gameRef.current.phase === "AI_TURN") finishAiTurn();
+    } finally {
+      aiRunning.current = false;
+      setRolling(false);
+    }
   }
 
   useEffect(() => {
-    if (game.phase !== "ai") return;
-    const timer = window.setTimeout(() => {
+    if (game.phase !== "AI_TURN") {
+      if (aiTimer.current != null) window.clearTimeout(aiTimer.current);
+      if (watchdog.current != null) window.clearTimeout(watchdog.current);
+      if (watchdogRetry.current != null) window.clearTimeout(watchdogRetry.current);
+      aiTimer.current = null;
+      watchdog.current = null;
+      watchdogRetry.current = null;
+      return;
+    }
+    if (aiTimer.current != null) return;
+    aiTimer.current = window.setTimeout(() => {
+      aiTimer.current = null;
       void runAiTurn();
     }, 700);
-    return () => window.clearTimeout(timer);
-    // AI 턴은 phase가 ai로 바뀔 때만 시작한다.
+    watchdog.current = window.setTimeout(() => {
+      watchdog.current = null;
+      if (gameRef.current.phase !== "AI_TURN") return;
+      if (!aiRunning.current) void runAiTurn();
+      watchdogRetry.current = window.setTimeout(() => {
+        watchdogRetry.current = null;
+        if (gameRef.current.phase === "AI_TURN") finishAiTurn();
+      }, 2500);
+    }, 8000);
+    // AI 턴 타이머는 phase가 AI_TURN일 때만 한 번 건다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [game.phase]);
 
+  useEffect(() => () => clearTimers(), []);
+
   function restart() {
-    const next: GameState = {
-      me: freshSide(),
-      ai: freshSide(),
-      doubled: {},
-      turn: 1,
-      phase: "roll",
-      towns: board.towns,
-    };
-    gameRef.current = next;
-    setGame(next);
+    clearTimers();
+    aiRunning.current = false;
+    commit(freshGame(board.towns));
     setDice(1);
+    setRolling(false);
     setCard(board.startTown);
     setNote("");
     setToast("");
     setLogs([]);
-    setKeyId(null);
     setFetchError("");
   }
 
   const myAssets = assets(game, game.me);
   const aiAssets = assets(game, game.ai);
   const winner = myAssets === aiAssets ? "draw" : myAssets > aiAssets ? "me" : "ai";
-  const canDecide = game.phase === "decide" && card && tile.regionId === card.regionId && ownerOf(game, card.regionId) !== "me";
+  const actionOwner = card ? ownerOf(game, card.regionId) : null;
+  const actionLevel = card ? levelOf(game, card.regionId) : 1;
+  const canAct =
+    game.phase === "PLAYER_ACTION" &&
+    !!card &&
+    tile.regionId === card.regionId &&
+    (actionOwner == null || (actionOwner === "me" && actionLevel < 3));
 
   return (
     <main className="bonjeon-page marble-page">
@@ -424,6 +542,7 @@ export function MarbleGame({ board }: { board: MarbleBoard }) {
       <p className="geo-edition">
         {board.editionLabel} · 출처: GenRank.com <GenrankOut href={board.categoryUrl} label={t("marbleTitle")} />
       </p>
+      {game.phase === "AI_TURN" ? <p className="marble-ai-banner">{t("marbleAiRolling")}</p> : null}
       <div className="marble-scoreboard">
         <p>
           {t("marbleMe")} · {wonLabel(game.me.cash)} · {t("marbleOwned", { n: game.me.owned.length })}
@@ -441,13 +560,15 @@ export function MarbleGame({ board }: { board: MarbleBoard }) {
         {board.tiles.map((item) => {
           const style = tilePos(item.index);
           const owner = item.regionId ? ownerOf(game, item.regionId) : null;
+          const level = item.regionId && owner ? levelOf(game, item.regionId) : null;
           return (
             <div
               key={item.index}
               className={`marble-tile${item.index === game.me.pos || item.index === game.ai.pos ? " is-here" : ""}${item.kind === "key" ? " is-key" : ""}${owner === "me" ? " is-owned" : ""}${owner === "ai" ? " is-ai" : ""}`}
               style={style}
             >
-              {item.label}
+              <span className="marble-tile-name">{item.label}</span>
+              {owner && level ? <BuildingMark level={level} owner={owner} /> : null}
               <span className="marble-tokens">
                 {item.index === game.me.pos ? <span className="marble-token is-me" title={t("marbleMe")} /> : null}
                 {item.index === game.ai.pos ? <span className="marble-token is-ai" title={t("marbleBot")} /> : null}
@@ -459,22 +580,12 @@ export function MarbleGame({ board }: { board: MarbleBoard }) {
           <p className="marble-dice" aria-live="polite">
             {dice}
           </p>
-          <button className="primary-btn" type="button" onClick={roll} disabled={rolling || busy || game.phase !== "roll"}>
-            {game.phase === "ai" ? t("marbleAiTurn") : t("marbleRoll")}
+          <button className="primary-btn" type="button" onClick={roll} disabled={rolling || busy || game.phase !== "PLAYER_ROLL"}>
+            {game.phase === "AI_TURN" ? t("marbleAiTurn") : t("marbleRoll")}
           </button>
           <p className="marble-here">{t("marbleHere", { name: tile.label })}</p>
         </div>
       </section>
-
-      {game.phase === "key" && keyId ? (
-        <article className="marble-key-card">
-          <h2>{t("marbleKeyTitle")}</h2>
-          <p>{note}</p>
-          <button className="primary-btn" type="button" onClick={() => void confirmKey()}>
-            {t("marbleKeyOk")}
-          </button>
-        </article>
-      ) : null}
 
       {card ? (
         <article className="geo-card marble-card">
@@ -504,10 +615,10 @@ export function MarbleGame({ board }: { board: MarbleBoard }) {
                 {card.brandName ? <GenrankOut href={card.categoryUrl} label={card.brandName} /> : null}
               </p>
               <p className="marble-fact">{card.fact}</p>
-              {canDecide ? (
+              {canAct ? (
                 <div className="next-actions">
-                  <button className="primary-btn" type="button" onClick={buy}>
-                    {ownerOf(game, card.regionId) === "ai" ? t("marbleTake") : t("marbleBuy")}
+                  <button className="primary-btn" type="button" onClick={buyOrUpgrade}>
+                    {actionOwner === "me" ? t("marbleUpgrade") : t("marbleBuyUpgrade")}
                   </button>
                   <button className="soft-btn" type="button" onClick={pass}>
                     {t("marblePass")}
@@ -527,16 +638,16 @@ export function MarbleGame({ board }: { board: MarbleBoard }) {
           </button>
         </DataStatusNotice>
       )}
-      {note && game.phase !== "key" ? <p className="geo-note">{note}</p> : null}
+      {note ? <p className="geo-note">{note}</p> : null}
       {logs.length ? (
         <ol className="marble-log">
-          {logs.map((line) => (
-            <li key={line}>{line}</li>
+          {logs.map((line, index) => (
+            <li key={`${index}-${line}`}>{line}</li>
           ))}
         </ol>
       ) : null}
 
-      {game.phase === "over" ? (
+      {game.phase === "GAME_OVER" ? (
         <article className="marble-result">
           <h2>{winner === "draw" ? t("marbleDraw") : winner === "me" ? t("marbleWin") : t("marbleLose")}</h2>
           <p>{t("marbleAssets", { me: wonLabel(myAssets), ai: wonLabel(aiAssets) })}</p>
