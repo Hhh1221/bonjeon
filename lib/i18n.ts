@@ -164,7 +164,7 @@ const ko = {
   print: "인쇄",
   budgetList: "예산 안 브랜드",
   allBrands: "전체 브랜드",
-  budgetNone: "이 예산 안에 드는 브랜드가 없습니다. 아래에서 예산을 올리거나 전체 브랜드를 열어 보세요.",
+  budgetNone: "이 예산 안에 드는 브랜드가 없습니다. 위에서 예산을 올리거나 전체 브랜드를 열어 보세요.",
   budgetLabel: "내 창업 예산 {amount}",
   budgetFree: "예산 무관(전체 보기)",
   marginLabel: "팔아서 남는 비율 {rate}%",

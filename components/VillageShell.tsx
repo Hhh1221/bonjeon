@@ -9,8 +9,16 @@ import { shouldAutoPlayIntro, VillageIntroOverlay } from "@/components/VillageIn
 import { VillageLogList } from "@/components/VillageLogList";
 import { useModalPresence } from "@/components/modalPresence";
 import { BOOTHS, boothForPath } from "@/lib/booths";
-import { feedbackText } from "@/lib/i18n";
+import { feedbackText, type MessageKey } from "@/lib/i18n";
 import { boothName } from "@/lib/uiCopy";
+
+const TAB_KEY: Record<string, MessageKey> = {
+  local: "tabLocal",
+  marble: "tabMarble",
+  auction: "tabAuction",
+  claw: "tabClaw",
+  bonjeon: "tabBonjeon",
+};
 import { genrankHomeUrl, kakaoOpenChatUrl } from "@/lib/urls";
 
 type PaneMove = "none" | "within" | "forward" | "back";
@@ -119,7 +127,7 @@ export function VillageShell({ children }: { children: React.ReactNode }) {
           <nav className="village-tabs" aria-label={t("boothAria")}>
             {BOOTHS.map((item) => (
               <Link key={item.id} className={booth.id === item.id ? "on" : ""} href={item.href}>
-                {boothName(locale, item.id, item.name)}
+                {t(TAB_KEY[item.id] || "tabLocal")}
               </Link>
             ))}
           </nav>

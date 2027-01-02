@@ -240,6 +240,42 @@ export function BonjeonBoard({ data }: { data: BonjeonPayload }) {
         ))}
       </div>
 
+      <section className="bonjeon-controls">
+        <div className="budget-row">
+          <label className="stat">
+            {t("budgetLabel", { amount: formatWon(locale, budget) })}
+            <input
+              className="bonjeon-range"
+              type="range"
+              min={30000000}
+              max={4000000000}
+              step={10000000}
+              value={budget}
+              style={{ ["--fill" as string]: budgetFill }}
+              onChange={(event) => setBudget(Number(event.target.value))}
+            />
+          </label>
+          <button className={`budget-free${budgetFree ? " on" : ""}`} type="button" aria-pressed={budgetFree} onClick={() => setBudgetFree((value) => !value)}>
+            {t("budgetFree")}
+          </button>
+        </div>
+        <div className="margin-picks" role="group" aria-label={t("marginAria")}>
+          <p className="stat">{t("marginLabel", { rate: Math.round(margin * 100) })}</p>
+          {[0.1, 0.15, 0.2, 0.25].map((value) => (
+            <button
+              key={value}
+              className={`margin-btn${margin === value ? " on" : ""}`}
+              type="button"
+              aria-pressed={margin === value}
+              onClick={() => setMargin(value)}
+            >
+              {Math.round(value * 100)}%
+            </button>
+          ))}
+        </div>
+        <p>{t("formula")}</p>
+      </section>
+
       {discovery ? (
         <section className="home-discovery" aria-label={t("localDiscoverAria")}>
           <p className="discovery-line">{discovery}</p>
@@ -466,42 +502,6 @@ export function BonjeonBoard({ data }: { data: BonjeonPayload }) {
             </button>
           </DataStatusNotice>
         )}
-      </section>
-
-      <section className="bonjeon-controls">
-        <div className="budget-row">
-          <label className="stat">
-            {t("budgetLabel", { amount: formatWon(locale, budget) })}
-            <input
-              className="bonjeon-range"
-              type="range"
-              min={30000000}
-              max={4000000000}
-              step={10000000}
-              value={budget}
-              style={{ ["--fill" as string]: budgetFill }}
-              onChange={(event) => setBudget(Number(event.target.value))}
-            />
-          </label>
-          <button className={`budget-free${budgetFree ? " on" : ""}`} type="button" aria-pressed={budgetFree} onClick={() => setBudgetFree((value) => !value)}>
-            {t("budgetFree")}
-          </button>
-        </div>
-        <div className="margin-picks" role="group" aria-label={t("marginAria")}>
-          <p className="stat">{t("marginLabel", { rate: Math.round(margin * 100) })}</p>
-          {[0.1, 0.15, 0.2, 0.25].map((value) => (
-            <button
-              key={value}
-              className={`margin-btn${margin === value ? " on" : ""}`}
-              type="button"
-              aria-pressed={margin === value}
-              onClick={() => setMargin(value)}
-            >
-              {Math.round(value * 100)}%
-            </button>
-          ))}
-        </div>
-        <p>{t("formula")}</p>
       </section>
 
       {rankMoves.length ? (

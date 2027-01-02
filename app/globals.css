@@ -394,24 +394,25 @@ a.chip {
 }
 
 .village-tabs {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   flex: 1 1 0;
-  gap: 6px;
+  gap: 4px;
   min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.village-tabs::-webkit-scrollbar {
-  display: none;
+  overflow: visible;
 }
 
 .village-tabs a {
-  flex: 0 0 auto;
-  padding: 2px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 2px 4px;
   border-radius: 999px;
   color: #1f4d3e;
   text-decoration: none;
+  font-size: 11px;
+  white-space: nowrap;
 }
 
 .village-tabs a.on {
@@ -1053,30 +1054,23 @@ html[lang="my"] .vs-next {
   }
 
   .village-tabs {
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     flex: 1 1 0;
-    gap: 6px;
+    gap: 2px;
     min-width: 0;
-    max-width: calc(100% - 108px);
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-  }
-
-  .village-tabs::-webkit-scrollbar {
-    display: none;
+    max-width: 100%;
+    overflow: visible;
   }
 
   .village-tabs a {
-    flex: 0 0 auto;
-    scroll-snap-align: start;
-    padding: 2px 6px;
+    padding: 2px 2px;
     border-radius: 999px;
     color: #1f4d3e;
     text-decoration: none;
     font-family: "Gmarket Sans", var(--font-display);
     font-size: 11px;
+    white-space: nowrap;
   }
 
   .village-tabs a.on {
@@ -1085,10 +1079,7 @@ html[lang="my"] .vs-next {
   }
 
   .village-subbar > a {
-    flex: 0 0 auto;
-    color: #1f4d3e;
-    text-decoration: none;
-    white-space: nowrap;
+    display: none;
   }
 }
 
@@ -1199,6 +1190,10 @@ html[lang="my"] .vs-next {
 }
 
 @media (min-width: 640px) {
+  .village-tabs a {
+    font-size: 14px;
+  }
+
   .local-quick {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
@@ -3751,7 +3746,7 @@ button:active,
 }
 
 body:has(.geo-page.is-play) .village-source {
-  display: none;
+  display: block;
 }
 
 .geo-page h1 {

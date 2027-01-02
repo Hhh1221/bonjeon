@@ -1,5 +1,10 @@
 /** 부스·사이드바 UI 문구. 기존 i18n 키는 그대로 두고 여기서만 확장한다. */
 export const EXTRA_KO = {
+  tabLocal: "동네찾기",
+  tabMarble: "부루마블",
+  tabAuction: "경매장",
+  tabClaw: "순위뽑기",
+  tabBonjeon: "창업본전",
   boothLocal: "AI 지오게서",
   boothLocalSummary: "가게 이름, 날씨, 집값, 풍경 사진으로 숨겨진 동네를 맞혀 보세요.",
   boothClawSummary: "AI가 많이 부른 1위는 묵직해서 집게에서 자꾸 미끄러집니다.",
@@ -495,6 +500,11 @@ export type ExtraKey = keyof typeof EXTRA_KO;
 type ExtraDict = Record<ExtraKey, string>;
 
 export const EXTRA_EN: ExtraDict = {
+  tabLocal: "Towns",
+  tabMarble: "Marble",
+  tabAuction: "Auction",
+  tabClaw: "Ranks",
+  tabBonjeon: "Payback",
   boothLocal: "AI GeoGuessr",
   boothLocalSummary: "Guess the hidden town from shop names, weather, home prices, and a landscape photo.",
   boothClawSummary: "The more AI names a brand, the heavier the capsule, so the claw slips more.",
@@ -986,6 +996,11 @@ export const EXTRA_EN: ExtraDict = {
 };
 
 export const EXTRA_JA: ExtraDict = {
+  tabLocal: "町探し",
+  tabMarble: "すごろく",
+  tabAuction: "競売",
+  tabClaw: "順位",
+  tabBonjeon: "回収",
   boothLocal: "AIジオゲッサー",
   boothLocalSummary: "店の名前、天気、住宅価格、風景写真で隠れた町を当ててください。",
   boothClawSummary: "AIが多く呼んだ1位ほど重く、クレーンからよく滑ります。",
@@ -1477,6 +1492,11 @@ export const EXTRA_JA: ExtraDict = {
 };
 
 export const EXTRA_ZH: ExtraDict = {
+  tabLocal: "找小区",
+  tabMarble: "大富翁",
+  tabAuction: "拍卖",
+  tabClaw: "抽奖",
+  tabBonjeon: "回本",
   boothLocal: "AI地理猜谜",
   boothLocalSummary: "用店名、天气、房价和风景照片猜出隐藏的小区。",
   boothClawSummary: "AI点名越多的第1名越重，爪子更容易滑落。",
@@ -1968,6 +1988,11 @@ export const EXTRA_ZH: ExtraDict = {
 };
 
 export const EXTRA_BN: ExtraDict = {
+  tabLocal: "এলাকা",
+  tabMarble: "মার্বেল",
+  tabAuction: "নিলাম",
+  tabClaw: "র‍্যাঙ্ক",
+  tabBonjeon: "পেব্যাক",
   boothLocal: "AI জিওগেসার",
   boothLocalSummary: "দোকানের নাম, আবহাওয়া, বাড়ির দাম আর দৃশ্যের ছবি দিয়ে লুকানো এলাকা অনুমান করুন।",
   boothClawSummary: "AI যত বেশি নাম বলে, ১ নম্বর তত ভারী হয় এবং থাবা থেকে পিছলে যায়।",
@@ -2459,6 +2484,11 @@ export const EXTRA_BN: ExtraDict = {
 };
 
 export const EXTRA_MY: ExtraDict = {
+  tabLocal: "ရပ်ကွက်",
+  tabMarble: "မာဘယ်",
+  tabAuction: "လေလံ",
+  tabClaw: "အဆင့်",
+  tabBonjeon: "ပြန်ရ",
   boothLocal: "AI ဂျီဩဂက်ဆာ",
   boothLocalSummary: "ဆိုင်အမည်၊ ရာသီဥတု၊ အိမ်ဈေး၊ ရှုခင်းဓာတ်ပုံဖြင့် ဝှက်ထားသော ရပ်ကွက်ကို မှန်းပါ။",
   boothClawSummary: "AI ပိုခေါ်သော ၁ နေရာသည် ပိုလေးပြီး ညှပ်မှ လွယ်လွယ် လျှောကျသည်။",
